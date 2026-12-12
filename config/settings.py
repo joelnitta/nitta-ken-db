@@ -143,3 +143,9 @@ INAT_COLLECTOR_NUMBER_FIELDS = [
     if f.strip()
 ]
 INAT_USER_AGENT = "nitta-ken-db (specimen database)"
+
+# Bulk data entry (django-import-export): CSV or Excel; importing needs the "add" permission.
+from import_export.formats.base_formats import CSV, XLSX  # noqa: E402
+
+IMPORT_EXPORT_FORMATS = [XLSX, CSV]
+IMPORT_EXPORT_IMPORT_PERMISSION_CODE = "add"

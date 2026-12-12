@@ -5,6 +5,7 @@ from django.contrib import admin, messages
 from django.contrib.auth import get_user_model
 from django.contrib.auth.admin import UserAdmin as BaseUserAdmin
 from django.db.models import Count
+from django.http import Http404, HttpResponse
 from django.shortcuts import redirect, render
 from django.urls import path, reverse
 from django.utils.html import format_html
@@ -12,7 +13,7 @@ from easy_thumbnails.files import get_thumbnailer
 from import_export.admin import ExportMixin, ImportExportMixin
 from simple_history.admin import SimpleHistoryAdmin
 
-from . import inat, resources
+from . import inat, resources, spreadsheet
 from .forms import DeterminationForm, TaxonForm
 from .models import (
     Determination,
@@ -220,8 +221,42 @@ class EditableFilter(admin.SimpleListFilter):
         return queryset
 
 
+
+class BulkImportMixin(ImportExportMixin):
+    """Import from CSV or Excel with a preview (resources.py has the checks), plus a blank template."""
+
+    import_template_name = "admin/collection/bulk_import.html"
+
+    def get_urls(self):
+        info = self.opts.app_label, self.opts.model_name
+        return [path("import/template.<str:fmt>", self.admin_site.admin_view(self.template_view),
+                     name="%s_%s_import_template" % info)] + super().get_urls()
+
+    def template_view(self, request, fmt):
+        if not self.has_import_permission(request):
+            raise Http404
+        resource = self.resource_classes[0]
+        kind = self.opts.verbose_name_plural
+        filename = f"{self.opts.model_name}_import_template.{fmt}"
+        if fmt == "xlsx":
+            body = spreadsheet.template_xlsx(resource.columns, kind.capitalize()[:31])
+            content_type = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+        elif fmt == "csv":
+            body, content_type = spreadsheet.template_csv(resource.columns), "text/csv; charset=utf-8"
+        else:
+            raise Http404
+        response = HttpResponse(body, content_type=content_type)
+        response["Content-Disposition"] = f'attachment; filename="{filename}"'
+        return response
+
+    def get_import_context_data(self, **kwargs):
+        ctx = super().get_import_context_data(**kwargs)
+        ctx["import_columns"] = self.resource_classes[0].columns
+        return ctx
+
+
 @admin.register(Specimen)
-class SpecimenAdmin(RecordPermissionMixin, ImportExportMixin, SimpleHistoryAdmin):
+class SpecimenAdmin(RecordPermissionMixin, BulkImportMixin, SimpleHistoryAdmin):
     resource_classes = [resources.SpecimenResource]
     list_display = [
         "label_display", "current_name", "country", "county", "event_date_display",
@@ -542,7 +577,7 @@ class PhotoAdmin(RecordPermissionMixin, SimpleHistoryAdmin):
 
 
 @admin.register(DnaExtraction)
-class DnaExtractionAdmin(RecordPermissionMixin, ImportExportMixin, SimpleHistoryAdmin):
+class DnaExtractionAdmin(RecordPermissionMixin, BulkImportMixin, SimpleHistoryAdmin):
     resource_classes = [resources.DnaExtractionResource]
     list_display = ["genomic_id", "specimen", "tissue_source", "extraction_event", "plate", "well"]
     list_filter = ["tissue_source", "plate"]

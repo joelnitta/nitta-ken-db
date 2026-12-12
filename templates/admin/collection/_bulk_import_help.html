@@ -1,0 +1,26 @@
+{% load admin_urls %}
+{# Instructions above the bulk import form (bulk_import.html). #}
+<div class="module nk-bulk-help">
+  <h2>Enter many {{ opts.verbose_name_plural }} at once</h2>
+  <ol>
+    <li>Download the blank template:
+      <a class="button" href="{% url opts|admin_urlname:'import_template' 'xlsx' %}">Excel template</a>
+      <a href="{% url opts|admin_urlname:'import_template' 'csv' %}">or CSV</a>.
+      The Excel file has a Help sheet describing each column{% if opts.model_name == "specimen" %} and a list of People to choose collectors from{% endif %}.</li>
+    <li>Fill in one row per {{ opts.verbose_name }}. Required columns are dark green in the Excel template.</li>
+    <li>Choose the file below and submit. You get a <strong>preview</strong>: nothing is saved until you press <em>Confirm import</em>.</li>
+    <li>If any row has a problem, the whole file is held back and each problem is listed by row and column. Fix them in your file and upload it again.</li>
+  </ol>
+  {% if opts.model_name == "specimen" %}
+  <p>Names in the <code>name</code> column are checked against PPG and WFO, as on the specimen form. A name that looks
+    misspelt stops the import with suggestions; if it is right, put <code>yes</code> in <code>keep_name</code>.
+    Synonyms, names in neither list and coordinates outside the country are allowed, but the specimen is marked
+    <em>needs review</em> with a note. To correct specimens already in the database, export them, edit the file and
+    import it again (keep the <code>id</code> column).</p>
+  {% else %}
+  <p>Each row names its specimen by label (<code>Nitta 4466</code>). A genomic ID that already exists updates that record.</p>
+  {% endif %}
+  <details><summary>Columns</summary>
+    <table>{% for name, help in import_columns %}<tr><td><code>{{ name }}</code></td><td>{{ help }}</td></tr>{% endfor %}</table>
+  </details>
+</div>

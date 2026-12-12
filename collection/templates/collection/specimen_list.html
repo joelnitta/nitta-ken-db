@@ -6,7 +6,8 @@
   <div>
     <a class="btn btn-sm btn-outline-success" href="{% url 'collection:map' %}?{{ querystring }}">Show on map</a>
     <a class="btn btn-sm btn-outline-secondary" href="?{{ querystring }}&_export=csv">Download CSV</a>
-    {% if perms.collection.add_specimen %}<a class="btn btn-sm btn-success" href="{% url 'admin:collection_specimen_add' %}">Add specimen</a>{% endif %}
+    {% if perms.collection.add_specimen %}<a class="btn btn-sm btn-outline-success" href="{% url 'admin:collection_specimen_import' %}">Import from spreadsheet</a>
+    <a class="btn btn-sm btn-success" href="{% url 'admin:collection_specimen_add' %}">Add specimen</a>{% endif %}
   </div>
 </div>
 {% include "collection/_filters.html" %}

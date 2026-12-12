@@ -74,6 +74,22 @@ Taxon empty and type it in *Name as written* (e.g. "Asplenium cf. nidus",
 Whether a name is a pteridophyte is not asked: WFO names are non-pteridophytes, and
 for a local name it is guessed from its genus (in PPG, or in WFO).
 
+## Bulk data entry (CSV or Excel)
+
+Data entry → Specimens (or DNA extractions) → **Import**, also linked from the browse lists as
+"Import from spreadsheet". Download the blank Excel template there (it has a Help sheet and a list
+of People), fill in one row per record, and upload it. Nothing is saved until you have seen a
+preview and pressed *Confirm import*; a file with any invalid row is held back with every problem
+listed by row and column.
+
+Specimen rows get the same checks as hand entry: the `name` column is looked up in PPG and WFO
+(a likely misspelling stops the row unless `keep_name` is `yes`), the collector must already be
+under People, collector + number must not already exist, dates must be real and not in the future,
+and coordinates must be in range. Synonyms, names in neither list and coordinates outside the
+country are imported but marked *needs review*. DNA rows name their specimen by label
+(`Nitta 4466`). To correct existing records in bulk, export them, edit the file, and import it
+again with the `id` column kept. The checks live in `collection/resources.py`.
+
 ## Loading the OpenRefine data
 
 ```sh

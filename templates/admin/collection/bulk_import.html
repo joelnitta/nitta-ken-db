@@ -1,0 +1,51 @@
+{% extends "admin/import_export/import.html" %}
+{% load admin_urls %}
+{# Bulk data entry: instructions and a blank template above django-import-export's import form. #}
+
+{% block import_form %}
+{# As django-import-export's, without its field list: the Columns list below describes them. #}
+<form action="" method="post" enctype="multipart/form-data">
+  {% csrf_token %}
+  {% include "admin/collection/_bulk_import_help.html" %}
+  {% block form_detail %}{{ block.super }}{% endblock %}
+  {{ form.non_field_errors }}
+  <div class="submit-row"><input type="submit" class="default" value="Preview import"></div>
+</form>
+{% endblock %}
+
+{% block validation_errors %}
+  <h2>Nothing was imported: please fix these problems</h2>
+  <p>Correct them in your file and upload it again. Rows are numbered from the first row under the headers.</p>
+  <ul class="errorlist nk-import-errors">
+    {% for row in result.invalid_rows %}
+      {% for field_name, error_list in row.field_specific_errors.items %}{% for error in error_list %}
+        <li>Row {{ row.number }}, <code>{{ field_name }}</code>: {{ error }}</li>
+      {% endfor %}{% endfor %}
+      {% for error in row.non_field_specific_errors %}<li>Row {{ row.number }}: {{ error }}</li>{% endfor %}
+    {% endfor %}
+  </ul>
+  <div class="nk-table-scroll">{{ block.super }}</div>
+{% endblock %}
+
+{% block preview %}
+  <p class="nk-import-totals">{{ result.totals.new }} new, {{ result.totals.update }} updated{% if result.totals.skip %}, {{ result.totals.skip }} unchanged{% endif %}.</p>
+  {% if result.flagged %}
+  <div class="nk-import-flagged">
+    <p>These rows can be imported, but will be marked <strong>needs review</strong>:</p>
+    <ul>{% for number, notes in result.flagged %}{% for note in notes %}<li>Row {{ number }}: {{ note }}</li>{% endfor %}{% endfor %}</ul>
+  </div>
+  {% endif %}
+  <div class="nk-table-scroll">{{ block.super }}</div>
+{% endblock %}
+
+
+
+{% block errors %}
+  <h2>The file could not be read</h2>
+  <ul class="errorlist">
+    {% for error in result.base_errors %}<li>{{ error.error }}</li>{% endfor %}
+    {% for line, errors in result.row_errors %}{% for error in errors %}
+      <li>Row {{ line }}: {{ error.error }}</li>
+    {% endfor %}{% endfor %}
+  </ul>
+{% endblock %}

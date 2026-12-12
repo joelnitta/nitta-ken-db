@@ -71,3 +71,24 @@ body { background: var(--nk-page-bg); }
 /* The admin's breadcrumb bar sits right under the top bar: no extra gap there. */
 body:has(.breadcrumbs) #nk-topbar { margin-bottom: 0; }
 .breadcrumbs { border-bottom: 1px solid #d5e6dc; }
+
+/* Bulk import instructions (admin) */
+.nk-bulk-help { padding: 0 12px 8px; max-width: 70rem; }
+.nk-bulk-help h2 { margin: 0 -12px 8px; }
+.nk-bulk-help ol { padding-left: 1.4em; }
+.nk-bulk-help li { margin-bottom: 4px; list-style: decimal; }
+.nk-bulk-help .button { padding: 4px 10px; margin: 0 4px; }
+.nk-bulk-help details table { margin-top: 6px; }
+.nk-table-scroll { overflow-x: auto; max-width: 100%; }
+.nk-import-errors li { margin-bottom: 4px; }
+.nk-import-totals { font-size: 1rem; margin: 8px 0; }
+.nk-import-flagged { background: #fff8e1; border: 1px solid #f0d58a; padding: 6px 12px; margin-bottom: 12px; }
+.nk-import-flagged ul { margin: 0; padding-left: 1.2em; }
+.nk-import-flagged li { list-style: disc; }
+/* The admin is light-only; keep django-import-export's preview colours light even in OS dark mode. */
+#content table.import-preview tr.new { background-color: var(--nk-green-light); }
+#content table.import-preview tr.update { background-color: #fdfdcf; }
+#content table.import-preview tr.skip { background-color: #eee; }
+#content table.import-preview tr.delete { background-color: #f9bebf; }
+#content table.import-preview td ins { background-color: transparent !important; text-decoration: none; }
+#content table.import-preview td del { background-color: #ffe6e6 !important; }

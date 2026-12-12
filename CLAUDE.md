@@ -9,6 +9,8 @@ Django 6 + PostgreSQL 16 specimen database for the Nitta lab. See README.md for 
   - `permissions.py` THE record-level edit rule (`can_edit`); use it everywhere, never re-implement
   - `admin.py` data entry; `views.py`/`filters.py`/`tables.py` + `templates/collection/` browse pages
   - `cleaning.py` pure functions for legacy OpenRefine values (unit-tested in `tests/test_cleaning.py`)
+  - `resources.py` bulk CSV/Excel import and export (django-import-export) with the same checks as
+    hand entry; `spreadsheet.py` makes the blank templates
   - `inat.py` iNaturalist API client and linking logic
   - `ppg.py` PPG checklist import and name matching (`Matcher`, `find_or_create_taxon`); every
     new name from any source must go through `find_or_create_taxon`

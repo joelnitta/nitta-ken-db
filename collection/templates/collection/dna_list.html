@@ -6,7 +6,8 @@
   <h1 class="h4 mb-0">DNA extractions <small class="text-muted">{{ filter.qs.count|intcomma }} of {{ total|intcomma }}</small></h1>
   <div>
     <a class="btn btn-sm btn-outline-secondary" href="?{{ querystring }}&_export=csv">Download CSV</a>
-    {% if perms.collection.add_dnaextraction %}<a class="btn btn-sm btn-success" href="{% url 'admin:collection_dnaextraction_add' %}">Add DNA extraction</a>{% endif %}
+    {% if perms.collection.add_dnaextraction %}<a class="btn btn-sm btn-outline-success" href="{% url 'admin:collection_dnaextraction_import' %}">Import from spreadsheet</a>
+    <a class="btn btn-sm btn-success" href="{% url 'admin:collection_dnaextraction_add' %}">Add DNA extraction</a>{% endif %}
   </div>
 </div>
 {% include "collection/_filters.html" %}
