@@ -20,12 +20,36 @@ Open <http://localhost:8000> to browse, and <http://localhost:8000/admin/> to en
 You can also run Django on the host instead of in the container
 (`uv run python manage.py runserver`); both use the same database.
 
+## Taxonomy (PPG)
+
+The taxonomic standard is the Pteridophyte Phylogeny Group checklist
+([pteridogroup/ppg](https://github.com/pteridogroup/ppg)). Load it before importing
+specimens, and again whenever a new PPG release comes out:
+
+```sh
+uv run python manage.py import_ppg                  # latest release -> data/ppg/
+uv run python manage.py import_ppg --release v2.1.1 # or a given release
+```
+
+PPG names are read-only in the admin. Names that are missing from a newer release
+are kept, but marked "not in current PPG". Each determination keeps the name as it
+was written ("identified as") and links to a PPG name. Pages always show the
+*currently accepted* PPG name, so a determination recorded under a synonym shows
+under its accepted name. A name that matches no PPG name becomes a "local" taxon
+flagged for review. If a later PPG release adds that name, re-running `import_ppg`
+merges the local taxon into it.
+
 ## Loading the OpenRefine data
 
 ```sh
+uv run python manage.py import_ppg                      # needed first (see above)
 uv run python scripts/snapshot_openrefine.py            # OpenRefine projects -> data/raw/*.csv
 uv run python manage.py import_openrefine --owner <username> --wipe
 ```
+
+Earlier determinations are recovered from the OpenRefine `edits` notes
+(e.g. "changed from Thelypteris rudis to Amauropelta rudis 3/4/19"). They are
+stored as non-current determinations, so the specimen page shows the history.
 
 The import writes `data/import_report.csv`. Rows with `needs_review = yes` need a
 person to check them. The same notes appear on each specimen ("needs review"
