@@ -4,6 +4,8 @@ Field names follow Darwin Core (https://dwc.tdwg.org/terms/) where a term fits,
 so that a Darwin Core / GBIF export can be added later without renaming.
 """
 
+import re
+
 from django.conf import settings
 from django.db import models
 from django.db.models import Q
@@ -153,6 +155,9 @@ class Specimen(TrackedModel):
     subcollection = models.CharField(
         max_length=10, blank=True, help_text="Letter for split collections (A, B…)."
     )
+    record_number_sort = models.BigIntegerField(
+        null=True, blank=True, editable=False, help_text="Numeric part of the number, for sorting."
+    )
 
     # --- Date (partial dates allowed) ---
     year = models.PositiveSmallIntegerField(null=True, blank=True)
@@ -224,7 +229,7 @@ class Specimen(TrackedModel):
     history = HistoricalRecords(excluded_fields=["updated_at"])
 
     class Meta:
-        ordering = ["recorded_by__last_name", "record_number", "subcollection"]
+        ordering = ["recorded_by__last_name", "record_number_sort", "record_number", "subcollection"]
         permissions = [
             ("edit_all_records", "Can edit and delete all records, whoever entered them"),
         ]
@@ -243,6 +248,16 @@ class Specimen(TrackedModel):
 
     def __str__(self):
         return self.label or f"Specimen #{self.pk}"
+
+    @staticmethod
+    def number_sort_key(record_number):
+        """'94/059' -> 94059, '3394' -> 3394, 's.n.' -> None."""
+        digits = re.sub(r"\D", "", record_number or "")[:18]
+        return int(digits) if digits else None
+
+    def save(self, *args, **kwargs):
+        self.record_number_sort = self.number_sort_key(self.record_number)
+        super().save(*args, **kwargs)
 
     @property
     def label(self):

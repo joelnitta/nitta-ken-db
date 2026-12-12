@@ -274,7 +274,7 @@ class SpecimenAdmin(RecordPermissionMixin, ImportExportMixin, SimpleHistoryAdmin
             fieldsets = [fs for fs in fieldsets if fs[0] != "Access"]
         return fieldsets
 
-    @admin.display(description="Specimen", ordering="record_number")
+    @admin.display(description="Specimen", ordering="record_number_sort")
     def label_display(self, obj):
         return obj.label or f"#{obj.pk}"
 

@@ -4,7 +4,7 @@ from .models import Specimen
 
 
 class SpecimenTable(tables.Table):
-    label = tables.Column(verbose_name="Specimen", linkify=True, order_by=("recorded_by__last_name", "record_number"),
+    label = tables.Column(verbose_name="Specimen", linkify=True, order_by=("recorded_by__last_name", "record_number_sort", "record_number", "subcollection"),
                           accessor="pk")
     determination = tables.Column(verbose_name="Determination", empty_values=(), orderable=False)
     event_date = tables.Column(verbose_name="Date", order_by=("year", "month", "day"), accessor="year")

@@ -290,6 +290,7 @@ class Command(BaseCommand):
                     self.note(lid, label, f"same collector and number as OpenRefine specimen {seen_keys[ukey]}")
                 else:
                     seen_keys[ukey] = lid
+            spec.record_number_sort = Specimen.number_sort_key(spec.record_number)
             specs.append(spec)
 
             # Determination

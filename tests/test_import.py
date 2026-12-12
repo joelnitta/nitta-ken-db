@@ -81,3 +81,9 @@ def test_report(imported):
 def test_reimport_is_idempotent(imported, tmp_path):
     call_command("import_openrefine", owner="boss", data_dir=FIXTURES, report=tmp_path / "r2.csv", wipe=True)
     assert Specimen.objects.count() == 4
+
+
+def test_number_sort_key(imported):
+    assert Specimen.number_sort_key("94/059") == 94059
+    assert Specimen.number_sort_key("s.n.") is None
+    assert Specimen.objects.get(openrefine_id=4).record_number_sort == 94059
