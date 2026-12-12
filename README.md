@@ -90,6 +90,21 @@ country are imported but marked *needs review*. DNA rows name their specimen by 
 (`Nitta 4466`). To correct existing records in bulk, export them, edit the file, and import it
 again with the `id` column kept. The checks live in `collection/resources.py`.
 
+## Herbarium labels
+
+**Print labels** on the specimen list makes a PDF of labels for every specimen the
+current filters match (all pages, up to 5,000). **Print label** on a specimen's page
+makes one. In data entry, tick specimens on the specimen list and choose the action
+*Print herbarium labels (PDF)*.
+
+Labels are in English, in field-book order (collector, then number), two columns to an
+A4 page, each in a dashed box to cut along. They show the accepted name and its
+determination, locality, coordinates and elevation, habit and field notes, notes,
+collector and date, and DNA numbers and herbaria. *Internal notes* never appear.
+For a line at the foot of every label, set `LABEL_INSTITUTION` in `.env`, e.g.
+`LABEL_INSTITUTION=Herbarium of the Nitta Lab`. Japanese and Chinese text uses the
+PDF viewer's built-in fonts, so it shows in Preview and Acrobat without extra font files.
+
 ## Loading the OpenRefine data
 
 ```sh

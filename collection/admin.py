@@ -16,7 +16,7 @@ from easy_thumbnails.files import get_thumbnailer
 from import_export.admin import ExportMixin, ImportExportMixin
 from simple_history.admin import SimpleHistoryAdmin
 
-from . import inat, resources, spreadsheet
+from . import inat, labels, resources, spreadsheet
 from .forms import DeterminationForm, TaxonForm
 from .models import (
     Determination,
@@ -281,7 +281,7 @@ class SpecimenAdmin(RecordPermissionMixin, BulkImportMixin, SimpleHistoryAdmin):
     filter_horizontal = ["editors"]
     readonly_fields = ["entered_by", "created_at", "updated_at", "openrefine_id"]
     inlines = [DeterminationInline, PhotoInline, DnaExtractionInline, PlotSurveyInline, INatObservationInline]
-    actions = ["grant_edit_access", "revoke_edit_access", "mark_reviewed"]
+    actions = ["print_labels", "grant_edit_access", "revoke_edit_access", "mark_reviewed"]
     list_per_page = 50
     save_on_top = True
     fieldsets = [
@@ -399,6 +399,16 @@ class SpecimenAdmin(RecordPermissionMixin, BulkImportMixin, SimpleHistoryAdmin):
     @admin.action(description=_("Revoke a user's edit access…"))
     def revoke_edit_access(self, request, queryset):
         return self._change_editors(request, queryset, grant=False)
+
+    @admin.action(description=_("Print herbarium labels (PDF)"))
+    def print_labels(self, request, queryset):
+        n = queryset.count()
+        if n > labels.MAX_LABELS:
+            self.message_user(request, gettext("Labels can be made for at most {max} specimens at a time; "
+                                               "you selected {n}.").format(max=labels.MAX_LABELS, n=n),
+                              messages.ERROR)
+            return None
+        return labels.labels_response(queryset)
 
     @admin.action(description=_("Mark as reviewed (clear 'needs review')"))
     def mark_reviewed(self, request, queryset):

@@ -156,3 +156,6 @@ from import_export.formats.base_formats import CSV, XLSX  # noqa: E402
 
 IMPORT_EXPORT_FORMATS = [XLSX, CSV]
 IMPORT_EXPORT_IMPORT_PERMISSION_CODE = "add"
+
+# Herbarium labels: an optional line at the foot of every label, e.g. "Herbarium of the Nitta Lab".
+LABEL_INSTITUTION = os.environ.get("LABEL_INSTITUTION", "")

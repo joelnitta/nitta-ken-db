@@ -6,6 +6,7 @@ app_name = "collection"
 urlpatterns = [
     path("", views.SpecimenListView.as_view(), name="specimen_list"),
     path("specimens/<int:pk>/", views.SpecimenDetailView.as_view(), name="specimen_detail"),
+    path("labels.pdf", views.specimen_labels, name="specimen_labels"),
     path("map/", views.MapView.as_view(), name="map"),
     path("map/points.json", views.map_points, name="map_points"),
     path("dna/", views.DnaListView.as_view(), name="dna_list"),

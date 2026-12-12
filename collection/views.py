@@ -1,18 +1,22 @@
 """Read-only browse pages for logged-in users."""
 
+from django.contrib import messages
+from django.contrib.auth.decorators import login_required
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.db.models import Case, Count, F, OuterRef, Prefetch, Q, Subquery, Value, When
 from django.db.models.functions import Coalesce, NullIf
 from django.http import JsonResponse
-from django.shortcuts import get_object_or_404
+from django.shortcuts import get_object_or_404, redirect
 from django.urls import reverse
 from django.utils import translation
+from django.utils.translation import gettext as _
 from django.views.generic import DetailView, ListView, TemplateView
 from django_filters.views import FilterView
 from django_tables2 import RequestConfig, SingleTableMixin
 from django_tables2.export import TableExport
 
 from .filters import DnaFilter, SpecimenFilter
+from .labels import MAX_LABELS, labels_response
 from .models import Determination, DnaExtraction, Specimen, Taxon, TaxonomyRelease
 from .permissions import can_edit, edit_checker
 from .tables import DnaExportTable, DnaTable, SpecimenExportTable, SpecimenTable
@@ -143,6 +147,22 @@ class SpecimenDetailView(LoginRequiredMixin, DetailView):
         ctx["plot_survey"] = getattr(spec, "plot_survey", None) if hasattr(spec, "plot_survey") else None
         ctx["history"] = spec.history.select_related("history_user")[:20]
         return ctx
+
+
+@login_required
+def specimen_labels(request):
+    """Herbarium labels (PDF) for ?ids=1,2,3, or else for the specimen list's current filters."""
+    if "ids" in request.GET:
+        ids = [int(i) for i in request.GET["ids"].split(",") if i.strip().isdigit()]
+        queryset = Specimen.objects.filter(pk__in=ids)
+    else:
+        queryset = SpecimenFilter(request.GET, queryset=Specimen.objects.all(), request=request).qs
+    n = queryset.count()
+    if n > MAX_LABELS:
+        messages.error(request, _("That is {n} specimens; labels can be made for at most {max} at a time. "
+                                  "Narrow the filters and try again.").format(n=n, max=MAX_LABELS))
+        return redirect(reverse("collection:specimen_list") + "?" + querystring_without(request, "ids"))
+    return labels_response(queryset)
 
 
 class MapView(LoginRequiredMixin, TemplateView):

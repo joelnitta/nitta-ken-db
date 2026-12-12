@@ -12,6 +12,7 @@ Django 6 + PostgreSQL 16 specimen database for the Nitta lab. See README.md for 
   - `resources.py` bulk CSV/Excel import and export (django-import-export) with the same checks as
     hand entry; `spreadsheet.py` makes the blank templates
   - `inat.py` iNaturalist API client and linking logic
+  - `labels.py` herbarium labels as PDF (ReportLab); `label_parts` holds the label text
   - `preferences.py` user preferences and the language switch; `middleware.py` applies the
     user's saved language
   - `ppg.py` PPG checklist import and name matching (`Matcher`, `find_or_create_taxon`); every

@@ -1,0 +1,152 @@
+"""Herbarium labels as PDF (issue #6)."""
+
+import re
+from decimal import Decimal
+
+import pytest
+from django.urls import reverse
+
+from collection import labels
+from collection.models import Determination, DnaExtraction, Person, Specimen, Taxon
+
+
+@pytest.fixture
+def specimen(student, make_specimen):
+    fern = Taxon.objects.create(genus="Hymenophyllum", specific_epithet="polyanthos", authorship="(Sw.) Sw.",
+                                family="Hymenophyllaceae")
+    syn = Taxon.objects.create(genus="Mecodium", specific_epithet="polyanthos", accepted=fern)
+    s = make_specimen(student, number="4145", subcollection="A", country="French Polynesia",
+                      state_province="Society Islands", county="Tahiti", locality="Mt. Aorai", site="1000 m site",
+                      decimal_latitude=Decimal("-17.578870"), decimal_longitude=Decimal("-149.519040"),
+                      elevation_m=970, habit="Epiphytic", field_notes="On tree trunk",
+                      notes="Sori abundant", internal_notes="Check with JYM", other_collectors="J.-Y. Meyer",
+                      year=2014, month=7, day=22, herbaria="UC, GH")
+    Determination.objects.create(specimen=s, taxon=syn, identified_by="J. Nitta", date_identified="2014",
+                                 method="morphology")
+    DnaExtraction.objects.create(genomic_id="JNG0557", specimen=s, entered_by=student)
+    return s
+
+
+def n_pages(pdf):
+    return len(re.findall(rb"/Type /Page\b", pdf))
+
+
+def test_label_text(specimen):
+    p = labels.label_parts(specimen)
+    assert p["title"] == "PLANTS OF FRENCH POLYNESIA"
+    assert p["family"] == "Hymenophyllaceae"
+    assert p["name"] == "Hymenophyllum polyanthos"  # accepted name, not the synonym as determined
+    assert p["authorship"] == "(Sw.) Sw."
+    assert p["determiner"] == "Det. J. Nitta, 2014 (morphology)"
+    assert p["locality"] == "Society Islands, Tahiti. Mt. Aorai. 1000 m site."
+    assert p["position"] == "17.57887° S, 149.51904° W; elev. 970 m"
+    assert p["description"] == "Epiphytic. On tree trunk."
+    assert p["notes"] == "Sori abundant."
+    assert p["collector"] == "Tester 4145A, with J.-Y. Meyer"
+    assert p["date"] == "22 Jul 2014"
+    assert p["extra"] == "DNA: JNG0557 · Herbaria: UC, GH"
+    assert "JYM" not in " ".join(str(v) for v in p.values())  # internal notes never go on labels
+
+
+def test_label_text_when_little_is_known(student, make_specimen):
+    s = make_specimen(student, number="", verbatim_event_date="summer 1989", verbatim_coordinates="17 32 S",
+                      life_stage="gametophyte")
+    p = labels.label_parts(s)
+    assert p["title"] == "PLANTS"
+    assert p["name"] == "" and p["family"] == "" and p["determiner"] == ""
+    assert p["collector"] == "Tester s.n."
+    assert p["date"] == "summer 1989"
+    assert p["position"] == "17 32 S"
+    assert p["description"] == "Gametophyte."
+
+
+@pytest.mark.parametrize("year, month, day, expected", [
+    (2014, 7, 22, "22 Jul 2014"), (2014, 7, None, "Jul 2014"), (2014, None, 5, "2014"), (None, None, None, ""),
+])
+def test_format_date(student, make_specimen, year, month, day, expected):
+    s = make_specimen(student, year=year, month=month, day=day)
+    assert labels.format_date(s) == expected
+
+
+def test_markup_escapes_and_switches_fonts():
+    assert labels.markup("A & B <c>") == "A &amp; B &lt;c&gt;"
+    assert labels.markup("Mo‘orea é") == "Mo‘orea é"
+    assert labels.markup("Nitta 前橋") == f'Nitta <font name="{labels.JAPANESE_FONT}">前橋</font>'
+    # A Chinese name keeps one font even though some of its characters are also Japanese.
+    assert labels.markup("周喜乐") == f'<font name="{labels.CHINESE_FONT}">周喜乐</font>'
+    assert labels.markup("ʻokina") == "‘okina"
+
+
+def test_italic_name_keeps_qualifiers_upright():
+    assert labels.italic_name("Diplazium cf. grantii") == "<i>Diplazium</i> cf. <i>grantii</i>"
+    assert labels.italic_name("Asplenium nidus var. nidus") == "<i>Asplenium</i> <i>nidus</i> var. <i>nidus</i>"
+
+
+def test_pdf_flows_over_pages(student, make_specimen):
+    [make_specimen(student, number=str(i), country="Japan", locality="Somewhere " * 20)
+                 for i in range(40)]
+    pdf = labels.labels_pdf(labels.label_queryset(Specimen.objects.all()))
+    assert pdf.startswith(b"%PDF")
+    assert n_pages(pdf) > 1
+
+
+def test_very_long_label_still_fits(student, make_specimen):
+    s = make_specimen(student, field_notes="Long notes. " * 1500)
+    assert labels.labels_pdf([s]).startswith(b"%PDF")
+
+
+def test_labels_view_for_one_specimen(client, student, specimen):
+    assert client.get(reverse("collection:specimen_labels"), {"ids": specimen.pk}).status_code == 302  # login
+    client.force_login(student)
+    resp = client.get(reverse("collection:specimen_labels"), {"ids": str(specimen.pk)})
+    assert resp.status_code == 200
+    assert resp["Content-Type"] == "application/pdf"
+    assert resp["Content-Disposition"] == 'inline; filename="label-Tester_4145A.pdf"'
+    assert resp.content.startswith(b"%PDF")
+
+
+def test_labels_view_uses_list_filters(client, student, make_specimen):
+    for i in range(3):
+        make_specimen(student, number=str(i), country="Japan")
+    make_specimen(student, number="99", country="Fiji")
+    client.force_login(student)
+    resp = client.get(reverse("collection:specimen_labels"), {"country": "Japan"})
+    assert resp.status_code == 200
+    assert resp["Content-Disposition"] == 'inline; filename="labels.pdf"'
+
+
+def test_labels_view_refuses_too_many(client, student, make_specimen, monkeypatch):
+    monkeypatch.setattr("collection.views.MAX_LABELS", 2)
+    for i in range(3):
+        make_specimen(student, number=str(i), country="Japan")
+    client.force_login(student)
+    resp = client.get(reverse("collection:specimen_labels"), {"country": "Japan"}, follow=True)
+    assert resp.redirect_chain[-1][0] == reverse("collection:specimen_list") + "?country=Japan"
+    assert "at most 2" in resp.content.decode()
+
+
+def test_buttons_on_browse_pages(client, student, specimen):
+    client.force_login(student)
+    html = client.get(reverse("collection:specimen_list"), {"country": "French Polynesia"}).content.decode()
+    assert reverse("collection:specimen_labels") + "?country=French+Polynesia" in html
+    html = client.get(specimen.get_absolute_url()).content.decode()
+    assert f'{reverse("collection:specimen_labels")}?ids={specimen.pk}' in html
+
+
+def test_admin_action_prints_selected(client, admin_user, specimen, make_specimen, student):
+    other = make_specimen(student, number="5")
+    client.force_login(admin_user)
+    resp = client.post(reverse("admin:collection_specimen_changelist"),
+                       {"action": "print_labels", "_selected_action": [specimen.pk, other.pk]})
+    assert resp.status_code == 200
+    assert resp["Content-Type"] == "application/pdf"
+
+
+def test_label_institution_setting(settings, specimen):
+    settings.LABEL_INSTITUTION = "Herbarium of the Nitta Lab"
+    assert labels.label_parts(specimen)["institution"] == "Herbarium of the Nitta Lab"
+
+
+def test_cjk_person_name(db):
+    Person.objects.create(full_name="周喜乐")
+    assert labels.markup(Person.objects.get().display_name).startswith("<font")

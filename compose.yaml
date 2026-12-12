@@ -23,6 +23,7 @@ services:
       DATABASE_URL: postgres://nkdb:${POSTGRES_PASSWORD:-nkdb}@db:5432/nkdb
       DJANGO_DEBUG: "true"
       DJANGO_ALLOWED_HOSTS: localhost,127.0.0.1
+      LABEL_INSTITUTION: ${LABEL_INSTITUTION:-}
     volumes:
       - .:/app
     ports:

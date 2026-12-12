@@ -14,6 +14,7 @@
     {% if det.identified_as %}<div class="small text-muted">{% translate "identified as" %} <i>{{ det.identified_as }}</i></div>{% endif %}
   </div>
   <div class="text-end">
+    <a class="btn btn-outline-secondary" href="{% url 'collection:specimen_labels' %}?ids={{ object.pk }}" target="_blank">{% translate "Print label" %}</a>
     {% if can_edit %}<a class="btn btn-success" href="{% url 'admin:collection_specimen_change' object.pk %}">✎ {% translate "Edit in data entry" %}</a>
     {% else %}<span class="badge text-bg-light border fw-normal" title="{% translate 'You can edit specimens you entered, or ones you have been given access to.' %}">{% translate "read-only for you" %}</span>{% endif %}
     {% if object.needs_review %}<div class="mt-2"><span class="badge text-bg-warning">{% translate "needs review" %}</span></div>{% endif %}
