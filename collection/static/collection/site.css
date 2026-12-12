@@ -1,0 +1,73 @@
+/* Shared look for the browse pages (Bootstrap) and the data-entry admin (Django admin). */
+
+:root {
+  --nk-green: #198754;
+  --nk-green-dark: #146c43;
+  --nk-green-darker: #0f5132;
+  --nk-green-light: #e8f3ed;
+  --nk-page-bg: #f7f8f6;
+  --nk-font: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", "Noto Sans", "Liberation Sans",
+             Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji";
+}
+
+body { background: var(--nk-page-bg); }
+
+/* ---- Top bar ----
+   Selectors use the #nk-topbar id so they win over the admin's own link rules
+   (it underlines links with a :not() rule as specific as an id plus a class). */
+#nk-topbar {
+  display: flex; align-items: center; gap: 1.5rem;
+  background: var(--nk-green); color: #fff;
+  padding: .55rem 1.5rem; margin: 0 0 1rem;
+  font-family: var(--nk-font); font-size: 1rem; line-height: 1.5;
+}
+#nk-topbar.nk-topbar a, #nk-topbar.nk-topbar a:link, #nk-topbar.nk-topbar a:visited {
+  color: rgba(255, 255, 255, .8); text-decoration: none;
+}
+#nk-topbar.nk-topbar a:hover, #nk-topbar.nk-topbar a:focus { color: #fff; text-decoration: none; }
+#nk-topbar.nk-topbar .nk-brand, #nk-topbar.nk-topbar .nk-brand:link, #nk-topbar.nk-topbar .nk-brand:visited {
+  color: #fff; font-weight: 600; font-size: 1.25rem; white-space: nowrap;
+}
+#nk-topbar .nk-nav { display: flex; gap: 1.25rem; flex: 1; list-style: none; margin: 0; padding: 0; }
+#nk-topbar .nk-nav li { list-style: none; margin: 0; padding: 0; font-size: inherit; line-height: inherit; }
+#nk-topbar.nk-topbar .nk-nav a.active { color: #fff; box-shadow: inset 0 -2px 0 #fff; padding-bottom: 3px; }
+#nk-topbar .nk-user { display: flex; align-items: center; gap: .9rem; margin-left: auto; white-space: nowrap; }
+#nk-topbar .nk-user form { margin: 0; display: inline; }
+#nk-topbar .nk-user button {
+  background: transparent; color: #fff; border: 1px solid rgba(255, 255, 255, .8); border-radius: .25rem;
+  padding: .2rem .65rem; font: inherit; font-size: .875rem; line-height: 1.5; cursor: pointer;
+}
+#nk-topbar .nk-user button:hover { background: #fff; color: var(--nk-green); }
+
+/* ---- Browse pages: Bootstrap links and primary colour in the same green ---- */
+:root {
+  --bs-link-color: var(--nk-green-dark);
+  --bs-link-color-rgb: 20, 108, 67;
+  --bs-link-hover-color: var(--nk-green-darker);
+  --bs-link-hover-color-rgb: 15, 81, 50;
+}
+
+/* ---- Admin: Django's colour variables in the same palette ---- */
+:root, html[data-theme="light"] {
+  --primary: #5aa47e;
+  --secondary: var(--nk-green);
+  --accent: #fff;
+  --header-bg: var(--nk-green);
+  --header-color: #fff;
+  --header-link-color: #fff;
+  --breadcrumbs-bg: var(--nk-green-light);
+  --breadcrumbs-fg: #555;
+  --breadcrumbs-link-fg: var(--nk-green-dark);
+  --link-fg: var(--nk-green-dark);
+  --link-hover-color: var(--nk-green-darker);
+  --link-selected-fg: var(--nk-green-darker);
+  --button-bg: var(--nk-green);
+  --button-hover-bg: var(--nk-green-dark);
+  --default-button-bg: var(--nk-green-dark);
+  --default-button-hover-bg: var(--nk-green-darker);
+  --selected-row: #fff8d6;
+  --font-family-primary: var(--nk-font);
+}
+/* The admin's breadcrumb bar sits right under the top bar: no extra gap there. */
+body:has(.breadcrumbs) #nk-topbar { margin-bottom: 0; }
+.breadcrumbs { border-bottom: 1px solid #d5e6dc; }

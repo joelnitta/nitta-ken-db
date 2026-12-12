@@ -116,7 +116,14 @@ def test_map_page_has_in_view_panel(client, student, data):
     assert 'id="in-view"' in html and "List these specimens" in html
 
 
-def test_admin_links_to_browse_data(client, student):
+@pytest.mark.parametrize("url, active", [
+    ("/", "Specimens"), ("/map/", "Map"), ("/taxa/", "Taxa"),
+    ("/admin/", "Data entry"), ("/admin/collection/specimen/", "Data entry"),
+])
+def test_same_top_bar_everywhere(client, student, url, active):
     client.force_login(student)
-    html = client.get(reverse("admin:index")).content.decode()
-    assert "Browse data" in html and "View site" not in html
+    html = client.get(url).content.decode()
+    assert 'class="nk-topbar"' in html and "collection/site.css" in html
+    assert f'class="active">{active}</a>' in html
+    assert html.count('class="active"') == 1
+    assert "View site" not in html and "dark_mode.css" not in html

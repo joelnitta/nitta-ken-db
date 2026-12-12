@@ -1,0 +1,16 @@
+{# The one top bar, shared by the browse pages (base.html) and the admin (admin/base_site.html). #}
+<header class="nk-topbar" id="nk-topbar">
+  <a class="nk-brand" href="{% url 'collection:specimen_list' %}">Nitta Lab Specimens</a>
+  {% if user.is_authenticated %}
+  <ul class="nk-nav">
+    <li><a href="{% url 'collection:specimen_list' %}"{% if nav_active == "specimens" %} class="active"{% endif %}>Specimens</a></li>
+    <li><a href="{% url 'collection:map' %}"{% if nav_active == "map" %} class="active"{% endif %}>Map</a></li>
+    <li><a href="{% url 'collection:taxon_list' %}"{% if nav_active == "taxa" %} class="active"{% endif %}>Taxa</a></li>
+    {% if user.is_staff %}<li><a href="{% url 'admin:index' %}"{% if nav_active == "data" %} class="active"{% endif %}>Data entry</a></li>{% endif %}
+  </ul>
+  <div class="nk-user">
+    <a href="{% url 'password_change' %}" title="Change password">{% firstof user.get_full_name user.get_username %}</a>
+    <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button type="submit">Log out</button></form>
+  </div>
+  {% endif %}
+</header>
