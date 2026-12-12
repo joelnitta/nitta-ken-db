@@ -97,8 +97,10 @@ current filters match (all pages, up to 5,000). **Print label** on a specimen's 
 makes one. In data entry, tick specimens on the specimen list and choose the action
 *Print herbarium labels (PDF)*.
 
-Labels are in English, in field-book order (collector, then number), two columns to an
-A4 page, each in a dashed box to cut along. They show the accepted name and its
+Labels are in English, in field-book order (collector, then number), eight to an A4
+page in a fixed 2 × 4 grid (about 97 × 70 mm each). The cut lines run right across the
+page and are in the same place on every page, so a stack can be cut together. The rare
+label too long for its cell is printed slightly smaller. They show the accepted name and its
 determination, locality, coordinates and elevation, habit and field notes, notes,
 collector and date, and DNA numbers and herbaria. *Internal notes* never appear, and
 photo numbers in notes ("Images: 2464, 2466", "pic 2288", "no field pic") are left out.

@@ -23,7 +23,8 @@ from reportlab.lib.styles import ParagraphStyle
 from reportlab.lib.units import mm
 from reportlab.pdfbase import pdfmetrics
 from reportlab.pdfbase.cidfonts import UnicodeCIDFont
-from reportlab.platypus import BaseDocTemplate, Frame, KeepInFrame, PageTemplate, Paragraph, Spacer, Table, TableStyle
+from reportlab.platypus import (BaseDocTemplate, Flowable, Frame, FrameBreak, KeepInFrame, PageTemplate, Paragraph,
+                                Spacer)
 
 from .models import Determination, Specimen
 
@@ -38,9 +39,17 @@ ROMAN_WORDS = {"cf.", "aff.", "vel.", "?", "sp.", "spp.", "var.", "subsp.", "ssp
 # Characters with a close equivalent in the standard fonts.
 SUBSTITUTES = str.maketrans({"ʻ": "‘", "ʼ": "’", " ": " "})
 
+# A fixed grid: every page has the same cells, so a stack of pages can be cut together along
+# the lines printed across the page. 2 x 4 fits 99.5% of labels at full size (2026 data);
+# a longer label is scaled down to fit its cell.
+COLUMNS, ROWS = 2, 4
+PER_PAGE = COLUMNS * ROWS
 PAGE_MARGIN = 8 * mm
-COLUMN_WIDTH = (A4[0] - 2 * PAGE_MARGIN) / 2
+CELL_WIDTH = (A4[0] - 2 * PAGE_MARGIN) / COLUMNS
+CELL_HEIGHT = (A4[1] - 2 * PAGE_MARGIN) / ROWS
 PADDING = 4 * mm
+INNER_WIDTH = CELL_WIDTH - 2 * PADDING
+INNER_HEIGHT = CELL_HEIGHT - 2 * PADDING
 
 _fonts_registered = False
 
@@ -219,9 +228,31 @@ def _styles():
     }
 
 
-def label_flowable(specimen, styles, max_height):
+class SideBySide(Flowable):
+    """Two paragraphs on one line (collector left, date right), bottoms aligned.
+
+    Unlike a Table, it splits whatever width it is given each time, so it still spans the
+    label when KeepInFrame scales a long label down.
+    """
+
+    def __init__(self, left, right, split=0.68):
+        super().__init__()
+        self.left, self.right, self.split = left, right, split
+
+    def wrap(self, avail_width, avail_height):
+        self.width = avail_width
+        _, left_height = self.left.wrap(avail_width * self.split, avail_height)
+        _, right_height = self.right.wrap(avail_width * (1 - self.split), avail_height)
+        self.height = max(left_height, right_height)
+        return self.width, self.height
+
+    def draw(self):
+        self.left.drawOn(self.canv, 0, 0)
+        self.right.drawOn(self.canv, self.width * self.split, 0)
+
+
+def label_flowable(specimen, styles):
     p = label_parts(specimen)
-    inner = COLUMN_WIDTH - 2 * PADDING
     content = [Paragraph(markup(p["title"]), styles["title"])]
     if p["family"]:
         content.append(Paragraph(markup(p["family"]), styles["family"]))
@@ -237,29 +268,16 @@ def label_flowable(specimen, styles, max_height):
         if p[key]:
             content.append(Paragraph(markup(p[key]), styles["body"]))
     content.append(Spacer(1, 2 * mm))
-    signature = Table([[Paragraph(markup(p["collector"]), styles["collector"]),
-                        Paragraph(markup(p["date"]), styles["date"])]],
-                      colWidths=[inner * 0.68, inner * 0.32])
-    signature.setStyle(TableStyle([("VALIGN", (0, 0), (-1, -1), "BOTTOM"), ("LEFTPADDING", (0, 0), (-1, -1), 0),
-                                   ("RIGHTPADDING", (0, 0), (-1, -1), 0), ("TOPPADDING", (0, 0), (-1, -1), 0),
-                                   ("BOTTOMPADDING", (0, 0), (-1, -1), 0)]))
+    signature = SideBySide(Paragraph(markup(p["collector"]), styles["collector"]),
+                           Paragraph(markup(p["date"]), styles["date"]))
     content.append(signature)
     if p["extra"]:
         content.append(Paragraph(markup(p["extra"]), styles["extra"]))
     if p["institution"]:
         content.append(Paragraph(markup(p["institution"]), styles["institution"]))
 
-    box = Table([[content]], colWidths=[COLUMN_WIDTH])
-    box.setStyle(TableStyle([
-        ("BOX", (0, 0), (-1, -1), 0.3, colors.HexColor("#999999"), None, (2, 2)),
-        ("LEFTPADDING", (0, 0), (-1, -1), PADDING), ("RIGHTPADDING", (0, 0), (-1, -1), PADDING),
-        ("TOPPADDING", (0, 0), (-1, -1), PADDING), ("BOTTOMPADDING", (0, 0), (-1, -1), PADDING),
-    ]))
-    # A box cannot split, so a label that does not fit moves to the next column. One taller
-    # than a whole column (very long notes) is scaled down to fit.
-    if box.wrap(COLUMN_WIDTH, max_height)[1] > max_height:
-        return KeepInFrame(COLUMN_WIDTH, max_height, [box], mode="shrink")
-    return box
+    # Long labels are scaled down to fit the cell rather than run into the next one.
+    return KeepInFrame(INNER_WIDTH, INNER_HEIGHT, content, mode="shrink")
 
 
 def label_queryset(queryset):
@@ -274,17 +292,40 @@ def label_queryset(queryset):
     )
 
 
+def _cut_lines(canvas, doc):
+    """Dashed lines along every cell edge, running off the page so a stack can be cut at once."""
+    width, height = A4
+    canvas.saveState()
+    canvas.setStrokeColor(colors.HexColor("#999999"))
+    canvas.setLineWidth(0.3)
+    canvas.setDash(2, 2)
+    for i in range(COLUMNS + 1):
+        x = PAGE_MARGIN + i * CELL_WIDTH
+        canvas.line(x, 0, x, height)
+    for i in range(ROWS + 1):
+        y = PAGE_MARGIN + i * CELL_HEIGHT
+        canvas.line(0, y, width, y)
+    canvas.restoreState()
+
+
 def labels_pdf(specimens):
-    """PDF bytes with one label per specimen."""
+    """PDF bytes with one label per specimen, filling the grid left to right, top to bottom."""
     _register_fonts()
     buffer = io.BytesIO()
-    height = A4[1] - 2 * PAGE_MARGIN
-    frames = [Frame(PAGE_MARGIN + i * COLUMN_WIDTH, PAGE_MARGIN, COLUMN_WIDTH, height, id=f"col{i}",
-                    leftPadding=0, rightPadding=0, topPadding=0, bottomPadding=0) for i in range(2)]
+    frames = [
+        Frame(PAGE_MARGIN + col * CELL_WIDTH, PAGE_MARGIN + (ROWS - 1 - row) * CELL_HEIGHT, CELL_WIDTH, CELL_HEIGHT,
+              id=f"r{row}c{col}", leftPadding=PADDING, rightPadding=PADDING, topPadding=PADDING,
+              bottomPadding=PADDING)
+        for row in range(ROWS) for col in range(COLUMNS)
+    ]
     doc = BaseDocTemplate(buffer, pagesize=A4, title="Herbarium labels", creator="nitta-ken-db",
-                          pageTemplates=[PageTemplate(id="labels", frames=frames)])
+                          pageTemplates=[PageTemplate(id="labels", frames=frames, onPage=_cut_lines)])
     styles = _styles()
-    story = [label_flowable(s, styles, height) for s in specimens]
+    story = []
+    for specimen in specimens:
+        if story:
+            story.append(FrameBreak())
+        story.append(label_flowable(specimen, styles))
     if not story:
         story = [Paragraph("No specimens selected.", styles["body"])]
     doc.build(story)

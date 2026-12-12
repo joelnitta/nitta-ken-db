@@ -82,12 +82,15 @@ def test_italic_name_keeps_qualifiers_upright():
     assert labels.italic_name("Asplenium nidus var. nidus") == "<i>Asplenium</i> <i>nidus</i> var. <i>nidus</i>"
 
 
-def test_pdf_flows_over_pages(student, make_specimen):
-    [make_specimen(student, number=str(i), country="Japan", locality="Somewhere " * 20)
-                 for i in range(40)]
+@pytest.mark.parametrize("n, pages", [(1, 1), (8, 1), (9, 2), (17, 3)])
+def test_same_number_of_labels_on_every_page(student, make_specimen, n, pages):
+    for i in range(n):
+        # Labels of very different lengths still take one cell each.
+        make_specimen(student, number=str(i), country="Japan", locality="Somewhere " * (i % 3) * 30)
     pdf = labels.labels_pdf(labels.label_queryset(Specimen.objects.all()))
     assert pdf.startswith(b"%PDF")
-    assert n_pages(pdf) > 1
+    assert n_pages(pdf) == pages
+    assert labels.PER_PAGE == 8
 
 
 def test_very_long_label_still_fits(student, make_specimen):
