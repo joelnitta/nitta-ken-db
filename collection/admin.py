@@ -9,10 +9,11 @@ from django.shortcuts import redirect, render
 from django.urls import path, reverse
 from django.utils.html import format_html
 from easy_thumbnails.files import get_thumbnailer
-from import_export.admin import ImportExportMixin
+from import_export.admin import ExportMixin, ImportExportMixin
 from simple_history.admin import SimpleHistoryAdmin
 
 from . import inat, resources
+from .forms import DeterminationForm, TaxonForm
 from .models import (
     Determination,
     DnaExtraction,
@@ -66,6 +67,8 @@ class RecordPermissionMixin:
         super().save_model(request, obj, form, change)
 
     def save_formset(self, request, form, formset, change):
+        for f in formset.forms:
+            f.request_user = request.user
         for inline_obj in formset.save(commit=False):
             if hasattr(inline_obj, "entered_by_id") and not inline_obj.entered_by_id:
                 inline_obj.entered_by = request.user
@@ -73,6 +76,12 @@ class RecordPermissionMixin:
         for deleted in formset.deleted_objects:
             deleted.delete()
         formset.save_m2m()
+        deleted = set(formset.deleted_forms)
+        for f in formset.forms:
+            if f in deleted:
+                continue
+            for w in getattr(f, "name_warnings", []):
+                messages.warning(request, f"Determination: {w}")
 
 
 class InlinePermissionMixin:
@@ -96,11 +105,12 @@ class InlinePermissionMixin:
 
 class DeterminationInline(InlinePermissionMixin, admin.StackedInline):
     model = Determination
+    form = DeterminationForm
     extra = 0
     autocomplete_fields = ["taxon"]
     fields = [
         ("taxon", "identification_qualifier", "is_current"),
-        ("accepted_name", "verbatim_name"),
+        ("accepted_name", "verbatim_name", "confirm_not_in_ppg"),
         ("hybrid_formula", "morphospecies", "informal_name"),
         ("identified_by", "date_identified", "method"),
         "remarks",
@@ -369,9 +379,12 @@ class PersonAdmin(RecordPermissionMixin, SimpleHistoryAdmin):
 
 
 @admin.register(Taxon)
-class TaxonAdmin(RecordPermissionMixin, ImportExportMixin, SimpleHistoryAdmin):
+class TaxonAdmin(RecordPermissionMixin, ExportMixin, SimpleHistoryAdmin):
     """PPG names are read-only here (they are replaced by the next PPG import);
-    local names (not in PPG) can be edited."""
+    local names (not in PPG) can be added and edited, with a spelling check
+    against PPG (``TaxonForm``). There is no CSV import: names come from PPG."""
+
+    form = TaxonForm
 
     resource_classes = [resources.TaxonResource]
     list_display = ["scientific_name", "authorship", "rank", "taxonomic_status", "accepted_name", "family",
@@ -393,6 +406,24 @@ class TaxonAdmin(RecordPermissionMixin, ImportExportMixin, SimpleHistoryAdmin):
 
     def get_queryset(self, request):
         return super().get_queryset(request).annotate(det_count=Count("determinations"))
+
+    def get_fieldsets(self, request, obj=None):
+        fieldsets = super().get_fieldsets(request, obj)
+        if obj is not None and obj.ppg_id:
+            return fieldsets
+        first = dict(fieldsets[0][1])
+        first["fields"] = [*first["fields"], "confirm_not_in_ppg"]
+        return [(fieldsets[0][0], first), *fieldsets[1:]]
+
+    def save_model(self, request, obj, form, change):
+        if not obj.ppg_id:
+            if obj.taxonomic_status != "local":
+                obj.taxonomic_status = "local"
+            if getattr(form, "name_warnings", None):
+                obj.needs_review = True
+        super().save_model(request, obj, form, change)
+        for w in getattr(form, "name_warnings", []):
+            messages.warning(request, w)
 
     def get_search_results(self, request, queryset, search_term):
         qs, distinct = super().get_search_results(request, queryset, search_term)

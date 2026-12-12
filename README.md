@@ -39,6 +39,19 @@ under its accepted name. A name that matches no PPG name becomes a "local" taxon
 flagged for review. If a later PPG release adds that name, re-running `import_ppg`
 merges the local taxon into it.
 
+**Names entered by hand** (determinations on the specimen form, and new names under
+Taxa) are checked against PPG, mainly to catch misspellings:
+
+- a PPG name is used as is; synonyms, "unchecked" names and names with homonyms are
+  saved with a warning;
+- a name that is not in PPG but is close to a PPG name stops the form once with
+  "did you mean…" suggestions; tick "Keep this name even though it is not in PPG" to keep it;
+- other names not in PPG (unpublished, comb. ined., non-ferns) are saved as local
+  names, flagged for review, with a warning.
+
+On a determination you can pick the name in *Taxon*, or leave Taxon empty and type
+it in *Name as written* (e.g. "Asplenium cf. nidus", "Hymenophyllum sp. 2").
+
 ## Loading the OpenRefine data
 
 ```sh

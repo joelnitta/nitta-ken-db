@@ -10,6 +10,7 @@ import csv
 import difflib
 import re
 from collections import defaultdict
+from dataclasses import dataclass, field
 from pathlib import Path
 
 import requests
@@ -334,6 +335,31 @@ class Matcher:
                                        + (f" ({note})" if note else ""))
         return MatchResult()
 
+    def suggest(self, name, n=5):
+        """PPG names spelt like ``name`` (for 'did you mean' hints), most similar first."""
+        key = normalize_name(name)
+        if not key:
+            return []
+        tokens = key.split()
+        genus = tokens[0]
+        genera = [genus] if genus in self.by_genus else \
+            difflib.get_close_matches(genus, self.by_genus.keys(), n=3, cutoff=0.75)
+        keys = []
+        for g in genera:
+            if len(tokens) == 1:
+                if g in self.by_name:
+                    keys.append(g)
+                continue
+            fixed = " ".join([g] + tokens[1:])
+            if fixed in self.by_name and fixed != key:
+                keys.append(fixed)
+            keys += difflib.get_close_matches(fixed, self.by_genus[g], n=n, cutoff=0.8)
+        keys = sorted(dict.fromkeys(k for k in keys if k != key),
+                      key=lambda k: -difflib.SequenceMatcher(None, key, k).ratio())[:n]
+        ids = [self._choose(self.by_name[k], "")[0].id for k in keys]
+        found = Taxon.objects.select_related("accepted").in_bulk(ids)
+        return [found[i] for i in ids]
+
 
 _matcher_cache = {}
 
@@ -371,3 +397,142 @@ def find_or_create_taxon(name, author="", entered_by=None, note_prefix="", allow
             needs_review=True, entered_by=entered_by,
             notes=(note_prefix + " " if note_prefix else "") + "Not found in PPG.")
     return local, MatchResult(local, "local", f"'{name}' not in PPG; kept as a local name")
+
+
+# ---------------------------------------------------------------------------
+# Checks for names entered by hand
+# ---------------------------------------------------------------------------
+
+NOT_IN_PPG = "is NOT in PPG"
+
+
+def _sentence(text):
+    return text if text.endswith((".", "?", "!")) else text + "."
+
+
+def format_suggestions(taxa):
+    return "; ".join(str(t) for t in taxa)
+
+
+def taxon_warnings(taxon, matcher=None):
+    """Warnings about a chosen name: synonym, unchecked, dropped from PPG, or not in PPG at all."""
+    if taxon is None:
+        return []
+    if not taxon.ppg_id:
+        msg = (f"'{taxon.name_with_author}' {NOT_IN_PPG} (local name). It is kept, but please make sure "
+               f"the spelling is right.")
+        sugg = (matcher or get_matcher()).suggest(taxon.scientific_name)
+        if sugg:
+            msg += _sentence(f" Similar PPG names: {format_suggestions(sugg)}")
+        return [msg]
+    out = []
+    if taxon.is_synonym:
+        out.append(_sentence(f"'{taxon.name_with_author}' is a synonym in PPG; it is shown as the accepted "
+                             f"name {taxon.accepted.name_with_author}"))
+    elif taxon.taxonomic_status == "unchecked":
+        out.append(f"'{taxon.name_with_author}' is 'unchecked' in PPG (its status is not settled yet).")
+    if not taxon.in_current_ppg:
+        out.append(f"'{taxon.name_with_author}' is no longer in the current PPG release.")
+    return out
+
+
+QUALIFIER_RE = re.compile(r"\s+(cf\.?|aff\.?)(?=\s)", re.I)
+
+
+PLACEHOLDER_RE = re.compile(r"^spp?\.?$|^sp\.?\d+\w*$", re.I)
+
+
+def parse_typed_name(text):
+    """Split a typed identification into (name, author, qualifier, morphospecies).
+
+    'Asplenium cf. nidus L.' -> ('Asplenium nidus', 'L.', 'cf.', ''). The author is
+    whatever follows the name: two words for a species, four for an infraspecific
+    name, one for a genus. 'Asplenium sp. 1' -> ('Asplenium', '', '', 'sp. 1').
+    """
+    text = re.sub(r"\s+", " ", (text or "")).strip()
+    tokens = text.split()
+    if len(tokens) > 1 and PLACEHOLDER_RE.match(tokens[1]):
+        return tokens[0], "", "", " ".join(tokens[1:])
+    qualifier = ""
+    m = QUALIFIER_RE.search(text)
+    if m:
+        qualifier = m.group(1).lower().rstrip(".") + "."
+        text = (text[:m.start()] + text[m.end():]).strip()
+    tokens = text.split()
+    n = 1
+    if len(tokens) > 1 and tokens[1][:1].islower() or (len(tokens) > 1 and tokens[1] in ("×", "x")):
+        n = 2
+        if tokens[1] in ("×", "x") and len(tokens) > 2:
+            n = 3
+        if len(tokens) >= n + 2 and normalize_name(tokens[n]) in INFRA_RANKS:
+            n += 2
+    author = " ".join(tokens[n:])
+    # an author starts with a capital or '(' ; also allow annotations like 'comb. ined.', 'nom. nud.'
+    if author and not re.match(r"[A-Z(\u00C0-\u024F]|(comb|ined|nom|stat|ms)\.", author):
+        return text, "", qualifier, ""  # not an author: keep the whole text as the name
+    return " ".join(tokens[:n]), author, qualifier, ""
+
+
+@dataclass
+class NameCheck:
+    taxon: Taxon | None = None   # existing taxon the name matched (PPG or local)
+    name: str = ""               # name to create as a local taxon when taxon is None
+    author: str = ""
+    qualifier: str = ""
+    morphospecies: str = ""
+    warnings: list = field(default_factory=list)
+    suggestions: list = field(default_factory=list)  # set when the name may be misspelt
+
+    @property
+    def needs_confirmation(self):
+        return self.taxon is None and bool(self.suggestions)
+
+
+def check_typed_name(text, matcher=None):
+    """Look up a typed name for hand data entry.
+
+    PPG names (exact, or with a standard variant such as a missing 'var.') are
+    used directly; spelling is never corrected silently. A name not in PPG comes
+    back with ``suggestions`` if similar PPG names exist (probably a typo: the
+    person must confirm), and with a warning either way.
+    """
+    m = matcher or get_matcher()
+    name, author, qualifier, morpho = parse_typed_name(text)
+    check = NameCheck(name=name, author=author, qualifier=qualifier, morphospecies=morpho)
+    if not name:
+        return check
+    result = m.match(name, author, allow_fuzzy=False)
+    if result:
+        check.taxon = result.taxon
+        if result.method == "variant":
+            check.warnings.append(f"'{name}' was read as the PPG name {result.taxon.scientific_name}.")
+        if result.method == "ambiguous":
+            n = len(m.by_name[normalize_name(result.taxon.scientific_name)])
+            check.warnings.append(_sentence(
+                f"PPG has {n} names '{result.taxon.scientific_name}' with different authors; used "
+                f"{result.taxon.name_with_author}") + " If you meant another, add the author or pick it "
+                "in the Taxon field.")
+        check.warnings += taxon_warnings(result.taxon, m)
+        return check
+    local = Taxon.objects.filter(ppg_id__isnull=True, scientific_name__iexact=name).first()
+    check.suggestions = m.suggest(name)
+    if local:
+        check.taxon = local
+        check.suggestions = []
+        check.warnings += taxon_warnings(local, m)
+        return check
+    msg = f"'{name}' {NOT_IN_PPG}."
+    if name.split()[0].lower() not in m.by_genus:
+        msg += f" Its genus '{name.split()[0]}' is not in PPG either."
+    if check.suggestions:
+        msg += f" Did you mean: {format_suggestions(check.suggestions)}?"
+    else:
+        msg += " It was kept as a new local name and flagged for review."
+    check.warnings.append(msg)
+    return check
+
+
+def create_local_taxon(check, entered_by=None, note="Entered by hand."):
+    taxon, _ = find_or_create_taxon(check.name, check.author, entered_by=entered_by, note_prefix=note,
+                                    allow_fuzzy=False)
+    return taxon
