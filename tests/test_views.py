@@ -114,3 +114,9 @@ def test_map_page_has_in_view_panel(client, student, data):
     client.force_login(student)
     html = client.get(reverse("collection:map")).content.decode()
     assert 'id="in-view"' in html and "List these specimens" in html
+
+
+def test_admin_links_to_browse_data(client, student):
+    client.force_login(student)
+    html = client.get(reverse("admin:index")).content.decode()
+    assert "Browse data" in html and "View site" not in html
