@@ -1,7 +1,8 @@
 """Read-only browse pages for logged-in users."""
 
 from django.contrib.auth.mixins import LoginRequiredMixin
-from django.db.models import Count, Prefetch, Q
+from django.db.models import Case, Count, F, OuterRef, Prefetch, Q, Subquery, Value, When
+from django.db.models.functions import Coalesce, NullIf
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404
 from django.urls import reverse
@@ -32,10 +33,20 @@ def querystring_without(request, *names):
 
 
 def specimen_queryset():
+    # Current determination's accepted name and family, for sorting the table by them.
+    current = Determination.objects.filter(specimen=OuterRef("pk"), is_current=True).order_by("pk")
+    accepted = Case(When(taxon__accepted__isnull=True, then=F("taxon__scientific_name")),
+                    default=F("taxon__accepted__scientific_name"))
+    family = Case(When(taxon__accepted__isnull=True, then=F("taxon__family")), default=F("taxon__accepted__family"))
     return (
         Specimen.objects.select_related("recorded_by")
         .prefetch_related(Prefetch("determinations", queryset=Determination.objects.select_related("taxon__accepted")))
-        .annotate(photo_count=Count("photos", distinct=True), dna_count=Count("dna_extractions", distinct=True))
+        .annotate(
+            photo_count=Count("photos", distinct=True), dna_count=Count("dna_extractions", distinct=True),
+            sort_name=Subquery(current.annotate(n=Coalesce(
+                accepted, NullIf("informal_name", Value("")), NullIf("morphospecies", Value("")))).values("n")[:1]),
+            sort_family=Subquery(current.annotate(f=family).values("f")[:1]),
+        )
     )
 
 

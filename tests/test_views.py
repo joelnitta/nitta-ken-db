@@ -150,3 +150,24 @@ def test_admin_links_back_to_browse_mode(client, student, data):
     client.force_login(student)
     html = client.get(reverse("admin:collection_specimen_change", args=[a.pk])).content.decode()
     assert "View in browse mode" in html and "View on site" not in html
+
+
+def _row_labels(resp):
+    return [str(row.record.label) for row in resp.context["table"].page.object_list]
+
+
+@pytest.mark.parametrize("sort", ["event_date", "-event_date", "country", "-country", "determination",
+                                  "-determination", "family", "-family"])
+def test_missing_values_sort_last_both_ways(client, student, make_specimen, sort):
+    # Issue #1: a descending date sort must start with the newest specimen, not the undated ones.
+    fern = Taxon.objects.create(genus="Asplenium", specific_epithet="nidus", family="Aspleniaceae")
+    old = make_specimen(student, number="1", year=1990, country="Japan")
+    new = make_specimen(student, number="2", year=2024, country="Tonga")
+    blank = make_specimen(student, number="3")
+    Determination.objects.create(specimen=old, taxon=fern)
+    Determination.objects.create(specimen=new, taxon=Taxon.objects.create(genus="Blechnum", family="Blechnaceae"))
+    client.force_login(student)
+    labels = _row_labels(client.get(reverse("collection:specimen_list"), {"sort": sort}))
+    expected = ["Tester 1", "Tester 2"] if not sort.startswith("-") else ["Tester 2", "Tester 1"]
+    assert labels == expected + ["Tester 3"], labels
+    assert blank.year is None

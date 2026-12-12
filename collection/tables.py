@@ -3,14 +3,16 @@ from django.urls import reverse
 from django.utils.html import format_html
 
 from .models import Specimen
+from .sorting import BlanksLastData
 
 
 class SpecimenTable(tables.Table):
     label = tables.Column(verbose_name="Specimen", linkify=True, order_by=("recorded_by__last_name", "record_number_sort", "record_number", "subcollection"),
                           accessor="pk")
-    determination = tables.Column(verbose_name="Determination", empty_values=(), orderable=False,
+    # sort_name / sort_family are annotated by views.specimen_queryset().
+    determination = tables.Column(verbose_name="Determination", empty_values=(), order_by=("sort_name",),
                                   attrs={"td": {"class": "fst-italic"}})
-    family = tables.Column(verbose_name="Family", empty_values=(), orderable=False)
+    family = tables.Column(verbose_name="Family", empty_values=(), order_by=("sort_family", "sort_name"))
     event_date = tables.Column(verbose_name="Date", order_by=("year", "month", "day"), accessor="year")
     photo_count = tables.Column(verbose_name="Photos")
     dna_count = tables.Column(verbose_name="DNA")
@@ -24,10 +26,12 @@ class SpecimenTable(tables.Table):
         attrs = {"class": "table table-sm table-striped table-hover"}
         per_page = 50
 
-    def __init__(self, *args, can_edit=None, **kwargs):
+    def __init__(self, data=None, *args, can_edit=None, **kwargs):
         # can_edit: callable(specimen pk) -> bool; no edit links if not given (e.g. CSV export).
         self.can_edit = can_edit or (lambda pk: False)
-        super().__init__(*args, **kwargs)
+        if data is not None and hasattr(data, "query"):
+            data = BlanksLastData(data)  # missing values sort last, both directions
+        super().__init__(data, *args, **kwargs)
 
     def render_edit(self, record):
         if not self.can_edit(record.pk):
