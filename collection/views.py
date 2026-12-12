@@ -15,6 +15,13 @@ from .permissions import can_edit
 from .tables import SpecimenExportTable, SpecimenTable
 
 
+def querystring_without(request, *names):
+    params = request.GET.copy()
+    for name in names:
+        params.pop(name, None)
+    return params.urlencode()
+
+
 def specimen_queryset():
     return (
         Specimen.objects.select_related("recorded_by")
@@ -45,6 +52,7 @@ class SpecimenListView(LoginRequiredMixin, SingleTableMixin, FilterView):
         query = self.request.GET.copy()
         query.pop("page", None)
         ctx["querystring"] = query.urlencode()
+        ctx["querystring_without_bbox"] = querystring_without(self.request, "bbox", "page")
         ctx["total"] = Specimen.objects.count()
         return ctx
 
@@ -73,6 +81,7 @@ class MapView(LoginRequiredMixin, TemplateView):
         ctx = super().get_context_data(**kwargs)
         ctx["filter"] = SpecimenFilter(self.request.GET, queryset=Specimen.objects.none())
         ctx["querystring"] = self.request.GET.urlencode()
+        ctx["querystring_without_bbox"] = querystring_without(self.request, "bbox")
         return ctx
 
 
@@ -80,17 +89,22 @@ def map_points(request):
     if not request.user.is_authenticated:
         return JsonResponse({"error": "login required"}, status=403)
     qs = SpecimenFilter(request.GET, queryset=specimen_queryset()).qs.filter(decimal_latitude__isnull=False)
-    points = [
-        {
+    points = []
+    for s in qs:
+        det = s.current_determination
+        taxon = det.current_taxon if det else None
+        points.append({
             "id": s.pk,
             "label": s.label or f"#{s.pk}",
-            "name": (s.current_determination.display_name if s.current_determination else ""),
+            "name": det.display_name if det else "",
             "lat": float(s.decimal_latitude),
             "lon": float(s.decimal_longitude),
             "url": s.get_absolute_url(),
-        }
-        for s in qs
-    ]
+            "taxon_id": taxon.pk if taxon else None,
+            "taxon": taxon.name if taxon else "",
+            "taxon_url": taxon.get_absolute_url() if taxon else "",
+            "family": taxon.family if taxon else "",
+        })
     return JsonResponse({"points": points})
 
 

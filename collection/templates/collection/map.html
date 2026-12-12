@@ -4,14 +4,34 @@
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css">
 <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css">
+<style>
+  #in-view { height: 70vh; overflow-y: auto; }
+  #in-view .family { font-size: .8rem; text-transform: uppercase; letter-spacing: .03em; color: #6c757d;
+                     margin: .6rem 0 .15rem; border-bottom: 1px solid #dee2e6; }
+  #in-view .taxon { display: flex; justify-content: space-between; gap: .5rem; font-size: .9rem; padding: 1px 0; }
+  #in-view .taxon a.only { text-decoration: none; }
+</style>
 {% endblock %}
 {% block content %}
 <div class="d-flex justify-content-between align-items-center mb-2">
   <h1 class="h4 mb-0">Map <small class="text-muted" id="count"></small></h1>
-  <a class="btn btn-sm btn-outline-success" href="{% url 'collection:specimen_list' %}?{{ querystring }}">Show as list</a>
+  <a class="btn btn-sm btn-outline-success" href="{% url 'collection:specimen_list' %}?{{ querystring }}">Show all as list</a>
 </div>
 {% include "collection/_filters.html" %}
-<div id="map"></div>
+<div class="row g-3">
+  <div class="col-lg-8"><div id="map"></div></div>
+  <div class="col-lg-4">
+    <div id="in-view" class="border rounded bg-white p-2">
+      <div class="d-flex justify-content-between align-items-center">
+        <strong id="in-view-count">Loading…</strong>
+        <a id="in-view-list" class="btn btn-sm btn-success" href="#">List these specimens</a>
+      </div>
+      <div class="small text-muted mt-1">Taxa in the current map view. Zoom or pan to update. Click a name for its
+        page, or the count to map only that taxon.</div>
+      <div id="in-view-taxa"></div>
+    </div>
+  </div>
+</div>
 {% endblock %}
 {% block scripts %}
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
@@ -21,13 +41,68 @@
   L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom: 18, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'}).addTo(map);
   const cluster = L.markerClusterGroup();
   const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  const listUrl = "{% url 'collection:specimen_list' %}";
+  const baseQuery = "{{ querystring|escapejs }}";
+  let points = [];
+
+  function inBounds(b, p) {
+    // The map can show longitudes beyond ±180 when panned across the antimeridian.
+    return [p.lon, p.lon + 360, p.lon - 360].some(lon => b.contains([p.lat, lon]));
+  }
+
+  function mapOnly(taxon) {
+    const q = new URLSearchParams(window.location.search);
+    q.set('taxon', taxon); q.delete('bbox');
+    return '?' + q.toString();
+  }
+
+  function updatePanel() {
+    const b = map.getBounds();
+    const visible = points.filter(p => inBounds(b, p));
+    const groups = {};
+    visible.forEach(p => {
+      const fam = p.taxon ? (p.family || 'Family unknown') : 'No determination';
+      const key = p.taxon_id || 'none';
+      groups[fam] = groups[fam] || {};
+      const g = groups[fam][key] = groups[fam][key] || {name: p.taxon, url: p.taxon_url, n: 0};
+      g.n += 1;
+    });
+    const famNames = Object.keys(groups).sort((a, c) =>
+      (a === 'No determination') - (c === 'No determination') || (a === 'Family unknown') - (c === 'Family unknown') || a.localeCompare(c));
+    let nTaxa = 0, html = '';
+    famNames.forEach(fam => {
+      const taxa = Object.values(groups[fam]).sort((a, c) => (a.name || '').localeCompare(c.name || ''));
+      const famCount = taxa.reduce((s, t) => s + t.n, 0);
+      html += `<div class="family">${esc(fam)} <span class="float-end">${famCount}</span></div>`;
+      taxa.forEach(t => {
+        if (t.name) nTaxa += 1;
+        const name = t.name ? `<a href="${t.url}"><i>${esc(t.name)}</i></a>` : '<span class="text-muted">undetermined</span>';
+        const count = t.name ? `<a class="only badge text-bg-light border" href="${mapOnly(t.name)}" title="Map only ${esc(t.name)}">${t.n}</a>`
+                             : `<span class="badge text-bg-light border">${t.n}</span>`;
+        html += `<div class="taxon"><span>${name}</span>${count}</div>`;
+      });
+    });
+    document.getElementById('in-view-taxa').innerHTML = html || '<p class="text-muted small mt-2">No specimens in this view.</p>';
+    document.getElementById('in-view-count').textContent =
+      `${visible.length} specimen${visible.length === 1 ? '' : 's'} · ${nTaxa} tax${nTaxa === 1 ? 'on' : 'a'}`;
+    const bbox = [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()].map(x => x.toFixed(5)).join(',');
+    const q = new URLSearchParams(baseQuery); q.set('bbox', bbox);
+    const link = document.getElementById('in-view-list');
+    link.href = `${listUrl}?${q.toString()}`;
+    link.classList.toggle('disabled', visible.length === 0);
+  }
+
   fetch("{% url 'collection:map_points' %}?{{ querystring|escapejs }}").then(r => r.json()).then(data => {
-    data.points.forEach(p => {
-      cluster.addLayer(L.marker([p.lat, p.lon]).bindPopup(`<a href="${p.url}">${esc(p.label)}</a><br><i>${esc(p.name)}</i>`));
+    points = data.points;
+    points.forEach(p => {
+      cluster.addLayer(L.marker([p.lat, p.lon]).bindPopup(
+        `<a href="${p.url}">${esc(p.label)}</a><br><i>${esc(p.name)}</i>${p.family ? '<br><span class="text-muted">' + esc(p.family) + '</span>' : ''}`));
     });
     map.addLayer(cluster);
-    document.getElementById('count').textContent = `${data.points.length} specimens with coordinates`;
-    if (data.points.length) map.fitBounds(cluster.getBounds(), {maxZoom: 12});
+    document.getElementById('count').textContent = `${points.length} specimens with coordinates`;
+    map.on('moveend', updatePanel);
+    if (points.length) map.fitBounds(cluster.getBounds(), {maxZoom: 12});
+    updatePanel();
   });
 </script>
 {% endblock %}

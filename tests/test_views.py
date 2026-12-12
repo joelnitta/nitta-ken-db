@@ -73,3 +73,44 @@ def test_taxon_pages_include_synonyms(client, student, data):
 def test_referrer_policy_lets_map_tiles_load(client):
     # OpenStreetMap blocks tile requests without a Referer; send our origin only.
     assert client.get("/accounts/login/")["Referrer-Policy"] == "strict-origin-when-cross-origin"
+
+
+def test_map_points_carry_accepted_taxon(client, student, data, make_specimen):
+    a, b, taxon = data
+    c = make_specimen(student, number="12", decimal_latitude="-17.5", decimal_longitude="-149.8")
+    syn = Taxon.objects.get(genus="Mecodium")
+    Determination.objects.create(specimen=c, taxon=syn)
+    client.force_login(student)
+    pts = {p["label"]: p for p in client.get(reverse("collection:map_points")).json()["points"]}
+    assert pts["Tester 12"]["taxon_id"] == taxon.pk and pts["Tester 12"]["taxon"] == "Hymenophyllum polyanthos"
+    assert pts["Tester 12"]["taxon_url"] == taxon.get_absolute_url()
+
+
+@pytest.mark.parametrize("bbox, expected", [
+    ("130,30,145,40", {"Tester 10"}),                      # Japan only
+    ("-160,-25,-140,-10", {"Tester 12"}),                 # Tahiti only
+    ("120,-30,220,45", {"Tester 10", "Tester 12"}),       # across the antimeridian (map panned east)
+    ("-240,-30,-140,45", {"Tester 10", "Tester 12"}),     # across the antimeridian (map panned west)
+    ("-400,-90,400,90", {"Tester 10", "Tester 12"}),      # whole world
+    ("0,0,10,10", set()),
+])
+def test_map_area_filter(client, student, data, make_specimen, bbox, expected):
+    make_specimen(student, number="12", decimal_latitude="-17.5", decimal_longitude="-149.8")
+    client.force_login(student)
+    pts = client.get(reverse("collection:map_points"), {"bbox": bbox}).json()["points"]
+    assert {p["label"] for p in pts} == expected
+
+
+def test_list_limited_to_map_area(client, student, data):
+    client.force_login(student)
+    resp = client.get(reverse("collection:specimen_list"), {"bbox": "0,0,10,10", "country": "Japan"})
+    html = resp.content.decode()
+    assert "Tester 10" not in html and "Limited to an area chosen on the map" in html
+    assert "?country=Japan" in html  # the 'remove the area limit' link keeps the other filters
+    assert 'type="hidden" name="bbox"' in html  # refining the filters keeps the area
+
+
+def test_map_page_has_in_view_panel(client, student, data):
+    client.force_login(student)
+    html = client.get(reverse("collection:map")).content.decode()
+    assert 'id="in-view"' in html and "List these specimens" in html

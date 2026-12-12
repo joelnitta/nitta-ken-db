@@ -32,6 +32,8 @@ class SpecimenFilter(df.FilterSet):
     has_photo = df.BooleanFilter(method="filter_has", label="Has photos")
     has_dna = df.BooleanFilter(method="filter_has", label="Has DNA")
     needs_review = df.BooleanFilter()
+    bbox = df.CharFilter(method="filter_bbox", widget=forms.HiddenInput,
+                         label="Map area (west,south,east,north)")
 
     class Meta:
         model = Specimen
@@ -70,6 +72,20 @@ class SpecimenFilter(df.FilterSet):
 
     def filter_family(self, qs, name, value):
         return qs.filter(determinations__is_current=True, determinations__taxon__family=value).distinct()
+
+    def filter_bbox(self, qs, name, value):
+        """Specimens inside a map area 'west,south,east,north' (degrees; may cross the antimeridian)."""
+        try:
+            west, south, east, north = (float(v) for v in value.split(","))
+        except ValueError:
+            return qs
+        qs = qs.filter(decimal_latitude__gte=south, decimal_latitude__lte=north)
+        if east - west >= 360:
+            return qs  # the whole world is in view
+        west, east = ((west + 180) % 360) - 180, ((east + 180) % 360) - 180
+        if west <= east:
+            return qs.filter(decimal_longitude__gte=west, decimal_longitude__lte=east)
+        return qs.filter(Q(decimal_longitude__gte=west) | Q(decimal_longitude__lte=east))
 
     def filter_has(self, qs, name, value):
         related = {"has_photo": "photos", "has_dna": "dna_extractions"}[name]

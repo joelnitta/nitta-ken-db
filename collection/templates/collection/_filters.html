@@ -1,5 +1,6 @@
 <form method="get" class="filter-form row g-2 align-items-end mb-3">
-  {% for field in filter.form %}
+  {% for field in filter.form.hidden_fields %}{{ field }}{% endfor %}
+  {% for field in filter.form.visible_fields %}
   <div class="{% if field.name == 'q' %}col-md-3{% else %}col-md-auto{% endif %}">
     <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
     {{ field }}
@@ -10,6 +11,8 @@
     <a class="btn btn-sm btn-outline-secondary" href="?">Clear</a>
   </div>
 </form>
+{% if filter.form.bbox.value %}<div class="alert alert-light border py-1 px-2 small mb-3">
+  Limited to an area chosen on the map. <a href="?{{ querystring_without_bbox }}">Remove the area limit</a></div>{% endif %}
 <script>
   document.querySelectorAll('.filter-form input, .filter-form select').forEach(el => {
     el.classList.add(el.tagName === 'SELECT' ? 'form-select' : 'form-control', el.tagName === 'SELECT' ? 'form-select-sm' : 'form-control-sm');
