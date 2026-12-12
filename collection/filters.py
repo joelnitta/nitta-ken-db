@@ -23,7 +23,7 @@ class SpecimenFilter(df.FilterSet):
                       widget=forms.TextInput(attrs={"placeholder": "number, taxon, locality, JNG ID, photo file…"}))
     taxon = df.CharFilter(method="filter_taxon", label="Taxon (accepted name)",
                           widget=forms.TextInput(attrs={"placeholder": "e.g. Hymenophyllum"}))
-    family = df.ChoiceFilter(choices=family_choices, method="filter_family")
+    family = df.ChoiceFilter(label="Family", choices=family_choices, method="filter_family")
     country = df.ChoiceFilter(choices=country_choices)
     recorded_by = df.ModelChoiceFilter(queryset=Person.objects.all(), label="Collector")
     year_min = df.NumberFilter(field_name="year", lookup_expr="gte", label="Year from")
