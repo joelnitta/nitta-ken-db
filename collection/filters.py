@@ -1,6 +1,7 @@
 import django_filters as df
 from django import forms
 from django.db.models import Q
+from django.utils.translation import gettext_lazy as _
 
 from .models import DnaExtraction, Person, Specimen
 
@@ -19,21 +20,21 @@ def country_choices():
 
 
 class SpecimenFilter(df.FilterSet):
-    q = df.CharFilter(method="search", label="Search",
-                      widget=forms.TextInput(attrs={"placeholder": "number, taxon, locality, JNG ID, photo file…"}))
-    taxon = df.CharFilter(method="filter_taxon", label="Taxon (accepted name)",
-                          widget=forms.TextInput(attrs={"placeholder": "e.g. Hymenophyllum"}))
-    family = df.ChoiceFilter(label="Family", choices=family_choices, method="filter_family")
-    country = df.ChoiceFilter(choices=country_choices)
-    recorded_by = df.ModelChoiceFilter(queryset=Person.objects.all(), label="Collector")
-    year_min = df.NumberFilter(field_name="year", lookup_expr="gte", label="Year from")
-    year_max = df.NumberFilter(field_name="year", lookup_expr="lte", label="Year to")
-    life_stage = df.ChoiceFilter(choices=Specimen.LIFE_STAGES)
-    has_photo = df.BooleanFilter(method="filter_has", label="Has photos")
-    has_dna = df.BooleanFilter(method="filter_has", label="Has DNA")
-    needs_review = df.BooleanFilter()
+    q = df.CharFilter(method="search", label=_("Search"),
+                      widget=forms.TextInput(attrs={"placeholder": _("number, taxon, locality, JNG ID, photo file…")}))
+    taxon = df.CharFilter(method="filter_taxon", label=_("Taxon (accepted name)"),
+                          widget=forms.TextInput(attrs={"placeholder": _("e.g. Hymenophyllum")}))
+    family = df.ChoiceFilter(label=_("Family"), choices=family_choices, method="filter_family")
+    country = df.ChoiceFilter(label=_("Country"), choices=country_choices)
+    recorded_by = df.ModelChoiceFilter(queryset=Person.objects.all(), label=_("Collector"))
+    year_min = df.NumberFilter(field_name="year", lookup_expr="gte", label=_("Year from"))
+    year_max = df.NumberFilter(field_name="year", lookup_expr="lte", label=_("Year to"))
+    life_stage = df.ChoiceFilter(label=_("Life stage"), choices=Specimen.LIFE_STAGES)
+    has_photo = df.BooleanFilter(method="filter_has", label=_("Has photos"))
+    has_dna = df.BooleanFilter(method="filter_has", label=_("Has DNA"))
+    needs_review = df.BooleanFilter(label=_("Needs review"))
     bbox = df.CharFilter(method="filter_bbox", widget=forms.HiddenInput,
-                         label="Map area (west,south,east,north)")
+                         label=_("Map area (west,south,east,north)"))
 
     class Meta:
         model = Specimen
@@ -103,15 +104,15 @@ def dna_choices(field):
 
 
 class DnaFilter(df.FilterSet):
-    q = df.CharFilter(method="search", label="Search",
-                      widget=forms.TextInput(attrs={"placeholder": "JNG ID, specimen number, taxon, barcode…"}))
-    taxon = df.CharFilter(method="filter_specimen", label="Taxon (accepted name)",
-                          widget=forms.TextInput(attrs={"placeholder": "e.g. Hymenophyllum"}))
-    family = df.ChoiceFilter(label="Family", choices=family_choices, method="filter_specimen")
-    country = df.ChoiceFilter(field_name="specimen__country", label="Country", choices=country_choices)
-    tissue_source = df.ChoiceFilter(label="Tissue", choices=dna_choices("tissue_source"))
-    extraction_event = df.ChoiceFilter(label="Extraction", choices=dna_choices("extraction_event"))
-    plate = df.ChoiceFilter(choices=dna_choices("plate"))
+    q = df.CharFilter(method="search", label=_("Search"),
+                      widget=forms.TextInput(attrs={"placeholder": _("JNG ID, specimen number, taxon, barcode…")}))
+    taxon = df.CharFilter(method="filter_specimen", label=_("Taxon (accepted name)"),
+                          widget=forms.TextInput(attrs={"placeholder": _("e.g. Hymenophyllum")}))
+    family = df.ChoiceFilter(label=_("Family"), choices=family_choices, method="filter_specimen")
+    country = df.ChoiceFilter(field_name="specimen__country", label=_("Country"), choices=country_choices)
+    tissue_source = df.ChoiceFilter(label=_("Tissue"), choices=dna_choices("tissue_source"))
+    extraction_event = df.ChoiceFilter(label=_("Extraction"), choices=dna_choices("extraction_event"))
+    plate = df.ChoiceFilter(label=_("Plate"), choices=dna_choices("plate"))
 
     class Meta:
         model = DnaExtraction

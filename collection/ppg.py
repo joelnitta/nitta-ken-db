@@ -16,6 +16,8 @@ from pathlib import Path
 import requests
 from django.conf import settings
 from django.db import transaction
+from django.utils.text import format_lazy
+from django.utils.translation import gettext_lazy as _
 
 from .models import Determination, Taxon, TaxonomyRelease
 
@@ -455,11 +457,10 @@ def get_or_create_local(name, author="", entered_by=None, note_prefix="", non_pt
 # Checks for names entered by hand
 # ---------------------------------------------------------------------------
 
-NOT_IN_PPG = "is NOT in PPG or WFO"
+NOT_IN_PPG = "is NOT in PPG or WFO"  # in the English messages below (tests look for it)
 
-
-def _sentence(text):
-    return text if text.endswith((".", "?", "!")) else text + "."
+# Messages are lazy (gettext_lazy/format_lazy): shown in the reader's language, and stored in English
+# where they are saved with a record (see resources.py).
 
 
 def format_suggestions(names):
@@ -480,22 +481,24 @@ def taxon_warnings(taxon, matcher=None):
     """Warnings about a chosen name: synonym, unchecked, dropped from its list, or in neither list."""
     if taxon is None:
         return []
-    source = taxon.source
+    source, name = taxon.source, taxon.name_with_author
     if source == "local":
-        msg = (f"'{taxon.name_with_author}' {NOT_IN_PPG} (local name). It is kept, but please make sure "
-               f"the spelling is right.")
         sugg = suggest_all(taxon.scientific_name, matcher)
         if sugg:
-            msg += _sentence(f" Similar names: {format_suggestions(sugg)}")
-        return [msg]
+            return [format_lazy(_("'{name}' is NOT in PPG or WFO (local name). It is kept, but please make sure "
+                                  "the spelling is right. Similar names: {suggestions}."),
+                                name=name, suggestions=format_suggestions(sugg))]
+        return [format_lazy(_("'{name}' is NOT in PPG or WFO (local name). It is kept, but please make sure "
+                              "the spelling is right."), name=name)]
     out = []
     if taxon.is_synonym:
-        out.append(_sentence(f"'{taxon.name_with_author}' is a synonym in {source}; it is shown as the "
-                             f"accepted name {taxon.accepted.name_with_author}"))
+        out.append(format_lazy(_("'{name}' is a synonym in {source}; it is shown as the accepted name {accepted}."),
+                               name=name, source=source, accepted=taxon.accepted.name_with_author.rstrip(".")))
     elif taxon.taxonomic_status == "unchecked":
-        out.append(f"'{taxon.name_with_author}' is 'unchecked' in {source} (its status is not settled yet).")
+        out.append(format_lazy(_("'{name}' is 'unchecked' in {source} (its status is not settled yet)."),
+                               name=name, source=source))
     if not taxon.in_current_release:
-        out.append(f"'{taxon.name_with_author}' is no longer in the current {source} release.")
+        out.append(format_lazy(_("'{name}' is no longer in the current {source} release."), name=name, source=source))
     return out
 
 
@@ -575,22 +578,27 @@ def check_typed_name(text, matcher=None):
     if result:
         check.taxon = result.taxon
         if result.method == "variant":
-            check.warnings.append(f"'{name}' was read as the PPG name {result.taxon.scientific_name}.")
+            check.warnings.append(format_lazy(_("'{name}' was read as the PPG name {ppg_name}."),
+                                              name=name, ppg_name=result.taxon.scientific_name))
         if result.method == "ambiguous":
             n = len(m.by_name[normalize_name(result.taxon.scientific_name)])
-            check.warnings.append(_sentence(
-                f"PPG has {n} names '{result.taxon.scientific_name}' with different authors; used "
-                f"{result.taxon.name_with_author}") + " If you meant another, add the author or pick it "
-                "in the Taxon field.")
+            check.warnings.append(format_lazy(
+                _("PPG has {n} names '{name}' with different authors; used {used}. If you meant another, add the "
+                  "author or pick it in the Taxon field."),
+                n=n, name=result.taxon.scientific_name, used=result.taxon.name_with_author.rstrip(".")))
         check.warnings += taxon_warnings(result.taxon, m)
         return check
     found = wfo.match(name, author)
     if found:
         check.wfo_row = found.row
         if found.method == "variant":
-            check.warnings.append(f"'{name}' was read as the WFO name {found.row.scientific_name}.")
+            check.warnings.append(format_lazy(_("'{name}' was read as the WFO name {wfo_name}."),
+                                              name=name, wfo_name=found.row.scientific_name))
         if found.method == "ambiguous":
-            check.warnings.append(_sentence(found.note) + " If you meant another, add the author.")
+            n = wfo.WfoName.objects.filter(name_key=found.row.name_key).count()
+            check.warnings.append(format_lazy(
+                _("WFO has {n} names '{name}' with different authors; used {used}. If you meant another, add the "
+                  "author."), n=n, name=found.row.scientific_name, used=str(found.row).rstrip(".")))
         check.warnings += wfo.row_warnings(found.row)
         return check
     local = local_names().filter(scientific_name__iexact=name).first()
@@ -599,15 +607,15 @@ def check_typed_name(text, matcher=None):
         check.warnings += taxon_warnings(local, m)
         return check
     check.suggestions = suggest_all(name, m)
-    msg = f"'{name}' {NOT_IN_PPG}."
     genus = name.split()[0]
+    parts = [format_lazy(_("'{name}' is NOT in PPG or WFO."), name=name)]
     if genus.lower() not in m.by_genus and wfo.genus_family(genus) is None:
-        msg += f" Its genus '{genus}' is not in PPG or WFO either."
+        parts.append(format_lazy(_("Its genus '{genus}' is not in PPG or WFO either."), genus=genus))
     if check.suggestions:
-        msg += f" Did you mean: {format_suggestions(check.suggestions)}?"
+        parts.append(format_lazy(_("Did you mean: {suggestions}?"), suggestions=format_suggestions(check.suggestions)))
     else:
-        msg += " It was kept as a new local name and flagged for review."
-    check.warnings.append(msg)
+        parts.append(_("It was kept as a new local name and flagged for review."))
+    check.warnings.append(format_lazy(" ".join("{}" for _p in parts), *parts))
     return check
 
 

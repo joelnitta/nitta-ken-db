@@ -1,13 +1,13 @@
 {% extends "base.html" %}
-{% load render_table from django_tables2 %}{% load humanize %}
+{% load render_table from django_tables2 %}{% load humanize i18n %}
 {% block content %}
 <div class="d-flex justify-content-between align-items-center mb-2">
-  <h1 class="h4 mb-0">Specimens <small class="text-muted">{{ filter.qs.count|intcomma }} of {{ total|intcomma }}</small></h1>
+  <h1 class="h4 mb-0">{% translate "Specimens" %} <small class="text-muted">{% blocktranslate trimmed with n=filter.qs.count|intcomma total=total|intcomma %}{{ n }} of {{ total }}{% endblocktranslate %}</small></h1>
   <div>
-    <a class="btn btn-sm btn-outline-success" href="{% url 'collection:map' %}?{{ querystring }}">Show on map</a>
-    <a class="btn btn-sm btn-outline-secondary" href="?{{ querystring }}&_export=csv">Download CSV</a>
-    {% if perms.collection.add_specimen %}<a class="btn btn-sm btn-outline-success" href="{% url 'admin:collection_specimen_import' %}">Import from spreadsheet</a>
-    <a class="btn btn-sm btn-success" href="{% url 'admin:collection_specimen_add' %}">Add specimen</a>{% endif %}
+    <a class="btn btn-sm btn-outline-success" href="{% url 'collection:map' %}?{{ querystring }}">{% translate "Show on map" %}</a>
+    <a class="btn btn-sm btn-outline-secondary" href="?{{ querystring }}&_export=csv">{% translate "Download CSV" %}</a>
+    {% if perms.collection.add_specimen %}<a class="btn btn-sm btn-outline-success" href="{% url 'admin:collection_specimen_import' %}">{% translate "Import from spreadsheet" %}</a>
+    <a class="btn btn-sm btn-success" href="{% url 'admin:collection_specimen_add' %}">{% translate "Add specimen" %}</a>{% endif %}
   </div>
 </div>
 {% include "collection/_filters.html" %}

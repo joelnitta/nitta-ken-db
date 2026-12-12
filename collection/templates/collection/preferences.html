@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Preferences" %}{% endblock %}
+{% block content %}
+<div class="row"><div class="col-md-6 col-lg-5">
+  <h1 class="h4 mb-3">{% translate "Preferences" %}</h1>
+  <form method="post">{% csrf_token %}
+    {% for field in form %}
+    <div class="mb-3">
+      <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+      {{ field }}
+      {% if field.help_text %}<div class="form-text">{{ field.help_text }}</div>{% endif %}
+      {% for error in field.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+    </div>
+    {% endfor %}
+    <button class="btn btn-success">{% translate "Save" %}</button>
+  </form>
+  <hr>
+  <p><a href="{% url 'password_change' %}">{% translate "Change password" %}</a></p>
+</div></div>
+<script>
+  document.querySelectorAll('form select').forEach(el => el.classList.add('form-select'));
+  document.querySelectorAll('form input[type=text]').forEach(el => el.classList.add('form-control'));
+</script>
+{% endblock %}

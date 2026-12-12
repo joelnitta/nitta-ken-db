@@ -38,6 +38,8 @@ body { background: var(--nk-page-bg); }
   padding: .2rem .65rem; font: inherit; font-size: .875rem; line-height: 1.5; cursor: pointer;
 }
 #nk-topbar .nk-user button:hover { background: #fff; color: var(--nk-green); }
+#nk-topbar .nk-user .nk-lang button { border-color: transparent; padding: .2rem .4rem; }
+#nk-topbar .nk-user .nk-lang button:hover { border-color: rgba(255, 255, 255, .8); background: transparent; color: #fff; }
 
 /* ---- Browse pages: Bootstrap links and primary colour in the same green ---- */
 :root {

@@ -154,6 +154,27 @@ use the data-entry pages) and add them to the **Lab member** group.
 
 Every change is recorded (History button on any record) and can be reverted.
 
+## Languages
+
+The site is in English and Japanese. The button in the top bar switches language, and
+logged-in users can set a preferred language under their name → Preferences. Order of
+precedence: the user's preference, then the button (a cookie), then the browser's language.
+Data (localities, notes, names) is never translated. CSV exports always use English
+column names.
+
+Translations are in `locale/<code>/LC_MESSAGES/django.po`; the compiled `.mo` files
+are committed. After changing any text in the code or templates:
+
+```sh
+uv run python manage.py makemessages -l ja
+# translate the new or changed entries in locale/ja/LC_MESSAGES/django.po
+uv run python manage.py compilemessages -l ja --ignore=.venv
+```
+
+To add a language, e.g. Spanish: add `("es", "Español")` to `LANGUAGES` in
+`config/settings.py`, run `makemessages -l es`, translate the new `.po` file and
+compile it. `tests/test_i18n.py` fails while any entry is untranslated or uncompiled.
+
 ## Tests
 
 ```sh

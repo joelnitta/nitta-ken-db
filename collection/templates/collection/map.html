@@ -1,5 +1,6 @@
 {% extends "base.html" %}
-{% block title %}Map{% endblock %}
+{% load i18n %}
+{% block title %}{% translate "Map" %}{% endblock %}
 {% block head %}
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css">
@@ -14,8 +15,8 @@
 {% endblock %}
 {% block content %}
 <div class="d-flex justify-content-between align-items-center mb-2">
-  <h1 class="h4 mb-0">Map <small class="text-muted" id="count"></small></h1>
-  <a class="btn btn-sm btn-outline-success" href="{% url 'collection:specimen_list' %}?{{ querystring }}">Show all as list</a>
+  <h1 class="h4 mb-0">{% translate "Map" %} <small class="text-muted" id="count"></small></h1>
+  <a class="btn btn-sm btn-outline-success" href="{% url 'collection:specimen_list' %}?{{ querystring }}">{% translate "Show all as list" %}</a>
 </div>
 {% include "collection/_filters.html" %}
 <div class="row g-3">
@@ -23,11 +24,11 @@
   <div class="col-lg-4">
     <div id="in-view" class="border rounded bg-white p-2">
       <div class="d-flex justify-content-between align-items-center">
-        <strong id="in-view-count">Loading…</strong>
-        <a id="in-view-list" class="btn btn-sm btn-success" href="#">List these specimens</a>
+        <strong id="in-view-count">{% translate "Loading…" %}</strong>
+        <a id="in-view-list" class="btn btn-sm btn-success" href="#">{% translate "List these specimens" %}</a>
       </div>
-      <div class="small text-muted mt-1">Taxa in the current map view. Zoom or pan to update. Click a name for its
-        page, or the count to map only that taxon.</div>
+      <div class="small text-muted mt-1">{% blocktranslate trimmed %}Taxa in the current map view. Zoom or pan to update.
+        Click a name for its page, or the count to map only that taxon.{% endblocktranslate %}</div>
       <div id="in-view-taxa"></div>
     </div>
   </div>
@@ -36,9 +37,23 @@
 {% block scripts %}
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
+{% translate "Family unknown" as t_family_unknown %}{% translate "No determination" as t_no_det %}
+{% translate "undetermined" as t_undetermined %}{% translate "Map only {name}" as t_map_only %}
+{% translate "No specimens in this view." as t_none %}{% translate "{n} specimen" as t_specimen1 %}
+{% translate "{n} specimens" as t_specimens %}{% translate "{n} taxon" as t_taxon1 %}
+{% translate "{n} taxa" as t_taxa %}{% translate "Edit in data entry" as t_edit %}
+{% translate "{n} specimens with coordinates" as t_with_coords %}{% translate "contributors" as t_contributors %}
 <script>
+  const T = {
+    familyUnknown: "{{ t_family_unknown|escapejs }}", noDet: "{{ t_no_det|escapejs }}",
+    undetermined: "{{ t_undetermined|escapejs }}", mapOnly: "{{ t_map_only|escapejs }}", none: "{{ t_none|escapejs }}",
+    specimen1: "{{ t_specimen1|escapejs }}", specimens: "{{ t_specimens|escapejs }}",
+    taxon1: "{{ t_taxon1|escapejs }}", taxa: "{{ t_taxa|escapejs }}", edit: "{{ t_edit|escapejs }}",
+    withCoords: "{{ t_with_coords|escapejs }}", contributors: "{{ t_contributors|escapejs }}",
+  };
+  const fmt = (s, vars) => s.replace(/\{(\w+)\}/g, (m, k) => vars[k]);
   const map = L.map('map').setView([0, 160], 2);
-  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom: 18, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'}).addTo(map);
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom: 18, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> ' + esc(T.contributors)}).addTo(map);
   const cluster = L.markerClusterGroup();
   const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
   const listUrl = "{% url 'collection:specimen_list' %}";
@@ -61,14 +76,14 @@
     const visible = points.filter(p => inBounds(b, p));
     const groups = {};
     visible.forEach(p => {
-      const fam = p.taxon ? (p.family || 'Family unknown') : 'No determination';
+      const fam = p.taxon ? (p.family || T.familyUnknown) : T.noDet;
       const key = p.taxon_id || 'none';
       groups[fam] = groups[fam] || {};
       const g = groups[fam][key] = groups[fam][key] || {name: p.taxon, url: p.taxon_url, n: 0};
       g.n += 1;
     });
     const famNames = Object.keys(groups).sort((a, c) =>
-      (a === 'No determination') - (c === 'No determination') || (a === 'Family unknown') - (c === 'Family unknown') || a.localeCompare(c));
+      (a === T.noDet) - (c === T.noDet) || (a === T.familyUnknown) - (c === T.familyUnknown) || a.localeCompare(c));
     let nTaxa = 0, html = '';
     famNames.forEach(fam => {
       const taxa = Object.values(groups[fam]).sort((a, c) => (a.name || '').localeCompare(c.name || ''));
@@ -76,15 +91,16 @@
       html += `<div class="family">${esc(fam)} <span class="float-end">${famCount}</span></div>`;
       taxa.forEach(t => {
         if (t.name) nTaxa += 1;
-        const name = t.name ? `<a href="${t.url}"><i>${esc(t.name)}</i></a>` : '<span class="text-muted">undetermined</span>';
-        const count = t.name ? `<a class="only badge text-bg-light border" href="${mapOnly(t.name)}" title="Map only ${esc(t.name)}">${t.n}</a>`
+        const name = t.name ? `<a href="${t.url}"><i>${esc(t.name)}</i></a>` : `<span class="text-muted">${esc(T.undetermined)}</span>`;
+        const count = t.name ? `<a class="only badge text-bg-light border" href="${mapOnly(t.name)}" title="${esc(fmt(T.mapOnly, {name: t.name}))}">${t.n}</a>`
                              : `<span class="badge text-bg-light border">${t.n}</span>`;
         html += `<div class="taxon"><span>${name}</span>${count}</div>`;
       });
     });
-    document.getElementById('in-view-taxa').innerHTML = html || '<p class="text-muted small mt-2">No specimens in this view.</p>';
+    document.getElementById('in-view-taxa').innerHTML = html || `<p class="text-muted small mt-2">${esc(T.none)}</p>`;
     document.getElementById('in-view-count').textContent =
-      `${visible.length} specimen${visible.length === 1 ? '' : 's'} · ${nTaxa} tax${nTaxa === 1 ? 'on' : 'a'}`;
+      fmt(visible.length === 1 ? T.specimen1 : T.specimens, {n: visible.length}) + ' · '
+      + fmt(nTaxa === 1 ? T.taxon1 : T.taxa, {n: nTaxa});
     const bbox = [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()].map(x => x.toFixed(5)).join(',');
     const q = new URLSearchParams(baseQuery); q.set('bbox', bbox);
     const link = document.getElementById('in-view-list');
@@ -97,10 +113,10 @@
     points.forEach(p => {
       cluster.addLayer(L.marker([p.lat, p.lon]).bindPopup(
         `<a href="${p.url}">${esc(p.label)}</a><br><i>${esc(p.name)}</i>${p.family ? '<br><span class="text-muted">' + esc(p.family) + '</span>' : ''}`
-        + (p.edit_url ? `<br><a href="${p.edit_url}">✎ Edit in data entry</a>` : '')));
+        + (p.edit_url ? `<br><a href="${p.edit_url}">✎ ${esc(T.edit)}</a>` : '')));
     });
     map.addLayer(cluster);
-    document.getElementById('count').textContent = `${points.length} specimens with coordinates`;
+    document.getElementById('count').textContent = fmt(T.withCoords, {n: points.length});
     map.on('moveend', updatePanel);
     if (points.length) map.fitBounds(cluster.getBounds(), {maxZoom: 12});
     updatePanel();

@@ -1,11 +1,11 @@
 {# Rows-per-page selector; context from views.per_page_context. #}
-<form method="get" class="d-inline-flex align-items-center gap-1 small text-muted" id="per-page-form">
+{% load i18n %}<form method="get" class="d-inline-flex align-items-center gap-1 small text-muted" id="per-page-form">
   {% for name, value in per_page_hidden %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endfor %}
-  <label for="per-page">Show</label>
+  <label for="per-page">{% translate "Show" %}</label>
   <select id="per-page" name="per_page" class="form-select form-select-sm w-auto" onchange="this.form.submit()">
     {% for n in per_page_choices %}<option value="{{ n }}"{% if n == per_page %} selected{% endif %}>{{ n }}</option>{% endfor %}
-    <option value="all"{% if per_page == "all" %} selected{% endif %}>All</option>
+    <option value="all"{% if per_page == "all" %} selected{% endif %}>{% translate "All" %}</option>
   </select>
-  <span>per page</span>
-  <noscript><button class="btn btn-sm btn-outline-secondary">Go</button></noscript>
+  <span>{% translate "per page" %}</span>
+  <noscript><button class="btn btn-sm btn-outline-secondary">{% translate "Go" %}</button></noscript>
 </form>

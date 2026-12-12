@@ -1,4 +1,5 @@
 import pytest
+from django.conf import settings
 from django.contrib.auth.models import Group
 
 from collection.models import Person, Specimen
@@ -51,3 +52,12 @@ def wfo_loaded(ppg_loaded):
     from collection import wfo
 
     return wfo.import_release(WFO_FIXTURE, "w-test", "")
+
+
+@pytest.fixture(autouse=True)
+def reset_language():
+    """A request in Japanese leaves Japanese active in the thread; start each test in English."""
+    from django.utils import translation
+
+    yield
+    translation.activate(settings.LANGUAGE_CODE)

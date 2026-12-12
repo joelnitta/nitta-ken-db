@@ -19,6 +19,7 @@ from django.core.files.base import ContentFile
 from django.db import transaction
 from django.utils import timezone
 from django.utils.dateparse import parse_datetime
+from django.utils.translation import gettext as _
 
 from .models import Determination, INatObservation, Person, Photo, Specimen, Taxon
 from .permissions import can_edit
@@ -169,12 +170,12 @@ def auto_link(obs, user):
         return ""
     label = " ".join(x for x in cn[:2] if x) + cn[2]
     if not matches:
-        return f"iNat {obs.inat_id}: no specimen with number {label}"
+        return _("iNat {id}: no specimen with number {label}").format(id=obs.inat_id, label=label)
     if len(matches) > 1:
-        return f"iNat {obs.inat_id}: several specimens with number {label}; link by hand"
+        return _("iNat {id}: several specimens with number {label}; link by hand").format(id=obs.inat_id, label=label)
     spec = matches[0]
     if user is not None and not can_edit(user, spec):
-        return f"iNat {obs.inat_id}: matches {spec}, which you cannot edit"
+        return _("iNat {id}: matches {specimen}, which you cannot edit").format(id=obs.inat_id, specimen=spec)
     obs.specimen = spec
     obs.save(update_fields=["specimen"])
     return ""
@@ -236,7 +237,7 @@ def taxon_for(obs):
         parts = name.split()
         if len(parts) == 3:
             name = f"{parts[0]} {parts[1]} {RANK_WORDS[obs.taxon_rank]} {parts[2]}"
-    taxon, _ = ppg.find_or_create_taxon(name, note_prefix=f"From iNaturalist observation {obs.inat_id}.")
+    taxon, _match = ppg.find_or_create_taxon(name, note_prefix=f"From iNaturalist observation {obs.inat_id}.")
     return taxon
 
 
@@ -374,13 +375,13 @@ def differences(obs):
         return []
     out = []
     if obs.observed_on and spec.event_date and spec.event_date != obs.observed_on.isoformat()[: len(spec.event_date)]:
-        out.append(f"date: specimen {spec.event_date}, iNat {obs.observed_on}")
+        out.append(_("date: specimen {specimen}, iNat {inat}").format(specimen=spec.event_date, inat=obs.observed_on))
     if obs.latitude is not None and spec.decimal_latitude is not None and not obs.obscured:
         if abs(obs.latitude - spec.decimal_latitude) > Decimal("0.01") or \
                 abs(obs.longitude - spec.decimal_longitude) > Decimal("0.01"):
-            out.append(f"coordinates: specimen {spec.decimal_latitude}, {spec.decimal_longitude}; "
-                       f"iNat {obs.latitude}, {obs.longitude}")
+            out.append(_("coordinates: specimen {specimen}; iNat {inat}").format(
+                specimen=f"{spec.decimal_latitude}, {spec.decimal_longitude}", inat=f"{obs.latitude}, {obs.longitude}"))
     det = spec.current_determination
     if det and det.taxon and obs.taxon_name and det.taxon.name != obs.taxon_name:
-        out.append(f"name: specimen {det.taxon.name}, iNat {obs.taxon_name}")
+        out.append(_("name: specimen {specimen}, iNat {inat}").format(specimen=det.taxon.name, inat=obs.taxon_name))
     return out

@@ -9,6 +9,9 @@ from django.http import Http404, HttpResponse
 from django.shortcuts import redirect, render
 from django.urls import path, reverse
 from django.utils.html import format_html
+from django.utils.translation import gettext
+from django.utils.translation import gettext_lazy as _
+from django.utils.translation import ngettext
 from easy_thumbnails.files import get_thumbnailer
 from import_export.admin import ExportMixin, ImportExportMixin
 from simple_history.admin import SimpleHistoryAdmin
@@ -30,9 +33,9 @@ from .models import (
 )
 from .permissions import can_edit, editable_specimens
 
-admin.site.site_header = "Nitta Lab Specimen Database"
-admin.site.site_title = "Nitta Lab DB"
-admin.site.index_title = "Data entry"
+admin.site.site_header = _("Nitta Lab Specimen Database")
+admin.site.site_title = _("Nitta Lab DB")
+admin.site.index_title = _("Data entry")
 admin.site.site_url = "/"
 
 User = get_user_model()
@@ -82,7 +85,7 @@ class RecordPermissionMixin:
             if f in deleted:
                 continue
             for w in getattr(f, "name_warnings", []):
-                messages.warning(request, f"Determination: {w}")
+                messages.warning(request, gettext("Determination: {warning}").format(warning=w))
 
 
 class InlinePermissionMixin:
@@ -122,7 +125,7 @@ class DeterminationInline(InlinePermissionMixin, admin.StackedInline):
     class Media:
         js = ["collection/admin/confirm_name.js"]  # shows the confirm box only when a name was stopped
 
-    @admin.display(description="Current accepted name")
+    @admin.display(description=_("Current accepted name"))
     def accepted_name(self, obj):
         if obj is None or not obj.taxon_id:
             return "—"
@@ -135,7 +138,7 @@ class PhotoInline(InlinePermissionMixin, admin.TabularInline):
     fields = ["preview", "image", "original_filename", "zoom", "comments"]
     readonly_fields = ["preview"]
 
-    @admin.display(description="Preview")
+    @admin.display(description=_("Preview"))
     def preview(self, obj):
         return thumbnail_html(obj)
 
@@ -153,7 +156,7 @@ class PlotSurveyInline(InlinePermissionMixin, admin.StackedInline):
     max_num = 1
     can_delete = False
     classes = ["collapse"]
-    verbose_name_plural = "Plot survey (legacy PhD data)"
+    verbose_name_plural = _("Plot survey (legacy PhD data)")
     fields = [("plot", "in_plot", "square", "dt"), "microhabitat"]
 
 
@@ -163,12 +166,12 @@ class INatObservationInline(admin.TabularInline):
     can_delete = False
     fields = ["link", "observed_on", "taxon_name", "place_guess"]
     readonly_fields = fields
-    verbose_name_plural = "iNaturalist observations"
+    verbose_name_plural = _("iNaturalist observations")
 
     def has_add_permission(self, request, obj=None):
         return False
 
-    @admin.display(description="Observation")
+    @admin.display(description=_("Observation"))
     def link(self, obj):
         return format_html('<a href="{}" target="_blank">iNat {}</a>', obj.url, obj.inat_id)
 
@@ -179,14 +182,14 @@ class INatObservationInline(admin.TabularInline):
 
 
 class GrantEditForm(forms.Form):
-    user = forms.ModelChoiceField(queryset=User.objects.filter(is_active=True).order_by("username"))
+    user = forms.ModelChoiceField(label=_("User"), queryset=User.objects.filter(is_active=True).order_by("username"))
 
 
 class HasRelatedFilter(admin.SimpleListFilter):
     related = None
 
     def lookups(self, request, model_admin):
-        return [("yes", "Yes"), ("no", "No")]
+        return [("yes", _("Yes")), ("no", _("No"))]
 
     def queryset(self, request, queryset):
         if self.value() == "yes":
@@ -197,23 +200,23 @@ class HasRelatedFilter(admin.SimpleListFilter):
 
 
 class HasPhotoFilter(HasRelatedFilter):
-    title = "has photos"
+    title = _("has photos")
     parameter_name = "has_photo"
     related = "photos"
 
 
 class HasDnaFilter(HasRelatedFilter):
-    title = "has DNA"
+    title = _("has DNA")
     parameter_name = "has_dna"
     related = "dna_extractions"
 
 
 class EditableFilter(admin.SimpleListFilter):
-    title = "editable by me"
+    title = _("editable by me")
     parameter_name = "mine"
 
     def lookups(self, request, model_admin):
-        return [("yes", "Yes")]
+        return [("yes", _("Yes"))]
 
     def queryset(self, request, queryset):
         if self.value() == "yes":
@@ -239,7 +242,7 @@ class BulkImportMixin(ImportExportMixin):
         kind = self.opts.verbose_name_plural
         filename = f"{self.opts.model_name}_import_template.{fmt}"
         if fmt == "xlsx":
-            body = spreadsheet.template_xlsx(resource.columns, kind.capitalize()[:31])
+            body = spreadsheet.template_xlsx(resource.columns, str(kind).capitalize()[:31], resource.required_columns)
             content_type = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
         elif fmt == "csv":
             body, content_type = spreadsheet.template_csv(resource.columns), "text/csv; charset=utf-8"
@@ -273,7 +276,7 @@ class SpecimenAdmin(RecordPermissionMixin, BulkImportMixin, SimpleHistoryAdmin):
         "determinations__taxon__accepted__scientific_name", "determinations__verbatim_name", "determinations__morphospecies",
         "determinations__informal_name", "dna_extractions__genomic_id", "photos__original_filename",
     ]
-    search_help_text = "Number, collector, locality, taxon, JNG ID or photo file name"
+    search_help_text = _("Number, collector, locality, taxon, JNG ID or photo file name")
     autocomplete_fields = ["recorded_by"]
     filter_horizontal = ["editors"]
     readonly_fields = ["entered_by", "created_at", "updated_at", "openrefine_id"]
@@ -282,28 +285,28 @@ class SpecimenAdmin(RecordPermissionMixin, BulkImportMixin, SimpleHistoryAdmin):
     list_per_page = 50
     save_on_top = True
     fieldsets = [
-        ("Collection", {"fields": [
+        (_("Collection"), {"fields": [
             ("recorded_by", "record_number", "subcollection"),
             "other_collectors",
             ("year", "month", "day", "verbatim_event_date"),
         ]}),
-        ("Locality", {"fields": [
+        (_("Locality"), {"fields": [
             ("country", "state_province", "county"),
             "locality", "site",
             ("decimal_latitude", "decimal_longitude", "verbatim_coordinates"),
             ("elevation_m", "elevation_uncertainty_m"),
             "verbatim_locality",
         ]}),
-        ("Description", {"fields": [("life_stage", "habit"), "field_notes"]}),
-        ("Voucher", {"fields": [
+        (_("Description"), {"fields": [("life_stage", "habit"), "field_notes"]}),
+        (_("Voucher"), {"fields": [
             ("herbaria", "number_of_duplicates", "number_of_sheets"),
             ("preparations", "sent_to"),
             ("spore_voucher", "chromosome_voucher"),
             ("missing", "no_voucher_remaining", "not_a_fern"),
         ]}),
-        ("Notes", {"fields": ["notes", "internal_notes", "legacy_edits"]}),
-        ("Review", {"fields": ["needs_review", "review_notes"]}),
-        ("Access", {
+        (_("Notes"), {"fields": ["notes", "internal_notes", "legacy_edits"]}),
+        (_("Review"), {"fields": ["needs_review", "review_notes"]}),
+        (_("Access"), {
             "classes": ["collapse"],
             "fields": ["editors", "entered_by", "created_at", "updated_at", "openrefine_id"],
         }),
@@ -333,24 +336,24 @@ class SpecimenAdmin(RecordPermissionMixin, BulkImportMixin, SimpleHistoryAdmin):
             fieldsets = [fs for fs in fieldsets if fs[0] != "Access"]
         return fieldsets
 
-    @admin.display(description="Specimen", ordering="record_number_sort")
+    @admin.display(description=_("Specimen"), ordering="record_number_sort")
     def label_display(self, obj):
         return obj.label or f"#{obj.pk}"
 
-    @admin.display(description="Current determination")
+    @admin.display(description=_("Current determination"))
     def current_name(self, obj):
         det = obj.current_determination
         return det.display_name if det else "—"
 
-    @admin.display(description="Date", ordering="year")
+    @admin.display(description=_("Date"), ordering="year")
     def event_date_display(self, obj):
         return obj.event_date
 
-    @admin.display(description="Photos", ordering="photo_count")
+    @admin.display(description=_("Photos"), ordering="photo_count")
     def n_photos(self, obj):
         return obj.photo_count or ""
 
-    @admin.display(description="DNA", ordering="dna_count")
+    @admin.display(description=_("DNA"), ordering="dna_count")
     def n_dna(self, obj):
         return obj.dna_count or ""
 
@@ -363,19 +366,23 @@ class SpecimenAdmin(RecordPermissionMixin, BulkImportMixin, SimpleHistoryAdmin):
                 user = form.cleaned_data["user"]
                 for spec in allowed:
                     (spec.editors.add if grant else spec.editors.remove)(user)
-                verb = "Granted" if grant else "Removed"
-                self.message_user(
-                    request,
-                    f"{verb} edit access for {user} on {allowed.count()} specimen(s)."
-                    + (f" Skipped {skipped} you cannot edit." if skipped else ""),
-                    messages.SUCCESS,
-                )
+                n = allowed.count()
+                if grant:
+                    msg = ngettext("Granted edit access for {user} on {n} specimen.",
+                                   "Granted edit access for {user} on {n} specimens.", n)
+                else:
+                    msg = ngettext("Removed edit access for {user} on {n} specimen.",
+                                   "Removed edit access for {user} on {n} specimens.", n)
+                msg = msg.format(user=user, n=n)
+                if skipped:
+                    msg += " " + gettext("Skipped {n} you cannot edit.").format(n=skipped)
+                self.message_user(request, msg, messages.SUCCESS)
                 return None
         else:
             form = GrantEditForm()
         return render(request, "admin/collection/grant_edit.html", {
             **self.admin_site.each_context(request),
-            "title": ("Grant" if grant else "Revoke") + " edit access",
+            "title": gettext("Grant edit access") if grant else gettext("Revoke edit access"),
             "form": form,
             "queryset": queryset,
             "allowed_count": allowed.count(),
@@ -385,18 +392,18 @@ class SpecimenAdmin(RecordPermissionMixin, BulkImportMixin, SimpleHistoryAdmin):
             "grant": grant,
         })
 
-    @admin.action(description="Grant edit access to a user…")
+    @admin.action(description=_("Grant edit access to a user…"))
     def grant_edit_access(self, request, queryset):
         return self._change_editors(request, queryset, grant=True)
 
-    @admin.action(description="Revoke a user's edit access…")
+    @admin.action(description=_("Revoke a user's edit access…"))
     def revoke_edit_access(self, request, queryset):
         return self._change_editors(request, queryset, grant=False)
 
-    @admin.action(description="Mark as reviewed (clear 'needs review')")
+    @admin.action(description=_("Mark as reviewed (clear 'needs review')"))
     def mark_reviewed(self, request, queryset):
         n = editable_specimens(request.user, queryset).update(needs_review=False)
-        self.message_user(request, f"Marked {n} specimen(s) as reviewed.")
+        self.message_user(request, ngettext("Marked {n} specimen as reviewed.", "Marked {n} specimens as reviewed.", n).format(n=n))
 
 
 # ---------------------------------------------------------------------------
@@ -413,17 +420,17 @@ class PersonAdmin(RecordPermissionMixin, SimpleHistoryAdmin):
     def get_queryset(self, request):
         return super().get_queryset(request).annotate(spec_count=Count("specimens"))
 
-    @admin.display(description="Specimens", ordering="spec_count")
+    @admin.display(description=_("Specimens"), ordering="spec_count")
     def n_specimens(self, obj):
         return obj.spec_count
 
 
 class SourceFilter(admin.SimpleListFilter):
-    title = "source"
+    title = _("source")
     parameter_name = "source"
 
     def lookups(self, request, model_admin):
-        return [("ppg", "PPG"), ("wfo", "WFO"), ("local", "Local (neither)")]
+        return [("ppg", _("PPG")), ("wfo", _("WFO")), ("local", _("Local (neither)"))]
 
     def queryset(self, request, queryset):
         if self.value() == "ppg":
@@ -451,17 +458,17 @@ class TaxonAdmin(RecordPermissionMixin, ExportMixin, SimpleHistoryAdmin):
                     "family", "needs_review", "n_dets"]
     list_filter = [SourceFilter, "taxonomic_status", "needs_review", "rank", "in_current_ppg", "family"]
     search_fields = ["^scientific_name", "^genus", "authorship"]
-    search_help_text = "Start of the name, e.g. 'Asplenium nid'"
+    search_help_text = _("Start of the name, e.g. 'Asplenium nid'")
     autocomplete_fields = ["accepted", "parent"]
     list_select_related = ["accepted"]
     fieldsets = [
         (None, {"fields": [("scientific_name", "authorship"), ("rank", "taxonomic_status"),
                            ("genus", "specific_epithet", "infraspecific_rank", "infraspecific_epithet"),
                            "accepted", "needs_review", "notes"]}),
-        ("Classification and source", {"fields": [
+        (_("Classification and source"), {"fields": [
             ("family", "order_name"), "parent", "nomenclatural_status", "name_published_in", "non_pteridophyte",
             ("ppg_link", "ppg_version", "in_current_ppg"), ("wfo_version", "in_current_wfo")]}),
-        ("Record", {"classes": ["collapse"], "fields": [("entered_by", "created_at", "updated_at")]}),
+        (_("Record"), {"classes": ["collapse"], "fields": [("entered_by", "created_at", "updated_at")]}),
     ]
     readonly_fields = ["ppg_link", "ppg_version", "in_current_ppg", "wfo_version", "in_current_wfo",
                        "entered_by", "created_at", "updated_at"]
@@ -510,21 +517,21 @@ class TaxonAdmin(RecordPermissionMixin, ExportMixin, SimpleHistoryAdmin):
             return False
         return super().has_delete_permission(request, obj)
 
-    @admin.display(description="Accepted name", ordering="accepted__scientific_name")
+    @admin.display(description=_("Accepted name"), ordering="accepted__scientific_name")
     def accepted_name(self, obj):
         return obj.accepted.name_with_author if obj.accepted_id else ""
 
-    @admin.display(description="PPG / WFO record")
+    @admin.display(description=_("PPG / WFO record"))
     def ppg_link(self, obj):
         if not obj.external_id:
             return "—"
         return format_html('<a href="{}" target="_blank">{} ({})</a>', obj.external_url, obj.external_id, obj.source)
 
-    @admin.display(description="Source")
+    @admin.display(description=_("Source"))
     def list_source(self, obj):
         return obj.source
 
-    @admin.display(description="Determinations", ordering="det_count")
+    @admin.display(description=_("Determinations"), ordering="det_count")
     def n_dets(self, obj):
         return obj.det_count
 
@@ -567,11 +574,11 @@ class PhotoAdmin(RecordPermissionMixin, SimpleHistoryAdmin):
     def preview(self, obj):
         return thumbnail_html(obj)
 
-    @admin.display(description="Preview")
+    @admin.display(description=_("Preview"))
     def preview_large(self, obj):
         return thumbnail_html(obj, "medium")
 
-    @admin.display(description="File", boolean=True)
+    @admin.display(description=_("File"), boolean=True)
     def has_file(self, obj):
         return bool(obj.image)
 
@@ -593,22 +600,22 @@ class DnaExtractionAdmin(RecordPermissionMixin, BulkImportMixin, SimpleHistoryAd
 
 
 class LinkedFilter(admin.SimpleListFilter):
-    title = "linked to a specimen"
+    title = _("linked to a specimen")
     parameter_name = "linked"
 
     def lookups(self, request, model_admin):
-        return [("yes", "Yes"), ("no", "No")]
+        return [("yes", _("Yes")), ("no", _("No"))]
 
     def queryset(self, request, queryset):
-        if self.value() in ("yes", "no"):
+        if self.value() in ("yes", _("no")):
             return queryset.filter(specimen__isnull=self.value() == "no")
         return queryset
 
 
 class InatSyncForm(forms.Form):
-    inat_login = forms.CharField(label="iNaturalist username", required=False)
-    project = forms.CharField(label="or project (slug)", required=False)
-    full = forms.BooleanField(label="Fetch everything (not only changes since last sync)", required=False)
+    inat_login = forms.CharField(label=_("iNaturalist username"), required=False)
+    project = forms.CharField(label=_("or project (slug)"), required=False)
+    full = forms.BooleanField(label=_("Fetch everything (not only changes since last sync)"), required=False)
 
 
 @admin.register(INatObservation)
@@ -634,27 +641,27 @@ class INatObservationAdmin(admin.ModelAdmin):
     def has_add_permission(self, request):
         return False  # observations come from syncing
 
-    @admin.display(description="Observation")
+    @admin.display(description=_("Observation"))
     def link(self, obj):
         return format_html('<a href="{}" target="_blank">{}</a>', obj.url, obj.url)
 
-    @admin.display(description="Photos")
+    @admin.display(description=_("Photos"))
     def n_photos(self, obj):
         return len(obj.photos) or ""
 
-    @admin.display(description="Photos")
+    @admin.display(description=_("Photos"))
     def photo_previews(self, obj):
         imgs = "".join(
             format_html('<img src="{}" style="height:100px;margin-right:4px">', p["url"].replace("/original.", "/small."))
             for p in obj.photos if p.get("url"))
         return format_html("{}", imgs) if imgs else "—"
 
-    @admin.display(description="Differences from specimen")
+    @admin.display(description=_("Differences from specimen"))
     def differences_display(self, obj):
         diffs = inat.differences(obj)
         if not obj.specimen_id:
-            return "not linked"
-        return format_html("<br>".join(["{}"] * len(diffs)), *diffs) if diffs else "none"
+            return gettext("not linked")
+        return format_html("<br>".join(["{}"] * len(diffs)), *diffs) if diffs else gettext("none")
 
     def get_urls(self):
         return [path("sync/", self.admin_site.admin_view(self.sync_view), name="collection_inat_sync")] + super().get_urls()
@@ -667,7 +674,7 @@ class INatObservationAdmin(admin.ModelAdmin):
                 login = form.cleaned_data["inat_login"].strip()
                 project = form.cleaned_data["project"].strip()
                 if not login and not project:
-                    form.add_error(None, "Give a username or a project.")
+                    form.add_error(None, gettext("Give a username or a project."))
                 else:
                     if login and profile and not profile.inat_login:
                         profile.inat_login = login
@@ -676,24 +683,24 @@ class INatObservationAdmin(admin.ModelAdmin):
                         result = inat.sync(login or None, project or None, user=request.user,
                                            full=form.cleaned_data["full"])
                     except Exception as e:  # network or API error
-                        self.message_user(request, f"iNaturalist sync failed: {e}", messages.ERROR)
+                        self.message_user(request, gettext("iNaturalist sync failed: {error}").format(error=e), messages.ERROR)
                     else:
-                        self.message_user(request, f"{result['created']} new and {result['updated']} "
-                                                   f"updated observations.", messages.SUCCESS)
+                        self.message_user(request, gettext("{new} new and {updated} updated observations.").format(
+                            new=result["created"], updated=result["updated"]), messages.SUCCESS)
                         for m in result["messages"][:20]:
                             self.message_user(request, m, messages.WARNING)
                         return redirect(reverse("admin:collection_inatobservation_changelist"))
         else:
             form = InatSyncForm(initial={"inat_login": profile.inat_login if profile else ""})
         return render(request, "admin/collection/inatobservation/sync.html", {
-            **self.admin_site.each_context(request), "form": form, "title": "Sync from iNaturalist",
+            **self.admin_site.each_context(request), "form": form, "title": gettext("Sync from iNaturalist"),
             "opts": self.model._meta, "last": profile.inat_last_synced if profile else None,
         })
 
-    @admin.action(description="Create specimens from selected observations (downloads photos)")
+    @admin.action(description=_("Create specimens from selected observations (downloads photos)"))
     def create_specimens(self, request, queryset):
         if not request.user.has_perm("collection.add_specimen"):
-            self.message_user(request, "You may not add specimens.", messages.ERROR)
+            self.message_user(request, gettext("You may not add specimens."), messages.ERROR)
             return
         skipped = queryset.filter(specimen__isnull=False).count()
         before = Specimen.objects.count()
@@ -707,17 +714,19 @@ class INatObservationAdmin(admin.ModelAdmin):
         made = Specimen.objects.count() - before
         self.message_user(
             request,
-            f"Created {made} specimen(s)"
-            + (f"; linked {linked - made} observation(s) to existing specimens" if linked > made else "")
-            + "." + (f" {skipped} already linked were skipped." if skipped else "")
-            + " New specimens are marked 'needs review'.", messages.SUCCESS)
+            " ".join(filter(None, [
+                ngettext("Created {n} specimen.", "Created {n} specimens.", made).format(n=made),
+                gettext("Linked {n} observations to existing specimens.").format(n=linked - made)
+                if linked > made else "",
+                gettext("{n} already linked were skipped.").format(n=skipped) if skipped else "",
+                gettext("New specimens are marked 'needs review'.")])), messages.SUCCESS)
 
-    @admin.action(description="Link to specimens by collector number")
+    @admin.action(description=_("Link to specimens by collector number"))
     def link_by_number(self, request, queryset):
         before = queryset.filter(specimen__isnull=False).count()
         msgs = [m for obs in queryset for m in [inat.auto_link(obs, request.user)] if m]
         after = queryset.filter(specimen__isnull=False).count()
-        self.message_user(request, f"Linked {after - before} observation(s).", messages.SUCCESS)
+        self.message_user(request, gettext("Linked {n} observations.").format(n=after - before), messages.SUCCESS)
         for m in msgs[:20]:
             self.message_user(request, m, messages.WARNING)
 

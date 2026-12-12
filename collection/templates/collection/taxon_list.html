@@ -1,25 +1,28 @@
 {% extends "base.html" %}
-{% block title %}Taxa{% endblock %}
+{% load i18n %}
+{% block title %}{% translate "Taxa" %}{% endblock %}
 {% block content %}
-<h1 class="h4">Taxa <small class="text-muted">{% if show_all %}all PPG names{% else %}accepted names with specimens{% endif %}</small></h1>
-<p class="small text-muted">Taxonomy: {% if release %}PPG {{ release.version }} (imported {{ release.imported_at|date:"Y-m-d" }}){% else %}PPG not imported yet{% endif %} for pteridophytes; {% if wfo_release %}WFO Plant List {{ wfo_release.version }} (imported {{ wfo_release.imported_at|date:"Y-m-d" }}){% else %}WFO not imported yet{% endif %} for other plants.
-Specimens are counted under the accepted name, including those identified under a synonym.</p>
+<h1 class="h4">{% translate "Taxa" %} <small class="text-muted">{% if show_all %}{% translate "all PPG names" %}{% else %}{% translate "accepted names with specimens" %}{% endif %}</small></h1>
+<p class="small text-muted">
+  {% if release %}{% blocktranslate trimmed with version=release.version date=release.imported_at|date:"Y-m-d" %}Taxonomy: PPG {{ version }} (imported {{ date }}) for pteridophytes;{% endblocktranslate %}{% else %}{% translate "Taxonomy: PPG not imported yet for pteridophytes;" %}{% endif %}
+  {% if wfo_release %}{% blocktranslate trimmed with version=wfo_release.version date=wfo_release.imported_at|date:"Y-m-d" %}WFO Plant List {{ version }} (imported {{ date }}) for other plants.{% endblocktranslate %}{% else %}{% translate "WFO not imported yet for other plants." %}{% endif %}
+  {% translate "Specimens are counted under the accepted name, including those identified under a synonym." %}</p>
 <form method="get" class="row g-2 mb-3 align-items-center">
-  <div class="col-md-3"><input class="form-control form-control-sm" name="q" value="{{ request.GET.q }}" placeholder="Name or family"></div>
+  <div class="col-md-3"><input class="form-control form-control-sm" name="q" value="{{ request.GET.q }}" placeholder="{% translate 'Name or family' %}"></div>
   <div class="col-auto form-check ms-2"><input class="form-check-input" type="checkbox" name="all" value="1" id="all" {% if show_all %}checked{% endif %}>
-    <label class="form-check-label small" for="all">search all PPG names (incl. synonyms)</label></div>
-  <div class="col-auto"><button class="btn btn-sm btn-success">Search</button></div></form>
+    <label class="form-check-label small" for="all">{% translate "search all PPG names (incl. synonyms)" %}</label></div>
+  <div class="col-auto"><button class="btn btn-sm btn-success">{% translate "Search" %}</button></div></form>
 <table class="table table-sm table-striped">
-  <thead><tr><th>Name</th><th>Authorship</th><th>Family</th><th>Status</th><th class="text-end">Specimens</th></tr></thead>
+  <thead><tr><th>{% translate "Name" %}</th><th>{% translate "Authorship" %}</th><th>{% translate "Family" %}</th><th>{% translate "Status" %}</th><th class="text-end">{% translate "Specimens" %}</th></tr></thead>
   {% for t in object_list %}
   <tr><td><a class="fst-italic" href="{{ t.get_absolute_url }}">{{ t.name }}</a></td><td>{{ t.authorship }}</td><td>{{ t.family }}</td>
-    <td>{% if t.accepted %}synonym of <i>{{ t.accepted.name }}</i>{% else %}{{ t.get_taxonomic_status_display }}{% endif %}
-      {% if t.needs_review %} <span class="badge text-bg-warning">needs review</span>{% endif %}</td>
+    <td>{% if t.accepted %}{% translate "synonym of" %} <i>{{ t.accepted.name }}</i>{% else %}{{ t.get_taxonomic_status_display }}{% endif %}
+      {% if t.needs_review %} <span class="badge text-bg-warning">{% translate "needs review" %}</span>{% endif %}</td>
     <td class="text-end">{{ t.n_specimens|default:"" }}</td></tr>
-  {% empty %}<tr><td colspan="5" class="text-muted">No names found.</td></tr>
+  {% empty %}<tr><td colspan="5" class="text-muted">{% translate "No names found." %}</td></tr>
   {% endfor %}
 </table>
-{% if is_paginated %}<nav class="small">{% if page_obj.has_previous %}<a href="?page={{ page_obj.previous_page_number }}&q={{ request.GET.q|urlencode }}{% if show_all %}&all=1{% endif %}">« prev</a>{% endif %}
-  page {{ page_obj.number }} of {{ paginator.num_pages }}
-  {% if page_obj.has_next %}<a href="?page={{ page_obj.next_page_number }}&q={{ request.GET.q|urlencode }}{% if show_all %}&all=1{% endif %}">next »</a>{% endif %}</nav>{% endif %}
+{% if is_paginated %}<nav class="small">{% if page_obj.has_previous %}<a href="?page={{ page_obj.previous_page_number }}&q={{ request.GET.q|urlencode }}{% if show_all %}&all=1{% endif %}">« {% translate "previous" %}</a>{% endif %}
+  {% blocktranslate trimmed with n=page_obj.number total=paginator.num_pages %}page {{ n }} of {{ total }}{% endblocktranslate %}
+  {% if page_obj.has_next %}<a href="?page={{ page_obj.next_page_number }}&q={{ request.GET.q|urlencode }}{% if show_all %}&all=1{% endif %}">{% translate "next" %} »</a>{% endif %}</nav>{% endif %}
 {% endblock %}

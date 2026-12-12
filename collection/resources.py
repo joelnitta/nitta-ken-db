@@ -26,6 +26,10 @@ import re
 
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db.models import Q
+from django.utils import translation
+from django.utils.text import format_lazy
+from django.utils.translation import gettext as _
+from django.utils.translation import gettext_lazy
 from import_export import fields, resources, widgets
 
 from . import cleaning, ppg
@@ -40,7 +44,7 @@ class PermissionAwareResource(resources.ModelResource):
             if user is not None and hasattr(instance, "entered_by_id"):
                 instance.entered_by = user
         elif user is not None and not can_edit(user, instance):
-            raise PermissionDenied(f"You may not edit {instance} (row {kwargs.get('row_number')}).")
+            raise PermissionDenied(_("You may not edit {record} (row {n}).").format(record=instance, n=kwargs.get("row_number")))
         super().after_init_instance(instance, new, row, **kwargs)
 
 
@@ -78,9 +82,9 @@ class SpreadsheetImportMixin:
         unknown = [h for h in dataset.headers if h and h not in known]
         if unknown:
             raise ValueError(
-                f"Unknown column{'s' if len(unknown) > 1 else ''}: {', '.join(unknown)}. Check the spelling against "
-                f"the template (download it from this page); expected columns are: "
-                f"{', '.join(c for c, _ in self.columns)}.")
+                _("Unknown column: {unknown}. Check the spelling against the template (download it from this "
+                  "page); expected columns are: {expected}.").format(
+                    unknown=", ".join(unknown), expected=", ".join(c for c, _h in self.columns)))
         for name in self.get_import_id_fields():
             column = self.fields[name].column_name
             if column not in dataset.headers:  # e.g. a hand-made file of new specimens has no id column
@@ -115,7 +119,7 @@ class NumberWidget(widgets.DecimalWidget):
         try:
             return super().clean(text(value), row, **kwargs)
         except Exception:
-            raise ValueError(f"'{value}' is not a number.") from None
+            raise ValueError(_("'{value}' is not a number.").format(value=value)) from None
 
 
 class CollectorWidget(widgets.ForeignKeyWidget):
@@ -137,7 +141,8 @@ class CollectorWidget(widgets.ForeignKeyWidget):
             return by_surname[0]
         if len(exact) > 1 or len(by_surname) > 1:
             names = "; ".join(sorted(p.display_name for p in exact or by_surname))
-            raise ValueError(f"'{value}' matches more than one person ({names}): use the full name.")
+            raise ValueError(_("'{value}' matches more than one person ({names}): use the full name.").format(
+                value=value, names=names))
         keys = {}
         for p in people:
             for key in (p.display_name, p.full_name, p.last_name):
@@ -147,9 +152,9 @@ class CollectorWidget(widgets.ForeignKeyWidget):
         hint = ""
         if close:
             names = sorted(set().union(*(keys[k] for k in close)))
-            hint = f" Did you mean: {'; '.join(names)}?"
-        raise ValueError(f"No person '{value}' under People.{hint} New collectors are added under "
-                         f"Data entry → People first.")
+            hint = " " + _("Did you mean: {suggestions}?").format(suggestions="; ".join(names))
+        raise ValueError(_("No person '{value}' under People.").format(value=value) + hint + " "
+                         + _("New collectors are added under Data entry → People first."))
 
     def render(self, value, obj=None, **kwargs):
         return value.display_name if value else ""
@@ -158,7 +163,7 @@ class CollectorWidget(widgets.ForeignKeyWidget):
 def find_specimen(label):
     """The specimen with a label such as 'Nitta 4466' or 'Nitta 3394A' (collector surname or full name)."""
     label = text(label)
-    name, _, number = label.rpartition(" ")
+    name, _sep, number = label.rpartition(" ")
     if not name or not number:
         return None
     candidates = Specimen.objects.filter(
@@ -177,7 +182,8 @@ class SpecimenLabelWidget(widgets.ForeignKeyWidget):
             return None
         spec = find_specimen(value)
         if spec is None:
-            raise ValueError(f"No specimen '{value}'. Use the label shown on the specimen page, e.g. 'Nitta 4466'.")
+            raise ValueError(_("No specimen '{value}'. Use the label shown on the specimen page, e.g. 'Nitta 4466'.")
+                             .format(value=value))
         return spec
 
     def render(self, value, obj=None, **kwargs):
@@ -186,41 +192,42 @@ class SpecimenLabelWidget(widgets.ForeignKeyWidget):
 
 # Columns of the specimen template, with the help text shown in its "Help" sheet.
 SPECIMEN_COLUMNS = [
-    ("id", "Leave empty for new specimens. Filled in when you export specimens to correct them; keep it then."),
-    ("collector", "Required. Main collector as listed under People: full name (Joel Nitta) or surname (Nitta)."),
-    ("record_number", "Required. Collection number, kept as written (4466, 94/059). s.n. if none."),
-    ("subcollection", "Letter for parts of one collection: A, B…"),
-    ("other_collectors", "Other people present, as written."),
-    ("year", "Year collected, e.g. 2024."),
-    ("month", "Month (1-12), if known."),
-    ("day", "Day of the month, if known."),
-    ("country", "e.g. Japan, French Polynesia."),
-    ("state_province", "Prefecture, state or province."),
-    ("county", "County, municipality or island."),
-    ("locality", "Where it was collected."),
-    ("site", "Finer site description."),
-    ("decimal_latitude", "Decimal degrees; south is negative (-17.5402)."),
-    ("decimal_longitude", "Decimal degrees; west is negative (-149.8270)."),
-    ("elevation_m", "Elevation in metres."),
-    ("elevation_uncertainty_m", "Uncertainty of the elevation, in metres."),
-    ("life_stage", "sporophyte (if empty) or gametophyte."),
-    ("habit", "e.g. terrestrial, epiphytic, epipetric."),
-    ("field_notes", "Habitat and observations from the field."),
-    ("herbaria", "Herbaria holding the specimen, e.g. TI, PTBG."),
-    ("number_of_duplicates", "Number of duplicates."),
-    ("preparations", "e.g. pressed, silica gel."),
-    ("notes", "Anything else."),
-    ("name", "The identification as written: Asplenium nidus, Asplenium cf. nidus, Hymenophyllum sp. 2. "
-             "Checked against PPG (pteridophytes) and WFO (other plants)."),
-    ("identified_by", "Who identified it."),
-    ("date_identified", "Year or date (2024 or 2024-05-17)."),
-    ("keep_name", "Put yes to keep a name that is in neither PPG nor WFO when the import suggests "
-                  "similar names (it is then flagged for review)."),
+    ("id", gettext_lazy("Leave empty for new specimens. Filled in when you export specimens to correct them; keep it then.")),
+    ("collector", gettext_lazy("Required. Main collector as listed under People: full name (Joel Nitta) or surname (Nitta).")),
+    ("record_number", gettext_lazy("Required. Collection number, kept as written (4466, 94/059). s.n. if none.")),
+    ("subcollection", gettext_lazy("Letter for parts of one collection: A, B…")),
+    ("other_collectors", gettext_lazy("Other people present, as written.")),
+    ("year", gettext_lazy("Year collected, e.g. 2024.")),
+    ("month", gettext_lazy("Month (1-12), if known.")),
+    ("day", gettext_lazy("Day of the month, if known.")),
+    ("country", gettext_lazy("e.g. Japan, French Polynesia.")),
+    ("state_province", gettext_lazy("Prefecture, state or province.")),
+    ("county", gettext_lazy("County, municipality or island.")),
+    ("locality", gettext_lazy("Where it was collected.")),
+    ("site", gettext_lazy("Finer site description.")),
+    ("decimal_latitude", gettext_lazy("Decimal degrees; south is negative (-17.5402).")),
+    ("decimal_longitude", gettext_lazy("Decimal degrees; west is negative (-149.8270).")),
+    ("elevation_m", gettext_lazy("Elevation in metres.")),
+    ("elevation_uncertainty_m", gettext_lazy("Uncertainty of the elevation, in metres.")),
+    ("life_stage", gettext_lazy("sporophyte (if empty) or gametophyte.")),
+    ("habit", gettext_lazy("e.g. terrestrial, epiphytic, epipetric.")),
+    ("field_notes", gettext_lazy("Habitat and observations from the field.")),
+    ("herbaria", gettext_lazy("Herbaria holding the specimen, e.g. TI, PTBG.")),
+    ("number_of_duplicates", gettext_lazy("Number of duplicates.")),
+    ("preparations", gettext_lazy("e.g. pressed, silica gel.")),
+    ("notes", gettext_lazy("Anything else.")),
+    ("name", gettext_lazy("The identification as written: Asplenium nidus, Asplenium cf. nidus, Hymenophyllum sp. 2. "
+             "Checked against PPG (pteridophytes) and WFO (other plants).")),
+    ("identified_by", gettext_lazy("Who identified it.")),
+    ("date_identified", gettext_lazy("Year or date (2024 or 2024-05-17).")),
+    ("keep_name", gettext_lazy("Put yes to keep a name that is in neither PPG nor WFO when the import suggests "
+                  "similar names (it is then flagged for review).")),
 ]
 
 
 class SpecimenResource(SpreadsheetImportMixin, PermissionAwareResource):
     columns = SPECIMEN_COLUMNS
+    required_columns = {"collector", "record_number"}
     collector = fields.Field(attribute="recorded_by", column_name="collector", widget=CollectorWidget())
     record_number = fields.Field(attribute="record_number", column_name="record_number", widget=TextWidget())
     subcollection = fields.Field(attribute="subcollection", column_name="subcollection", widget=TextWidget())
@@ -289,11 +296,13 @@ class SpecimenResource(SpreadsheetImportMixin, PermissionAwareResource):
         warnings = []
         self.check_specimen(instance, row, errors, warnings, kwargs.get("row_number"))
         self.check_name(instance, row, errors, warnings)
-        new_notes = [w for w in warnings if w not in instance.review_notes]
-        if new_notes:
-            self._flagged.append((kwargs.get("row_number"), new_notes))
+        with translation.override("en"):  # notes saved with the record are in English for everyone
+            english = [str(w) for w in warnings]
+        new = [(w, en) for w, en in zip(warnings, english) if en not in instance.review_notes]
+        if new:
+            self._flagged.append((kwargs.get("row_number"), [w for w, _en in new]))
             instance.needs_review = True
-            instance.review_notes = "\n".join(filter(None, [instance.review_notes, *new_notes]))
+            instance.review_notes = "\n".join(filter(None, [instance.review_notes, *(en for _w, en in new)]))
         if errors:
             raise ValidationError(errors)
 
@@ -304,38 +313,38 @@ class SpecimenResource(SpreadsheetImportMixin, PermissionAwareResource):
         spec.record_number = cleaning.normalize_record_number(spec.record_number)
         spec.subcollection = spec.subcollection.upper()
         if spec.recorded_by_id is None and "recorded_by" not in errors:
-            error("recorded_by", "Required: the main collector.")
+            error("recorded_by", _("Required: the main collector."))
         if not spec.record_number:
-            error("record_number", "Required (s.n. if the specimen has no number).")
+            error("record_number", _("Required (s.n. if the specimen has no number)."))
         if spec.recorded_by_id and spec.record_number and spec.record_number != "s.n.":
             key = (spec.recorded_by_id, spec.record_number, spec.subcollection)
             label = f"{spec.recorded_by.label_name} {spec.record_number}{spec.subcollection}"
             if key in self._seen and self._seen[key] != row_number:
-                error("record_number", f"{label} is also in row {self._seen[key]} of this file.")
+                error("record_number", _("{label} is also in row {n} of this file.").format(label=label, n=self._seen[key]))
             elif Specimen.objects.filter(recorded_by_id=key[0], record_number=key[1],
                                          subcollection=key[2]).exclude(pk=spec.pk).exists():
-                error("record_number", f"{label} is already in the database. To correct it, edit it in data "
-                                       f"entry, or export it and import it again with its id.")
+                error("record_number", _("{label} is already in the database. To correct it, edit it in data "
+                                         "entry, or export it and import it again with its id.").format(label=label))
             self._seen.setdefault(key, row_number)
 
         # Date
         y, m, d = spec.year, spec.month, spec.day
         today = datetime.date.today()
         if m is not None and not 1 <= m <= 12:
-            error("month", f"Month must be 1-12, not {m}.")
+            error("month", _("Month must be 1-12, not {month}.").format(month=m))
         elif d is not None and m is None:
-            error("day", "A day needs a month.")
+            error("day", _("A day needs a month."))
         elif m is not None and y is None:
-            error("month", "A month needs a year.")
+            error("month", _("A month needs a year."))
         elif y is not None:
             if not 1800 <= y <= today.year:
-                error("year", f"Year {y} is not plausible.")
+                error("year", _("Year {year} is not plausible.").format(year=y))
             else:
                 try:
                     if datetime.date(y, m or 1, d or 1) > today:
-                        error("year", "The date is in the future.")
+                        error("year", _("The date is in the future."))
                 except ValueError:
-                    error("day", f"{y}-{m}-{d} is not a date.")
+                    error("day", _("{date} is not a date.").format(date=f"{y}-{m}-{d}"))
 
         # Place
         if spec.country:
@@ -344,23 +353,24 @@ class SpecimenResource(SpreadsheetImportMixin, PermissionAwareResource):
             if island and not spec.county:
                 spec.county = island
             if review:
-                warnings.append(f"Check the country: {note}.")
+                warnings.append(format_lazy(gettext_lazy("Check the country: {note}."), note=note))
         lat, lon = spec.decimal_latitude, spec.decimal_longitude
         if (lat is None) != (lon is None):
             error("decimal_latitude" if lat is None else "decimal_longitude",
-                  "Give both latitude and longitude, or neither.")
+                  _("Give both latitude and longitude, or neither."))
         elif lat is not None:
             if not -90 <= lat <= 90:
-                error("decimal_latitude", "Latitude must be between -90 and 90.")
+                error("decimal_latitude", _("Latitude must be between -90 and 90."))
             elif not -180 <= lon <= 180:
-                error("decimal_longitude", "Longitude must be between -180 and 180.")
+                error("decimal_longitude", _("Longitude must be between -180 and 180."))
             elif lat == 0 and lon == 0:
-                warnings.append("Coordinates are 0, 0: probably missing.")
+                warnings.append(gettext_lazy("Coordinates are 0, 0: probably missing."))
             elif cleaning.in_bounds(float(lat), float(lon), spec.country) is False:
-                warnings.append(f"Coordinates {lat}, {lon} are outside {spec.country}: check the signs "
-                                f"(south and west are negative).")
+                warnings.append(format_lazy(gettext_lazy(
+                    "Coordinates {lat}, {lon} are outside {country}: check the signs (south and west are negative)."),
+                    lat=lat, lon=lon, country=spec.country))
         if spec.elevation_m is not None and not -500 <= spec.elevation_m <= 9000:
-            error("elevation_m", f"Elevation {spec.elevation_m} m is not plausible.")
+            error("elevation_m", _("Elevation {m} m is not plausible.").format(m=spec.elevation_m))
 
         stage = (spec.life_stage or "").strip().lower()
         spec.life_stage = stage or "sporophyte"
@@ -379,10 +389,12 @@ class SpecimenResource(SpreadsheetImportMixin, PermissionAwareResource):
         check = ppg.check_typed_name(typed)
         if check.needs_confirmation and not cleaning.parse_bool(row.get("keep_name")):
             errors.setdefault("name", []).append(ValidationError(
-                f"'{check.name}' is not in PPG or WFO. Did you mean: {ppg.format_suggestions(check.suggestions)}? "
-                f"Fix the spelling, or put yes in keep_name if the name is right."))
+                _("'{name}' is not in PPG or WFO. Did you mean: {suggestions}? Fix the spelling, or put yes in "
+                  "keep_name if the name is right.").format(
+                    name=check.name, suggestions=ppg.format_suggestions(check.suggestions))))
             return
-        warnings.extend(f"Name '{typed}': {w}" for w in check.warnings)
+        warnings.extend(format_lazy(gettext_lazy("Name '{name}': {warning}"), name=typed, warning=w)
+                        for w in check.warnings)
         spec._pending_name = (typed, check, text(row.get("identified_by")), text(row.get("date_identified")))
 
     def skip_row(self, instance, original, row, import_validation_errors=None):
@@ -419,21 +431,22 @@ class TaxonResource(PermissionAwareResource):
 
 
 DNA_COLUMNS = [
-    ("genomic_id", "Required. Unique DNA ID, e.g. JNG0001. An existing ID updates that record."),
-    ("specimen", "Required. Specimen label as on its page, e.g. Nitta 4466 or Nitta 3394A."),
-    ("tissue_source", "e.g. silica gel sample, herbarium specimen."),
-    ("extraction_event", "Extraction batch, e.g. Nectandra-1."),
-    ("plate", "Plate number or name."),
-    ("well", "Well on the plate, A1 to P24."),
-    ("tube_number", "Tube number, if not on a plate."),
-    ("herbarium_barcode", "Barcode of the herbarium sheet sampled."),
-    ("notes", "Anything else."),
+    ("genomic_id", gettext_lazy("Required. Unique DNA ID, e.g. JNG0001. An existing ID updates that record.")),
+    ("specimen", gettext_lazy("Required. Specimen label as on its page, e.g. Nitta 4466 or Nitta 3394A.")),
+    ("tissue_source", gettext_lazy("e.g. silica gel sample, herbarium specimen.")),
+    ("extraction_event", gettext_lazy("Extraction batch, e.g. Nectandra-1.")),
+    ("plate", gettext_lazy("Plate number or name.")),
+    ("well", gettext_lazy("Well on the plate, A1 to P24.")),
+    ("tube_number", gettext_lazy("Tube number, if not on a plate.")),
+    ("herbarium_barcode", gettext_lazy("Barcode of the herbarium sheet sampled.")),
+    ("notes", gettext_lazy("Anything else.")),
 ]
 WELL_RE = re.compile(r"^[A-P](0?[1-9]|1[0-9]|2[0-4])$")
 
 
 class DnaExtractionResource(SpreadsheetImportMixin, PermissionAwareResource):
     columns = DNA_COLUMNS
+    required_columns = {"genomic_id", "specimen"}
     genomic_id = fields.Field(attribute="genomic_id", column_name="genomic_id", widget=TextWidget())
     specimen = fields.Field(attribute="specimen", column_name="specimen", widget=SpecimenLabelWidget())
     plate = fields.Field(attribute="plate", column_name="plate", widget=TextWidget())
@@ -455,14 +468,14 @@ class DnaExtractionResource(SpreadsheetImportMixin, PermissionAwareResource):
         gid = instance.genomic_id = instance.genomic_id.upper()
         row_number = kwargs.get("row_number")
         if not gid:
-            errors.setdefault("genomic_id", []).append(ValidationError("Required."))
+            errors.setdefault("genomic_id", []).append(ValidationError(_("Required.")))
         elif self._seen.setdefault(gid, row_number) != row_number:
             errors.setdefault("genomic_id", []).append(
-                ValidationError(f"{gid} is also in row {self._seen[gid]} of this file."))
+                ValidationError(_("{label} is also in row {n} of this file.").format(label=gid, n=self._seen[gid])))
         if instance.specimen_id is None and "specimen" not in errors:
-            errors.setdefault("specimen", []).append(ValidationError("Required: the specimen label, e.g. Nitta 4466."))
+            errors.setdefault("specimen", []).append(ValidationError(_("Required: the specimen label, e.g. Nitta 4466.")))
         instance.well = instance.well.upper()
         if instance.well and not WELL_RE.match(instance.well):
-            errors.setdefault("well", []).append(ValidationError(f"'{instance.well}' is not a well (A1 to P24)."))
+            errors.setdefault("well", []).append(ValidationError(_("'{well}' is not a well (A1 to P24).").format(well=instance.well)))
         if errors:
             raise ValidationError(errors)

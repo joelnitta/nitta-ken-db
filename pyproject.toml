@@ -24,6 +24,7 @@ dependencies = [
 
 [dependency-groups]
 dev = [
+    "polib>=1.2.0",
     "pytest>=9.2.0",
     "pytest-django>=4.14.0",
 ]

@@ -6,6 +6,7 @@ from django.db.models.functions import Coalesce, NullIf
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404
 from django.urls import reverse
+from django.utils import translation
 from django.views.generic import DetailView, ListView, TemplateView
 from django_filters.views import FilterView
 from django_tables2 import RequestConfig, SingleTableMixin
@@ -114,9 +115,10 @@ class SpecimenListView(LoginRequiredMixin, PerPageMixin, SingleTableMixin, Filte
     def get(self, request, *args, **kwargs):
         if request.GET.get("_export") == "csv":
             filterset = self.filterset_class(request.GET, queryset=self.get_queryset(), request=request)
-            table = SpecimenExportTable(filterset.qs)
-            RequestConfig(request, paginate=False).configure(table)
-            return TableExport("csv", table).response("specimens.csv")
+            with translation.override("en"):  # downloaded data has the same headers for everyone
+                table = SpecimenExportTable(filterset.qs)
+                RequestConfig(request, paginate=False).configure(table)
+                return TableExport("csv", table).response("specimens.csv")
         return super().get(request, *args, **kwargs)
 
     def get_context_data(self, **kwargs):
@@ -194,9 +196,10 @@ class DnaListView(LoginRequiredMixin, PerPageMixin, SingleTableMixin, FilterView
     def get(self, request, *args, **kwargs):
         if request.GET.get("_export") == "csv":
             filterset = self.filterset_class(request.GET, queryset=self.get_queryset(), request=request)
-            table = DnaExportTable(filterset.qs)
-            RequestConfig(request, paginate=False).configure(table)
-            return TableExport("csv", table).response("dna_extractions.csv")
+            with translation.override("en"):
+                table = DnaExportTable(filterset.qs)
+                RequestConfig(request, paginate=False).configure(table)
+                return TableExport("csv", table).response("dna_extractions.csv")
         return super().get(request, *args, **kwargs)
 
     def get_context_data(self, **kwargs):

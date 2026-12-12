@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import views
+from . import preferences, views
 
 app_name = "collection"
 urlpatterns = [
@@ -10,6 +10,8 @@ urlpatterns = [
     path("map/points.json", views.map_points, name="map_points"),
     path("dna/", views.DnaListView.as_view(), name="dna_list"),
     path("dna/<int:pk>/", views.DnaDetailView.as_view(), name="dna_detail"),
+    path("preferences/", preferences.preferences, name="preferences"),
+    path("language/", preferences.set_language, name="set_language"),
     path("taxa/", views.TaxonListView.as_view(), name="taxon_list"),
     path("taxa/<int:pk>/", views.TaxonDetailView.as_view(), name="taxon_detail"),
 ]

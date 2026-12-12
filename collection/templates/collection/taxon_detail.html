@@ -1,20 +1,20 @@
 {% extends "base.html" %}
-{% load render_table from django_tables2 %}
+{% load render_table from django_tables2 %}{% load i18n %}
 {% block title %}{{ object.name }}{% endblock %}
 {% block content %}
 <h1 class="h4"><i>{{ object.name }}</i> <small class="text-muted">{{ object.authorship }}</small></h1>
 <p class="mb-1">{{ object.get_taxonomic_status_display }} · {{ object.rank }}{% if object.family %} · {{ object.family }}{% endif %}{% if object.order_name %} ({{ object.order_name }}){% endif %}
-  · {% if object.external_id %}{{ object.source }} <a href="{{ object.external_url }}" target="_blank">{{ object.external_id }}</a>{% else %}local name (not in PPG or WFO){% endif %}
-  {% if not object.in_current_release %}<span class="badge text-bg-warning">not in the current {{ object.source }} release</span>{% endif %}
-  {% if object.needs_review %}<span class="badge text-bg-warning">needs review</span>{% endif %}</p>
-{% if object.name_published_in %}<p class="small text-muted mb-1">Published in {{ object.name_published_in }}</p>{% endif %}
-{% if object.accepted %}<p>Synonym of <a href="{{ object.accepted.get_absolute_url }}"><i>{{ object.accepted.name }}</i> {{ object.accepted.authorship }}</a></p>{% endif %}
-{% with syns=object.synonyms.all %}{% if syns %}<details class="small mb-2"><summary>{{ syns|length }} synonym{{ syns|length|pluralize }}</summary>
+  · {% if object.external_id %}{{ object.source }} <a href="{{ object.external_url }}" target="_blank">{{ object.external_id }}</a>{% else %}{% translate "local name (not in PPG or WFO)" %}{% endif %}
+  {% if not object.in_current_release %}<span class="badge text-bg-warning">{% blocktranslate trimmed with source=object.source %}not in the current {{ source }} release{% endblocktranslate %}</span>{% endif %}
+  {% if object.needs_review %}<span class="badge text-bg-warning">{% translate "needs review" %}</span>{% endif %}</p>
+{% if object.name_published_in %}<p class="small text-muted mb-1">{% translate "Published in" %} {{ object.name_published_in }}</p>{% endif %}
+{% if object.accepted %}<p>{% translate "Synonym of" %} <a href="{{ object.accepted.get_absolute_url }}"><i>{{ object.accepted.name }}</i> {{ object.accepted.authorship }}</a></p>{% endif %}
+{% with syns=object.synonyms.all %}{% if syns %}<details class="small mb-2"><summary>{% blocktranslate trimmed count n=syns|length %}{{ n }} synonym{% plural %}{{ n }} synonyms{% endblocktranslate %}</summary>
   {% for s in syns %}<i>{{ s.name }}</i> {{ s.authorship }}{% if not forloop.last %}; {% endif %}{% endfor %}</details>{% endif %}{% endwith %}
 {% if object.notes %}<p class="small text-muted">{{ object.notes }}</p>{% endif %}
-<p><a class="btn btn-sm btn-outline-success" href="{% url 'collection:map' %}?taxon={{ object.accepted_taxon.name|urlencode }}">Map</a>
-{% if perms.collection.change_taxon and not object.external_id %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'admin:collection_taxon_change' object.pk %}">Edit in admin</a>{% endif %}</p>
-<h2 class="h6">Specimens currently determined as {% if object.accepted %}its accepted name{% else %}this name{% endif %}, including under synonyms</h2>
+<p><a class="btn btn-sm btn-outline-success" href="{% url 'collection:map' %}?taxon={{ object.accepted_taxon.name|urlencode }}">{% translate "Map" %}</a>
+{% if perms.collection.change_taxon and not object.external_id %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'admin:collection_taxon_change' object.pk %}">{% translate "Edit in data entry" %}</a>{% endif %}</p>
+<h2 class="h6">{% if object.accepted %}{% translate "Specimens currently determined as its accepted name, including under synonyms" %}{% else %}{% translate "Specimens currently determined as this name, including under synonyms" %}{% endif %}</h2>
 <div class="d-flex justify-content-end mb-1">{% include "collection/_per_page.html" %}</div>
 {% render_table table %}
 {% endblock %}

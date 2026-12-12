@@ -19,6 +19,9 @@ from pathlib import Path
 
 import requests
 from django.contrib.postgres.search import TrigramSimilarity
+from django.utils.text import format_lazy
+from django.utils.translation import gettext as gettext_now
+from django.utils.translation import gettext_lazy as _
 from django.db import connection, transaction
 
 from .models import Determination, Taxon, TaxonomyRelease, WfoName
@@ -300,10 +303,11 @@ def row_warnings(row):
     """Warnings about a WFO name chosen during data entry (synonym, unchecked)."""
     if row.taxonomic_status == "synonym":
         acc = accepted_row(row)
-        return [f"'{row}' is a synonym in WFO; it is shown as the accepted name "
-                f"{acc if acc else '(unknown)'}" + ("" if str(acc).endswith(".") else ".")]
+        return [format_lazy(_("'{name}' is a synonym in WFO; it is shown as the accepted name {accepted}."),
+                            name=row, accepted=str(acc).rstrip(".") if acc else _("(unknown)"))]
     if row.taxonomic_status == "unchecked":
-        return [f"'{row}' is 'unchecked' in WFO (its status is not settled yet)."]
+        return [format_lazy(_("'{name}' is 'unchecked' in {source} (its status is not settled yet)."),
+                            name=row, source="WFO")]
     return []
 
 
@@ -325,7 +329,7 @@ def suggest(name, n=5, min_similarity=0.45):
     accepted = WfoName.objects.in_bulk([r.accepted_wfo_id for r in best if r.taxonomic_status == "synonym"])
     for r in best:
         acc = accepted.get(r.accepted_wfo_id)
-        r.label = f"{r} [synonym of {acc.scientific_name}]" if acc else str(r)
+        r.label = f"{r} [{gettext_now('synonym of')} {acc.scientific_name}]" if acc else str(r)
     return best
 
 

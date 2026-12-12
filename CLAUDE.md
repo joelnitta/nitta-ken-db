@@ -12,6 +12,8 @@ Django 6 + PostgreSQL 16 specimen database for the Nitta lab. See README.md for 
   - `resources.py` bulk CSV/Excel import and export (django-import-export) with the same checks as
     hand entry; `spreadsheet.py` makes the blank templates
   - `inat.py` iNaturalist API client and linking logic
+  - `preferences.py` user preferences and the language switch; `middleware.py` applies the
+    user's saved language
   - `ppg.py` PPG checklist import and name matching (`Matcher`, `find_or_create_taxon`); every
     new name from any source must go through `find_or_create_taxon`
   - `wfo.py` WFO Plant List import (non-pteridophytes, into the `WfoName` reference table) and
@@ -19,6 +21,7 @@ Django 6 + PostgreSQL 16 specimen database for the Nitta lab. See README.md for 
   - `management/commands/` `import_ppg` then `import_wfo` (run first), `import_openrefine`,
     `import_photos`, `import_inat`
 - `scripts/` run on the Mac: `snapshot_openrefine.py`, `export_specimen_photos.py`
+- `locale/` translations (English source, Japanese `.po`/`.mo`; see README "Languages")
 - `data/`, `media/` are gitignored: they hold real collection data and images
 
 ## Commands
@@ -36,3 +39,6 @@ Django 6 + PostgreSQL 16 specimen database for the Nitta lab. See README.md for 
   and keep the name as written in `verbatim_name`.
 - Tests use synthetic fixtures (`tests/fixtures/`), never real collection data, and no live API calls.
 - Commit as work progresses.
+- All user-facing text is translatable (`gettext_lazy`, `{% translate %}`), written as whole
+  sentences with named placeholders; after changing any, update and compile `locale/ja`.
+  Stored values (review notes, history reasons) stay in English.

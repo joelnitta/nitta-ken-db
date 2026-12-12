@@ -12,11 +12,13 @@ saving (see ``RecordPermissionMixin.save_formset`` / ``TaxonAdmin.save_model``).
 """
 
 from django import forms
+from django.utils.text import format_lazy
+from django.utils.translation import gettext_lazy as _
 
 from . import ppg, wfo
 from .models import Determination, Taxon
 
-CONFIRM_LABEL = "Keep this name even though it is not in PPG or WFO"
+CONFIRM_LABEL = _("Keep this name even though it is not in PPG or WFO")
 
 
 class DeterminationForm(forms.ModelForm):
@@ -26,15 +28,19 @@ class DeterminationForm(forms.ModelForm):
         model = Determination
         fields = "__all__"
         help_texts = {
-            "verbatim_name": "The identification as written. If Taxon is left empty, this name is looked up "
-                             "in PPG and WFO when you save (e.g. 'Asplenium cf. nidus', 'Hymenophyllum sp. 2', "
-                             "'Clethra mexicana').",
+            "verbatim_name": _("The identification as written. If Taxon is left empty, this name is looked up "
+                               "in PPG and WFO when you save (e.g. 'Asplenium cf. nidus', 'Hymenophyllum sp. 2', "
+                               "'Clethra mexicana')."),
         }
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.name_warnings = []
         self._pending = None
+
+    def show_confirm(self):
+        """Mark the confirm box to be shown: confirm_name.js hides it unless the form stopped on a name."""
+        self.fields["confirm_not_in_ppg"].widget.attrs["data-name-stopped"] = "1"
 
     def clean(self):
         cd = super().clean()
@@ -51,10 +57,11 @@ class DeterminationForm(forms.ModelForm):
             return cd
         check = ppg.check_typed_name(typed)
         if check.needs_confirmation and not cd.get("confirm_not_in_ppg"):
-            self.add_error("verbatim_name", (
-                f"'{check.name}' is not in PPG or WFO. Did you mean: {ppg.format_suggestions(check.suggestions)}? "
-                f"Fix the spelling or pick the name in Taxon. If the name is right, tick "
-                f"'{CONFIRM_LABEL}' and save again."))
+            self.add_error("verbatim_name", format_lazy(
+                _("'{name}' is not in PPG or WFO. Did you mean: {suggestions}? Fix the spelling or pick the name "
+                  "in Taxon. If the name is right, tick '{confirm}' and save again."),
+                name=check.name, suggestions=ppg.format_suggestions(check.suggestions), confirm=CONFIRM_LABEL))
+            self.show_confirm()
             return cd
         if check.qualifier and not cd.get("identification_qualifier"):
             cd["identification_qualifier"] = check.qualifier
@@ -89,6 +96,10 @@ class TaxonForm(forms.ModelForm):
         super().__init__(*args, **kwargs)
         self.name_warnings = []
 
+    def show_confirm(self):
+        """Mark the confirm box to be shown: confirm_name.js hides it unless the form stopped on a name."""
+        self.fields["confirm_not_in_ppg"].widget.attrs["data-name-stopped"] = "1"
+
     def full_name(self, cd):
         if cd.get("scientific_name"):
             return cd["scientific_name"].strip()
@@ -103,7 +114,7 @@ class TaxonForm(forms.ModelForm):
             return cd
         name = self.full_name(cd)
         if not name:
-            raise forms.ValidationError("Give the scientific name (or at least the genus).")
+            raise forms.ValidationError(_("Give the scientific name (or at least the genus)."))
         name_fields = {"scientific_name", "genus", "specific_epithet", "infraspecific_rank",
                        "infraspecific_epithet"}
         if self.instance.pk and not (name_fields & set(self.changed_data)):
@@ -111,24 +122,29 @@ class TaxonForm(forms.ModelForm):
         matcher = ppg.get_matcher()
         found = matcher.match(name, cd.get("authorship", ""), allow_fuzzy=False)
         if found:
-            self.add_error("scientific_name", (
-                f"'{name}' is already in PPG as {found.taxon}. Use that name instead of adding a local one."))
+            self.add_error("scientific_name", format_lazy(
+                _("'{name}' is already in PPG as {taxon}. Use that name instead of adding a local one."),
+                name=name, taxon=found.taxon))
             return cd
         in_wfo = wfo.match(name, cd.get("authorship", ""))
         if in_wfo:
-            self.add_error("scientific_name", (
-                f"'{name}' is already in WFO as {in_wfo.row}. No need to add it: type it in 'Name as written' "
-                f"on the determination and it is added from WFO automatically."))
+            self.add_error("scientific_name", format_lazy(
+                _("'{name}' is already in WFO as {wfo_name}. No need to add it: type it in 'Name as written' "
+                  "on the determination and it is added from WFO automatically."), name=name, wfo_name=in_wfo.row))
             return cd
         suggestions = ppg.suggest_all(name, matcher)
         if suggestions and not cd.get("confirm_not_in_ppg"):
-            self.add_error("scientific_name", (
-                f"'{name}' is not in PPG or WFO. Did you mean: {ppg.format_suggestions(suggestions)}? "
-                f"If the name is right, tick '{CONFIRM_LABEL}' and save again."))
+            self.add_error("scientific_name", format_lazy(
+                _("'{name}' is not in PPG or WFO. Did you mean: {suggestions}? If the name is right, tick "
+                  "'{confirm}' and save again."),
+                name=name, suggestions=ppg.format_suggestions(suggestions), confirm=CONFIRM_LABEL))
+            self.show_confirm()
             return cd
-        msg = f"'{name}' {ppg.NOT_IN_PPG}. It was saved as a local name and flagged for review."
         genus = name.split()[0]
         if genus.lower() not in matcher.by_genus and wfo.genus_family(genus) is None:
-            msg += f" Its genus '{genus}' is not in PPG or WFO either."
-        self.name_warnings = [msg]
+            msg = _("'{name}' is NOT in PPG or WFO. It was saved as a local name and flagged for review. "
+                    "Its genus '{genus}' is not in PPG or WFO either.")
+        else:
+            msg = _("'{name}' is NOT in PPG or WFO. It was saved as a local name and flagged for review.")
+        self.name_warnings = [format_lazy(msg, name=name, genus=genus)]
         return cd

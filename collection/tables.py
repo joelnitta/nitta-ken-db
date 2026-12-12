@@ -1,6 +1,8 @@
 import django_tables2 as tables
 from django.urls import reverse
 from django.utils.html import format_html
+from django.utils.translation import gettext as _
+from django.utils.translation import gettext_lazy
 
 from .models import DnaExtraction, Specimen
 from .sorting import BlanksLastData
@@ -24,8 +26,8 @@ class BrowseTable(tables.Table):
         if not self.can_edit(record):
             return ""
         url = reverse(self.edit_url_name, args=[record.pk])
-        return format_html('<a class="btn btn-sm btn-outline-success py-0 text-nowrap" href="{}" title="Edit in data entry">'
-                           '✎ Edit</a>', url)
+        return format_html('<a class="btn btn-sm btn-outline-success py-0 text-nowrap" href="{}" title="{}">✎ {}</a>',
+                           url, _("Edit in data entry"), _("Edit"))
 
 
 def current_name(specimen):
@@ -40,15 +42,15 @@ def current_family(specimen):
 
 class SpecimenTable(BrowseTable):
     edit_url_name = "admin:collection_specimen_change"
-    label = tables.Column(verbose_name="Specimen", linkify=True, order_by=("recorded_by__last_name", "record_number_sort", "record_number", "subcollection"),
+    label = tables.Column(verbose_name=gettext_lazy("Specimen"), linkify=True, order_by=("recorded_by__last_name", "record_number_sort", "record_number", "subcollection"),
                           accessor="pk")
     # sort_name / sort_family are annotated by views.specimen_queryset().
-    determination = tables.Column(verbose_name="Determination", empty_values=(), order_by=("sort_name",),
+    determination = tables.Column(verbose_name=gettext_lazy("Determination"), empty_values=(), order_by=("sort_name",),
                                   attrs={"td": {"class": "fst-italic"}})
-    family = tables.Column(verbose_name="Family", empty_values=(), order_by=("sort_family", "sort_name"))
-    event_date = tables.Column(verbose_name="Date", order_by=("year", "month", "day"), accessor="year")
-    photo_count = tables.Column(verbose_name="Photos")
-    dna_count = tables.Column(verbose_name="DNA")
+    family = tables.Column(verbose_name=gettext_lazy("Family"), empty_values=(), order_by=("sort_family", "sort_name"))
+    event_date = tables.Column(verbose_name=gettext_lazy("Date"), order_by=("year", "month", "day"), accessor="year")
+    photo_count = tables.Column(verbose_name=gettext_lazy("Photos"))
+    dna_count = tables.Column(verbose_name=gettext_lazy("DNA"))
 
     class Meta:
         model = Specimen
@@ -90,8 +92,8 @@ class SpecimenTable(BrowseTable):
 
 
 class SpecimenExportTable(SpecimenTable):
-    identified_as = tables.Column(verbose_name="Identified as", empty_values=())
-    authorship = tables.Column(verbose_name="Accepted name authorship", empty_values=())
+    identified_as = tables.Column(verbose_name=gettext_lazy("Identified as"), empty_values=())
+    authorship = tables.Column(verbose_name=gettext_lazy("Accepted name authorship"), empty_values=())
     decimal_latitude = tables.Column()
     decimal_longitude = tables.Column()
     elevation_m = tables.Column()
@@ -120,20 +122,20 @@ class SpecimenExportTable(SpecimenTable):
 
 class DnaTable(BrowseTable):
     edit_url_name = "admin:collection_dnaextraction_change"
-    genomic_id = tables.Column(verbose_name="Genomic ID", linkify=True)
-    specimen = tables.Column(verbose_name="Specimen", linkify=lambda record: record.specimen.get_absolute_url(),
+    genomic_id = tables.Column(verbose_name=gettext_lazy("Genomic ID"), linkify=True)
+    specimen = tables.Column(verbose_name=gettext_lazy("Specimen"), linkify=lambda record: record.specimen.get_absolute_url(),
                              order_by=("specimen__recorded_by__last_name", "specimen__record_number_sort",
                                        "specimen__record_number", "specimen__subcollection"))
     # sort_name / sort_family are annotated by views.dna_queryset().
-    determination = tables.Column(verbose_name="Determination", empty_values=(), order_by=("sort_name",),
+    determination = tables.Column(verbose_name=gettext_lazy("Determination"), empty_values=(), order_by=("sort_name",),
                                   attrs={"td": {"class": "fst-italic"}})
-    family = tables.Column(verbose_name="Family", empty_values=(), order_by=("sort_family", "sort_name"))
-    country = tables.Column(accessor="specimen__country", verbose_name="Country")
-    year = tables.Column(accessor="specimen__year", verbose_name="Collected")
-    tissue_source = tables.Column(verbose_name="Tissue")
-    extraction_event = tables.Column(verbose_name="Extraction")
-    tube_number = tables.Column(verbose_name="Tube")
-    herbarium_barcode = tables.Column(verbose_name="Barcode")
+    family = tables.Column(verbose_name=gettext_lazy("Family"), empty_values=(), order_by=("sort_family", "sort_name"))
+    country = tables.Column(accessor="specimen__country", verbose_name=gettext_lazy("Country"))
+    year = tables.Column(accessor="specimen__year", verbose_name=gettext_lazy("Collected"))
+    tissue_source = tables.Column(verbose_name=gettext_lazy("Tissue"))
+    extraction_event = tables.Column(verbose_name=gettext_lazy("Extraction"))
+    tube_number = tables.Column(verbose_name=gettext_lazy("Tube"))
+    herbarium_barcode = tables.Column(verbose_name=gettext_lazy("Barcode"))
 
     class Meta:
         model = DnaExtraction
@@ -160,7 +162,7 @@ class DnaTable(BrowseTable):
 
 
 class DnaExportTable(DnaTable):
-    authorship = tables.Column(verbose_name="Accepted name authorship", empty_values=())
+    authorship = tables.Column(verbose_name=gettext_lazy("Accepted name authorship"), empty_values=())
     locality = tables.Column(accessor="specimen__locality")
     decimal_latitude = tables.Column(accessor="specimen__decimal_latitude")
     decimal_longitude = tables.Column(accessor="specimen__decimal_longitude")
