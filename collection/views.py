@@ -25,6 +25,34 @@ def edit_checker(user):
     return ids.__contains__
 
 
+PER_PAGE_CHOICES = [25, 50, 100, 250, 500, 1000]
+MAX_PER_PAGE = 10000
+
+
+def per_page(request, default=50):
+    """Rows per page from ?per_page= (an integer or "all"), remembered for the session. None = all."""
+    value = request.GET.get("per_page")
+    if value is not None:
+        request.session["per_page"] = value
+    else:
+        value = request.session.get("per_page", default)
+    if value == "all":
+        return None
+    try:
+        return max(10, min(int(value), MAX_PER_PAGE))
+    except (TypeError, ValueError):
+        return default
+
+
+def per_page_context(request, current):
+    return {
+        "per_page": "all" if current is None else current,
+        "per_page_choices": sorted(set(PER_PAGE_CHOICES) | ({current} if current else set())),
+        "per_page_hidden": [(k, v) for k, values in request.GET.lists() if k not in ("per_page", "page")
+                            for v in values],
+    }
+
+
 def querystring_without(request, *names):
     params = request.GET.copy()
     for name in names:
@@ -62,6 +90,10 @@ class SpecimenListView(LoginRequiredMixin, SingleTableMixin, FilterView):
     def get_table_kwargs(self):
         return {"can_edit": edit_checker(self.request.user)}
 
+    def get_table_pagination(self, table):
+        n = per_page(self.request)
+        return False if n is None else {"per_page": n}
+
     def get(self, request, *args, **kwargs):
         if request.GET.get("_export") == "csv":
             filterset = self.filterset_class(request.GET, queryset=self.get_queryset(), request=request)
@@ -77,6 +109,7 @@ class SpecimenListView(LoginRequiredMixin, SingleTableMixin, FilterView):
         ctx["querystring"] = query.urlencode()
         ctx["querystring_without_bbox"] = querystring_without(self.request, "bbox", "page")
         ctx["total"] = Specimen.objects.count()
+        ctx.update(per_page_context(self.request, per_page(self.request)))
         return ctx
 
 
@@ -182,6 +215,8 @@ class TaxonDetailView(LoginRequiredMixin, DetailView):
         ids = [taxon.pk] + list(taxon.synonyms.values_list("pk", flat=True))
         specs = specimen_queryset().filter(determinations__taxon__in=ids, determinations__is_current=True).distinct()
         table = SpecimenTable(specs, can_edit=edit_checker(self.request.user))
-        RequestConfig(self.request, paginate={"per_page": 100}).configure(table)
+        n = per_page(self.request, default=100)
+        RequestConfig(self.request, paginate=False if n is None else {"per_page": n}).configure(table)
         ctx["table"] = table
+        ctx.update(per_page_context(self.request, n))
         return ctx

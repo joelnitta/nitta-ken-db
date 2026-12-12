@@ -171,3 +171,18 @@ def test_missing_values_sort_last_both_ways(client, student, make_specimen, sort
     expected = ["Tester 1", "Tester 2"] if not sort.startswith("-") else ["Tester 2", "Tester 1"]
     assert labels == expected + ["Tester 3"], labels
     assert blank.year is None
+
+
+def test_rows_per_page_is_selectable_and_remembered(client, student, make_specimen):
+    # Issue #2
+    for i in range(30):
+        make_specimen(student, number=str(i + 1))
+    client.force_login(student)
+    url = reverse("collection:specimen_list")
+    assert len(_row_labels(client.get(url, {"per_page": "25"}))) == 25
+    resp = client.get(url)  # remembered for the session
+    assert len(_row_labels(resp)) == 25 and b'<option value="25" selected>' in resp.content
+    resp = client.get(url, {"per_page": "all", "country": ""})
+    assert len(resp.context["table"].rows) == 30 and b'<option value="all" selected>' in resp.content
+    assert b'<input type="hidden" name="country" value="">' in resp.content
+    assert len(_row_labels(client.get(url, {"per_page": "junk"}))) == 30  # bad value: default 50

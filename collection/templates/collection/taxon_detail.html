@@ -15,5 +15,6 @@
 <p><a class="btn btn-sm btn-outline-success" href="{% url 'collection:map' %}?taxon={{ object.accepted_taxon.name|urlencode }}">Map</a>
 {% if perms.collection.change_taxon and not object.external_id %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'admin:collection_taxon_change' object.pk %}">Edit in admin</a>{% endif %}</p>
 <h2 class="h6">Specimens currently determined as {% if object.accepted %}its accepted name{% else %}this name{% endif %}, including under synonyms</h2>
+<div class="d-flex justify-content-end mb-1">{% include "collection/_per_page.html" %}</div>
 {% render_table table %}
 {% endblock %}
