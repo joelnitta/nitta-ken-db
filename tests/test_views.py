@@ -50,9 +50,9 @@ def test_csv_export(client, student, data):
 def test_detail_edit_button_only_for_editors(client, student, other_student, data):
     a, b, _ = data
     client.force_login(student)
-    assert b">Edit</a>" in client.get(a.get_absolute_url()).content
+    assert "Edit in data entry</a>" in client.get(a.get_absolute_url()).content.decode()
     resp = client.get(b.get_absolute_url())
-    assert b">Edit</a>" not in resp.content and b"read-only for you" in resp.content
+    assert "Edit in data entry</a>" not in resp.content.decode() and b"read-only for you" in resp.content
 
 
 def test_map_points(client, student, data):
@@ -127,3 +127,26 @@ def test_same_top_bar_everywhere(client, student, url, active):
     assert f'class="active">{active}</a>' in html
     assert html.count('class="active"') == 1
     assert "View site" not in html and "dark_mode.css" not in html
+
+
+def test_edit_links_only_where_allowed(client, student, data):
+    a, b, taxon = data  # a was entered by student, b by other_student
+    edit_a = reverse("admin:collection_specimen_change", args=[a.pk])
+    edit_b = reverse("admin:collection_specimen_change", args=[b.pk])
+    client.force_login(student)
+    html = client.get(reverse("collection:specimen_list")).content.decode()
+    assert edit_a in html and edit_b not in html
+    assert "Edit in data entry" in client.get(a.get_absolute_url()).content.decode()
+    detail_b = client.get(b.get_absolute_url()).content.decode()
+    assert edit_b not in detail_b and "read-only for you" in detail_b
+    pts = {p["id"]: p for p in client.get(reverse("collection:map_points")).json()["points"]}
+    assert pts[a.pk]["edit_url"] == edit_a
+    csv = client.get(reverse("collection:specimen_list"), {"_export": "csv"}).content.decode()
+    assert "Edit" not in csv.splitlines()[0]
+
+
+def test_admin_links_back_to_browse_mode(client, student, data):
+    a, _, _ = data
+    client.force_login(student)
+    html = client.get(reverse("admin:collection_specimen_change", args=[a.pk])).content.decode()
+    assert "View in browse mode" in html and "View on site" not in html

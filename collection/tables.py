@@ -1,4 +1,6 @@
 import django_tables2 as tables
+from django.urls import reverse
+from django.utils.html import format_html
 
 from .models import Specimen
 
@@ -12,13 +14,27 @@ class SpecimenTable(tables.Table):
     event_date = tables.Column(verbose_name="Date", order_by=("year", "month", "day"), accessor="year")
     photo_count = tables.Column(verbose_name="Photos")
     dna_count = tables.Column(verbose_name="DNA")
+    edit = tables.Column(verbose_name="", empty_values=(), orderable=False, exclude_from_export=True,
+                         attrs={"td": {"class": "text-end"}})
 
     class Meta:
         model = Specimen
         fields = ["label", "determination", "family", "country", "county", "locality", "event_date",
-                  "life_stage", "photo_count", "dna_count"]
+                  "life_stage", "photo_count", "dna_count", "edit"]
         attrs = {"class": "table table-sm table-striped table-hover"}
         per_page = 50
+
+    def __init__(self, *args, can_edit=None, **kwargs):
+        # can_edit: callable(specimen pk) -> bool; no edit links if not given (e.g. CSV export).
+        self.can_edit = can_edit or (lambda pk: False)
+        super().__init__(*args, **kwargs)
+
+    def render_edit(self, record):
+        if not self.can_edit(record.pk):
+            return ""
+        url = reverse("admin:collection_specimen_change", args=[record.pk])
+        return format_html('<a class="btn btn-sm btn-outline-success py-0" href="{}" title="Edit in data entry">'
+                           '✎ Edit</a>', url)
 
     def render_label(self, record):
         return record.label or f"#{record.pk}"

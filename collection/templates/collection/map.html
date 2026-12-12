@@ -96,7 +96,8 @@
     points = data.points;
     points.forEach(p => {
       cluster.addLayer(L.marker([p.lat, p.lon]).bindPopup(
-        `<a href="${p.url}">${esc(p.label)}</a><br><i>${esc(p.name)}</i>${p.family ? '<br><span class="text-muted">' + esc(p.family) + '</span>' : ''}`));
+        `<a href="${p.url}">${esc(p.label)}</a><br><i>${esc(p.name)}</i>${p.family ? '<br><span class="text-muted">' + esc(p.family) + '</span>' : ''}`
+        + (p.edit_url ? `<br><a href="${p.edit_url}">✎ Edit in data entry</a>` : '')));
     });
     map.addLayer(cluster);
     document.getElementById('count').textContent = `${points.length} specimens with coordinates`;

@@ -4,6 +4,7 @@ from django.contrib.auth.mixins import LoginRequiredMixin
 from django.db.models import Count, Prefetch, Q
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404
+from django.urls import reverse
 from django.views.generic import DetailView, ListView, TemplateView
 from django_filters.views import FilterView
 from django_tables2 import RequestConfig, SingleTableMixin
@@ -11,8 +12,16 @@ from django_tables2.export import TableExport
 
 from .filters import SpecimenFilter
 from .models import Determination, Specimen, Taxon, TaxonomyRelease
-from .permissions import can_edit
+from .permissions import can_edit, can_edit_all, editable_specimens
 from .tables import SpecimenExportTable, SpecimenTable
+
+
+def edit_checker(user):
+    """callable(specimen pk) -> may this user edit it? One query, for list and map pages."""
+    if can_edit_all(user):
+        return lambda pk: True
+    ids = set(editable_specimens(user, Specimen.objects.all()).values_list("pk", flat=True))
+    return ids.__contains__
 
 
 def querystring_without(request, *names):
@@ -38,6 +47,9 @@ class SpecimenListView(LoginRequiredMixin, SingleTableMixin, FilterView):
 
     def get_queryset(self):
         return specimen_queryset()
+
+    def get_table_kwargs(self):
+        return {"can_edit": edit_checker(self.request.user)}
 
     def get(self, request, *args, **kwargs):
         if request.GET.get("_export") == "csv":
@@ -89,6 +101,7 @@ def map_points(request):
     if not request.user.is_authenticated:
         return JsonResponse({"error": "login required"}, status=403)
     qs = SpecimenFilter(request.GET, queryset=specimen_queryset()).qs.filter(decimal_latitude__isnull=False)
+    may_edit = edit_checker(request.user)
     points = []
     for s in qs:
         det = s.current_determination
@@ -104,6 +117,7 @@ def map_points(request):
             "taxon": taxon.name if taxon else "",
             "taxon_url": taxon.get_absolute_url() if taxon else "",
             "family": taxon.family if taxon else "",
+            "edit_url": reverse("admin:collection_specimen_change", args=[s.pk]) if may_edit(s.pk) else "",
         })
     return JsonResponse({"points": points})
 
@@ -156,7 +170,7 @@ class TaxonDetailView(LoginRequiredMixin, DetailView):
         taxon = self.object.accepted_taxon
         ids = [taxon.pk] + list(taxon.synonyms.values_list("pk", flat=True))
         specs = specimen_queryset().filter(determinations__taxon__in=ids, determinations__is_current=True).distinct()
-        table = SpecimenTable(specs)
+        table = SpecimenTable(specs, can_edit=edit_checker(self.request.user))
         RequestConfig(self.request, paginate={"per_page": 100}).configure(table)
         ctx["table"] = table
         return ctx
