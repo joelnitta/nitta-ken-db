@@ -143,7 +143,7 @@
 <script>
   const ll = [{{ object.decimal_latitude|stringformat:"f" }}, {{ object.decimal_longitude|stringformat:"f" }}];
   const m = L.map('mini-map').setView(ll, 11);
-  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom: 18, attribution: '&copy; OpenStreetMap'}).addTo(m);
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom: 18, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'}).addTo(m);
   L.marker(ll).addTo(m);
 </script>
 {% endif %}

@@ -68,3 +68,8 @@ def test_taxon_pages_include_synonyms(client, student, data):
     assert b"polyanthos" in client.get(reverse("collection:taxon_list")).content
     resp = client.get(taxon.get_absolute_url())
     assert b"Tester 10" in resp.content and b"Tester 11" in resp.content
+
+
+def test_referrer_policy_lets_map_tiles_load(client):
+    # OpenStreetMap blocks tile requests without a Referer; send our origin only.
+    assert client.get("/accounts/login/")["Referrer-Policy"] == "strict-origin-when-cross-origin"
