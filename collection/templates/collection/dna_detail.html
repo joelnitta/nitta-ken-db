@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block title %}{{ dna.genomic_id }}{% endblock %}
+{% block content %}
+{% with spec=dna.specimen det=dna.specimen.current_determination %}
+<div class="d-flex justify-content-between align-items-start mb-3">
+  <div>
+    <div class="small text-muted"><a href="{% url 'collection:dna_list' %}">DNA extractions</a></div>
+    <h1 class="h3 mb-0">{{ dna.genomic_id }}</h1>
+    <div class="fs-5">from <a href="{{ spec.get_absolute_url }}">{{ spec }}</a>
+      {% if det.current_taxon %}· <a class="fst-italic text-reset" href="{{ det.current_taxon.get_absolute_url }}">{{ det.display_name }}</a>
+      {% if det.current_taxon.family %}<span class="badge text-bg-light fw-normal ms-1">{{ det.current_taxon.family }}</span>{% endif %}
+      {% elif det %}· {{ det.display_name }}{% endif %}</div>
+  </div>
+  <div class="text-end">
+    {% if can_edit %}<a class="btn btn-success" href="{% url 'admin:collection_dnaextraction_change' dna.pk %}">✎ Edit in data entry</a>
+    {% else %}<span class="badge text-bg-light border fw-normal" title="You can edit DNA records you entered, or of specimens you may edit.">read-only for you</span>{% endif %}
+  </div>
+</div>
+<div class="row g-4">
+  <div class="col-lg-7">
+    <div class="card mb-3"><div class="card-body">
+      <h2 class="h6 text-uppercase text-muted">Extraction</h2>
+      <dl class="row fields mb-0">
+        <dt class="col-sm-3">Tissue</dt><dd class="col-sm-9">{{ dna.tissue_source|default:"—" }}</dd>
+        <dt class="col-sm-3">Extraction</dt><dd class="col-sm-9">{{ dna.extraction_event|default:"—" }}</dd>
+        <dt class="col-sm-3">Plate / well</dt><dd class="col-sm-9">{% if dna.plate %}{{ dna.plate }} / {{ dna.well|default:"—" }}{% else %}—{% endif %}</dd>
+        {% if dna.tube_number is not None %}<dt class="col-sm-3">Tube</dt><dd class="col-sm-9">{{ dna.tube_number }}</dd>{% endif %}
+        {% if dna.herbarium_barcode %}<dt class="col-sm-3">Herbarium barcode</dt><dd class="col-sm-9">{{ dna.herbarium_barcode }}</dd>{% endif %}
+        {% if dna.notes %}<dt class="col-sm-3">Notes</dt><dd class="col-sm-9">{{ dna.notes|linebreaksbr }}</dd>{% endif %}
+      </dl>
+    </div></div>
+    <div class="card mb-3"><div class="card-body">
+      <h2 class="h6 text-uppercase text-muted">Specimen</h2>
+      <dl class="row fields mb-0">
+        <dt class="col-sm-3">Specimen</dt><dd class="col-sm-9"><a href="{{ spec.get_absolute_url }}">{{ spec }}</a></dd>
+        <dt class="col-sm-3">Date</dt><dd class="col-sm-9">{{ spec.event_date|default:"—" }}</dd>
+        <dt class="col-sm-3">Place</dt><dd class="col-sm-9">{{ spec.country|default:"—" }}{% if spec.state_province %}, {{ spec.state_province }}{% endif %}{% if spec.county %}, {{ spec.county }}{% endif %}</dd>
+        <dt class="col-sm-3">Locality</dt><dd class="col-sm-9">{{ spec.locality|default:"—" }}</dd>
+        {% if det.identified_as %}<dt class="col-sm-3">Identified as</dt><dd class="col-sm-9"><i>{{ det.identified_as }}</i></dd>{% endif %}
+        {% if others %}<dt class="col-sm-3">Other DNA</dt><dd class="col-sm-9">{% for x in others %}<a href="{{ x.get_absolute_url }}">{{ x.genomic_id }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}</dd>{% endif %}
+      </dl>
+    </div></div>
+  </div>
+  <div class="col-lg-5">
+    <div class="card mb-3"><div class="card-body small">
+      <h2 class="h6 text-uppercase text-muted">History</h2>
+      <ul class="list-unstyled mb-0">
+      {% for h in history %}
+        <li>{{ h.history_date|date:"Y-m-d H:i" }} · {{ h.get_history_type_display }} by {{ h.history_user|default:"system" }}{% if h.history_change_reason %} — {{ h.history_change_reason }}{% endif %}</li>
+      {% endfor %}
+      </ul>
+      <div class="text-muted mt-2">Entered by {{ dna.entered_by|default:"—" }}</div>
+    </div></div>
+  </div>
+</div>
+{% endwith %}
+{% endblock %}

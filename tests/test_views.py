@@ -117,7 +117,7 @@ def test_map_page_has_in_view_panel(client, student, data):
 
 
 @pytest.mark.parametrize("url, active", [
-    ("/", "Specimens"), ("/map/", "Map"), ("/taxa/", "Taxa"),
+    ("/", "Specimens"), ("/map/", "Map"), ("/taxa/", "Taxa"), ("/dna/", "DNA"),
     ("/admin/", "Data entry"), ("/admin/collection/specimen/", "Data entry"),
 ])
 def test_same_top_bar_everywhere(client, student, url, active):

@@ -86,7 +86,7 @@
       <table class="table table-sm mb-0">
         <thead><tr><th>Genomic ID</th><th>Tissue</th><th>Extraction</th><th>Plate / well</th><th>Notes</th></tr></thead>
         {% for x in object.dna_extractions.all %}
-        <tr><td>{{ x.genomic_id }}</td><td>{{ x.tissue_source }}</td><td>{{ x.extraction_event }}</td>
+        <tr><td><a href="{{ x.get_absolute_url }}">{{ x.genomic_id }}</a></td><td>{{ x.tissue_source }}</td><td>{{ x.extraction_event }}</td>
           <td>{% if x.plate %}{{ x.plate }} / {{ x.well }}{% elif x.tube_number %}tube {{ x.tube_number }}{% endif %}</td><td>{{ x.notes }}</td></tr>
         {% empty %}<tr><td colspan="5" class="text-muted">None</td></tr>{% endfor %}
       </table>

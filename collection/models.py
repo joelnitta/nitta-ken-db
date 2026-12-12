@@ -574,6 +574,9 @@ class DnaExtraction(TrackedModel):
     def __str__(self):
         return self.genomic_id
 
+    def get_absolute_url(self):
+        return reverse("collection:dna_detail", args=[self.pk])
+
 
 class INatObservation(models.Model):
     """An observation pulled from iNaturalist. Linked to a specimen when it vouchers one."""

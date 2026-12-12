@@ -2,7 +2,7 @@ import django_filters as df
 from django import forms
 from django.db.models import Q
 
-from .models import Person, Specimen
+from .models import DnaExtraction, Person, Specimen
 
 
 def family_choices():
@@ -92,3 +92,48 @@ class SpecimenFilter(df.FilterSet):
         if value is None:
             return qs
         return qs.filter(**{f"{related}__isnull": not value}).distinct()
+
+
+def dna_choices(field):
+    def choices():
+        values = (DnaExtraction.objects.exclude(**{field: ""}).order_by(field)
+                  .values_list(field, flat=True).distinct())
+        return sorted(((v, v) for v in values), key=lambda c: (len(c[0]), c[0]) if c[0].isdigit() else (99, c[0]))
+    return choices
+
+
+class DnaFilter(df.FilterSet):
+    q = df.CharFilter(method="search", label="Search",
+                      widget=forms.TextInput(attrs={"placeholder": "JNG ID, specimen number, taxon, barcode…"}))
+    taxon = df.CharFilter(method="filter_specimen", label="Taxon (accepted name)",
+                          widget=forms.TextInput(attrs={"placeholder": "e.g. Hymenophyllum"}))
+    family = df.ChoiceFilter(label="Family", choices=family_choices, method="filter_specimen")
+    country = df.ChoiceFilter(field_name="specimen__country", label="Country", choices=country_choices)
+    tissue_source = df.ChoiceFilter(label="Tissue", choices=dna_choices("tissue_source"))
+    extraction_event = df.ChoiceFilter(label="Extraction", choices=dna_choices("extraction_event"))
+    plate = df.ChoiceFilter(choices=dna_choices("plate"))
+
+    class Meta:
+        model = DnaExtraction
+        fields = []
+
+    def search(self, qs, name, value):
+        for word in value.split():
+            qs = qs.filter(
+                Q(genomic_id__icontains=word)
+                | Q(herbarium_barcode__iexact=word)
+                | Q(extraction_event__icontains=word)
+                | Q(notes__icontains=word)
+                | Q(specimen__record_number__iexact=word)
+                | Q(specimen__recorded_by__last_name__icontains=word)
+                | Q(specimen__recorded_by__full_name__icontains=word)
+                | Q(specimen__determinations__taxon__scientific_name__icontains=word)
+                | Q(specimen__determinations__taxon__accepted__scientific_name__icontains=word)
+                | Q(specimen__determinations__verbatim_name__icontains=word)
+            )
+        return qs.distinct()
+
+    def filter_specimen(self, qs, name, value):
+        """Taxon and family: the same rules as on the specimen list."""
+        specimens = getattr(SpecimenFilter(), f"filter_{name}")(Specimen.objects.all(), name, value)
+        return qs.filter(specimen__in=specimens.values("pk"))

@@ -16,6 +16,9 @@ uv run python manage.py createsuperuser
 ```
 
 Open <http://localhost:8000> to browse, and <http://localhost:8000/admin/> to enter data.
+The browse pages are Specimens (`/`), Map (`/map/`), DNA extractions (`/dna/`) and Taxa (`/taxa/`);
+lists can be filtered, sorted (missing values always last), shown 25 to 1000 rows or all at a time, and
+downloaded as CSV. Every record has an "Edit in data entry" button for those allowed to edit it.
 
 You can also run Django on the host instead of in the container
 (`uv run python manage.py runserver`); both use the same database.

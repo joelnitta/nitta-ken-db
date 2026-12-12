@@ -5,6 +5,7 @@
   <ul class="nk-nav">
     <li><a href="{% url 'collection:specimen_list' %}"{% if nav_active == "specimens" %} class="active"{% endif %}>Specimens</a></li>
     <li><a href="{% url 'collection:map' %}"{% if nav_active == "map" %} class="active"{% endif %}>Map</a></li>
+    <li><a href="{% url 'collection:dna_list' %}"{% if nav_active == "dna" %} class="active"{% endif %}>DNA</a></li>
     <li><a href="{% url 'collection:taxon_list' %}"{% if nav_active == "taxa" %} class="active"{% endif %}>Taxa</a></li>
     {% if user.is_staff %}<li><a href="{% url 'admin:index' %}"{% if nav_active == "data" %} class="active"{% endif %}>Data entry</a></li>{% endif %}
   </ul>

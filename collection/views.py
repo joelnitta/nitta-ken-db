@@ -11,18 +11,10 @@ from django_filters.views import FilterView
 from django_tables2 import RequestConfig, SingleTableMixin
 from django_tables2.export import TableExport
 
-from .filters import SpecimenFilter
-from .models import Determination, Specimen, Taxon, TaxonomyRelease
-from .permissions import can_edit, can_edit_all, editable_specimens
-from .tables import SpecimenExportTable, SpecimenTable
-
-
-def edit_checker(user):
-    """callable(specimen pk) -> may this user edit it? One query, for list and map pages."""
-    if can_edit_all(user):
-        return lambda pk: True
-    ids = set(editable_specimens(user, Specimen.objects.all()).values_list("pk", flat=True))
-    return ids.__contains__
+from .filters import DnaFilter, SpecimenFilter
+from .models import Determination, DnaExtraction, Specimen, Taxon, TaxonomyRelease
+from .permissions import can_edit, edit_checker
+from .tables import DnaExportTable, DnaTable, SpecimenExportTable, SpecimenTable
 
 
 PER_PAGE_CHOICES = [25, 50, 100, 250, 500, 1000]
@@ -60,25 +52,54 @@ def querystring_without(request, *names):
     return params.urlencode()
 
 
-def specimen_queryset():
-    # Current determination's accepted name and family, for sorting the table by them.
-    current = Determination.objects.filter(specimen=OuterRef("pk"), is_current=True).order_by("pk")
+def current_name_annotations(specimen_ref="pk"):
+    """sort_name / sort_family: the current determination's accepted name and family, for sorting."""
+    current = Determination.objects.filter(specimen=OuterRef(specimen_ref), is_current=True).order_by("pk")
     accepted = Case(When(taxon__accepted__isnull=True, then=F("taxon__scientific_name")),
                     default=F("taxon__accepted__scientific_name"))
     family = Case(When(taxon__accepted__isnull=True, then=F("taxon__family")), default=F("taxon__accepted__family"))
+    return {
+        "sort_name": Subquery(current.annotate(n=Coalesce(
+            accepted, NullIf("informal_name", Value("")), NullIf("morphospecies", Value("")))).values("n")[:1]),
+        "sort_family": Subquery(current.annotate(f=family).values("f")[:1]),
+    }
+
+
+def specimen_queryset():
     return (
         Specimen.objects.select_related("recorded_by")
         .prefetch_related(Prefetch("determinations", queryset=Determination.objects.select_related("taxon__accepted")))
-        .annotate(
-            photo_count=Count("photos", distinct=True), dna_count=Count("dna_extractions", distinct=True),
-            sort_name=Subquery(current.annotate(n=Coalesce(
-                accepted, NullIf("informal_name", Value("")), NullIf("morphospecies", Value("")))).values("n")[:1]),
-            sort_family=Subquery(current.annotate(f=family).values("f")[:1]),
-        )
+        .annotate(photo_count=Count("photos", distinct=True), dna_count=Count("dna_extractions", distinct=True),
+                  **current_name_annotations())
     )
 
 
-class SpecimenListView(LoginRequiredMixin, SingleTableMixin, FilterView):
+def dna_queryset():
+    return (
+        DnaExtraction.objects.select_related("specimen__recorded_by")
+        .prefetch_related(Prefetch("specimen__determinations",
+                                   queryset=Determination.objects.select_related("taxon__accepted")))
+        .annotate(**current_name_annotations("specimen_id"))
+    )
+
+
+class PerPageMixin:
+    """Rows per page from the ?per_page= selector (collection/_per_page.html)."""
+
+    def get_table_pagination(self, table):
+        n = per_page(self.request)
+        return False if n is None else {"per_page": n}
+
+    def get_context_data(self, **kwargs):
+        ctx = super().get_context_data(**kwargs)
+        query = self.request.GET.copy()
+        query.pop("page", None)
+        ctx["querystring"] = query.urlencode()
+        ctx.update(per_page_context(self.request, per_page(self.request)))
+        return ctx
+
+
+class SpecimenListView(LoginRequiredMixin, PerPageMixin, SingleTableMixin, FilterView):
     model = Specimen
     table_class = SpecimenTable
     filterset_class = SpecimenFilter
@@ -90,10 +111,6 @@ class SpecimenListView(LoginRequiredMixin, SingleTableMixin, FilterView):
     def get_table_kwargs(self):
         return {"can_edit": edit_checker(self.request.user)}
 
-    def get_table_pagination(self, table):
-        n = per_page(self.request)
-        return False if n is None else {"per_page": n}
-
     def get(self, request, *args, **kwargs):
         if request.GET.get("_export") == "csv":
             filterset = self.filterset_class(request.GET, queryset=self.get_queryset(), request=request)
@@ -104,12 +121,8 @@ class SpecimenListView(LoginRequiredMixin, SingleTableMixin, FilterView):
 
     def get_context_data(self, **kwargs):
         ctx = super().get_context_data(**kwargs)
-        query = self.request.GET.copy()
-        query.pop("page", None)
-        ctx["querystring"] = query.urlencode()
         ctx["querystring_without_bbox"] = querystring_without(self.request, "bbox", "page")
         ctx["total"] = Specimen.objects.count()
-        ctx.update(per_page_context(self.request, per_page(self.request)))
         return ctx
 
 
@@ -161,9 +174,52 @@ def map_points(request):
             "taxon": taxon.name if taxon else "",
             "taxon_url": taxon.get_absolute_url() if taxon else "",
             "family": taxon.family if taxon else "",
-            "edit_url": reverse("admin:collection_specimen_change", args=[s.pk]) if may_edit(s.pk) else "",
+            "edit_url": reverse("admin:collection_specimen_change", args=[s.pk]) if may_edit(s) else "",
         })
     return JsonResponse({"points": points})
+
+
+class DnaListView(LoginRequiredMixin, PerPageMixin, SingleTableMixin, FilterView):
+    model = DnaExtraction
+    table_class = DnaTable
+    filterset_class = DnaFilter
+    template_name = "collection/dna_list.html"
+
+    def get_queryset(self):
+        return dna_queryset()
+
+    def get_table_kwargs(self):
+        return {"can_edit": edit_checker(self.request.user)}
+
+    def get(self, request, *args, **kwargs):
+        if request.GET.get("_export") == "csv":
+            filterset = self.filterset_class(request.GET, queryset=self.get_queryset(), request=request)
+            table = DnaExportTable(filterset.qs)
+            RequestConfig(request, paginate=False).configure(table)
+            return TableExport("csv", table).response("dna_extractions.csv")
+        return super().get(request, *args, **kwargs)
+
+    def get_context_data(self, **kwargs):
+        ctx = super().get_context_data(**kwargs)
+        ctx["total"] = DnaExtraction.objects.count()
+        return ctx
+
+
+class DnaDetailView(LoginRequiredMixin, DetailView):
+    model = DnaExtraction
+    template_name = "collection/dna_detail.html"
+    context_object_name = "dna"
+
+    def get_queryset(self):
+        return DnaExtraction.objects.select_related("specimen__recorded_by", "entered_by").prefetch_related(
+            "specimen__determinations__taxon__accepted", "specimen__dna_extractions")
+
+    def get_context_data(self, **kwargs):
+        ctx = super().get_context_data(**kwargs)
+        ctx["can_edit"] = can_edit(self.request.user, self.object)
+        ctx["others"] = [x for x in self.object.specimen.dna_extractions.all() if x.pk != self.object.pk]
+        ctx["history"] = self.object.history.select_related("history_user")[:20]
+        return ctx
 
 
 def specimen_counts_by_accepted_taxon():

@@ -142,6 +142,7 @@ class PhotoInline(InlinePermissionMixin, admin.TabularInline):
 class DnaExtractionInline(InlinePermissionMixin, admin.TabularInline):
     model = DnaExtraction
     extra = 0
+    view_on_site = False  # no per-row "View on site" links in the specimen form
     fields = ["genomic_id", "tissue_source", "extraction_event", "plate", "well", "tube_number", "notes"]
 
 

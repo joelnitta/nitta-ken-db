@@ -57,3 +57,24 @@ def editable_specimens(user, queryset):
     if can_edit_all(user):
         return queryset
     return queryset.filter(Q(entered_by=user) | Q(editors=user)).distinct()
+
+
+def edit_checker(user):
+    """``can_edit`` for many rows at once (list pages, map): returns callable(obj) -> bool.
+
+    ``obj`` is a Specimen or a row that belongs to one (``specimen_id``); one query in all.
+    """
+    from .models import Specimen
+
+    if can_edit_all(user):
+        return lambda obj: True
+    if not (user and user.is_authenticated and user.is_active):
+        return lambda obj: False
+    ids = set(editable_specimens(user, Specimen.objects.all()).values_list("pk", flat=True))
+
+    def check(obj):
+        if getattr(obj, "entered_by_id", None) == user.pk:
+            return True
+        return (obj.pk if isinstance(obj, Specimen) else getattr(obj, "specimen_id", None)) in ids
+
+    return check

@@ -8,6 +8,8 @@ def navigation(request):
             active = "data"
         elif name.startswith("map"):
             active = "map"
+        elif name.startswith("dna"):
+            active = "dna"
         elif name.startswith("taxon"):
             active = "taxa"
         elif name.startswith("specimen"):

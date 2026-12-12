@@ -2,11 +2,44 @@ import django_tables2 as tables
 from django.urls import reverse
 from django.utils.html import format_html
 
-from .models import Specimen
+from .models import DnaExtraction, Specimen
 from .sorting import BlanksLastData
 
 
-class SpecimenTable(tables.Table):
+class BrowseTable(tables.Table):
+    """Missing values sort last; an edit link on rows the user may edit (``edit_url_name``)."""
+
+    edit_url_name = None
+    edit = tables.Column(verbose_name="", empty_values=(), orderable=False, exclude_from_export=True,
+                         attrs={"td": {"class": "text-end"}})
+
+    def __init__(self, data=None, *args, can_edit=None, **kwargs):
+        # can_edit: callable(record) -> bool (permissions.edit_checker); no edit links if not given.
+        self.can_edit = can_edit or (lambda record: False)
+        if data is not None and hasattr(data, "query"):
+            data = BlanksLastData(data)
+        super().__init__(data, *args, **kwargs)
+
+    def render_edit(self, record):
+        if not self.can_edit(record):
+            return ""
+        url = reverse(self.edit_url_name, args=[record.pk])
+        return format_html('<a class="btn btn-sm btn-outline-success py-0 text-nowrap" href="{}" title="Edit in data entry">'
+                           '✎ Edit</a>', url)
+
+
+def current_name(specimen):
+    det = specimen.current_determination
+    return det.display_name if det else "—"
+
+
+def current_family(specimen):
+    det = specimen.current_determination
+    return det.current_taxon.family if det and det.current_taxon and det.current_taxon.family else "—"
+
+
+class SpecimenTable(BrowseTable):
+    edit_url_name = "admin:collection_specimen_change"
     label = tables.Column(verbose_name="Specimen", linkify=True, order_by=("recorded_by__last_name", "record_number_sort", "record_number", "subcollection"),
                           accessor="pk")
     # sort_name / sort_family are annotated by views.specimen_queryset().
@@ -16,8 +49,6 @@ class SpecimenTable(tables.Table):
     event_date = tables.Column(verbose_name="Date", order_by=("year", "month", "day"), accessor="year")
     photo_count = tables.Column(verbose_name="Photos")
     dna_count = tables.Column(verbose_name="DNA")
-    edit = tables.Column(verbose_name="", empty_values=(), orderable=False, exclude_from_export=True,
-                         attrs={"td": {"class": "text-end"}})
 
     class Meta:
         model = Specimen
@@ -26,30 +57,14 @@ class SpecimenTable(tables.Table):
         attrs = {"class": "table table-sm table-striped table-hover"}
         per_page = 50
 
-    def __init__(self, data=None, *args, can_edit=None, **kwargs):
-        # can_edit: callable(specimen pk) -> bool; no edit links if not given (e.g. CSV export).
-        self.can_edit = can_edit or (lambda pk: False)
-        if data is not None and hasattr(data, "query"):
-            data = BlanksLastData(data)  # missing values sort last, both directions
-        super().__init__(data, *args, **kwargs)
-
-    def render_edit(self, record):
-        if not self.can_edit(record.pk):
-            return ""
-        url = reverse("admin:collection_specimen_change", args=[record.pk])
-        return format_html('<a class="btn btn-sm btn-outline-success py-0" href="{}" title="Edit in data entry">'
-                           '✎ Edit</a>', url)
-
     def render_label(self, record):
         return record.label or f"#{record.pk}"
 
     def render_determination(self, record):
-        det = record.current_determination
-        return det.display_name if det else "—"
+        return current_name(record)
 
     def render_family(self, record):
-        det = record.current_determination
-        return det.current_taxon.family if det and det.current_taxon and det.current_taxon.family else "—"
+        return current_family(record)
 
     def render_event_date(self, record):
         return record.event_date
@@ -101,3 +116,59 @@ class SpecimenExportTable(SpecimenTable):
     def value_family(self, record):
         det = record.current_determination
         return det.current_taxon.family if det and det.current_taxon else ""
+
+
+class DnaTable(BrowseTable):
+    edit_url_name = "admin:collection_dnaextraction_change"
+    genomic_id = tables.Column(verbose_name="Genomic ID", linkify=True)
+    specimen = tables.Column(verbose_name="Specimen", linkify=lambda record: record.specimen.get_absolute_url(),
+                             order_by=("specimen__recorded_by__last_name", "specimen__record_number_sort",
+                                       "specimen__record_number", "specimen__subcollection"))
+    # sort_name / sort_family are annotated by views.dna_queryset().
+    determination = tables.Column(verbose_name="Determination", empty_values=(), order_by=("sort_name",),
+                                  attrs={"td": {"class": "fst-italic"}})
+    family = tables.Column(verbose_name="Family", empty_values=(), order_by=("sort_family", "sort_name"))
+    country = tables.Column(accessor="specimen__country", verbose_name="Country")
+    year = tables.Column(accessor="specimen__year", verbose_name="Collected")
+    tissue_source = tables.Column(verbose_name="Tissue")
+    extraction_event = tables.Column(verbose_name="Extraction")
+    tube_number = tables.Column(verbose_name="Tube")
+    herbarium_barcode = tables.Column(verbose_name="Barcode")
+
+    class Meta:
+        model = DnaExtraction
+        fields = ["genomic_id", "specimen", "determination", "family", "country", "year", "tissue_source",
+                  "extraction_event", "plate", "well", "tube_number", "herbarium_barcode", "edit"]
+        attrs = {"class": "table table-sm table-striped table-hover"}
+        per_page = 50
+
+    def render_specimen(self, record):
+        return record.specimen.label or f"#{record.specimen_id}"
+
+    def render_determination(self, record):
+        return current_name(record.specimen)
+
+    def render_family(self, record):
+        return current_family(record.specimen)
+
+    def value_specimen(self, record):
+        return record.specimen.label
+
+    def value_family(self, record):
+        det = record.specimen.current_determination
+        return det.current_taxon.family if det and det.current_taxon else ""
+
+
+class DnaExportTable(DnaTable):
+    authorship = tables.Column(verbose_name="Accepted name authorship", empty_values=())
+    locality = tables.Column(accessor="specimen__locality")
+    decimal_latitude = tables.Column(accessor="specimen__decimal_latitude")
+    decimal_longitude = tables.Column(accessor="specimen__decimal_longitude")
+    notes = tables.Column()
+
+    class Meta(DnaTable.Meta):
+        fields = DnaTable.Meta.fields + ["authorship", "locality", "decimal_latitude", "decimal_longitude", "notes"]
+
+    def value_authorship(self, record):
+        det = record.specimen.current_determination
+        return det.current_taxon.authorship if det and det.current_taxon else ""

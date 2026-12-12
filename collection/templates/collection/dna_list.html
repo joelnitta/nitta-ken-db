@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% load render_table from django_tables2 %}{% load humanize %}
+{% block title %}DNA{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-2">
+  <h1 class="h4 mb-0">DNA extractions <small class="text-muted">{{ filter.qs.count|intcomma }} of {{ total|intcomma }}</small></h1>
+  <div>
+    <a class="btn btn-sm btn-outline-secondary" href="?{{ querystring }}&_export=csv">Download CSV</a>
+    {% if perms.collection.add_dnaextraction %}<a class="btn btn-sm btn-success" href="{% url 'admin:collection_dnaextraction_add' %}">Add DNA extraction</a>{% endif %}
+  </div>
+</div>
+{% include "collection/_filters.html" %}
+<div class="d-flex justify-content-end mb-1">{% include "collection/_per_page.html" %}</div>
+{% render_table table %}
+{% endblock %}
