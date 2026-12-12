@@ -58,15 +58,25 @@ def collection_date(spec):
         return None
 
 
-def number_tokens(text):
-    """Collector-number-like tokens in a title: 'Nitta_3290 Prosaptia' -> {'3290'}."""
-    return {t.lstrip("0") or "0" for t in re.findall(r"\d+", text or "")}
+def norm_label(text):
+    """'Nitta_3290 Prosaptia' -> 'nitta 3290 prosaptia' (lowercase, single spaces)."""
+    return re.sub(r"[\s_]+", " ", (text or "").strip().lower())
 
 
 def title_mentions(title, spec):
-    number = (spec.get("coll_no_as_text") or spec.get("collection_number") or "").strip()
-    digits = re.sub(r"\D", "", number).lstrip("0")
-    return bool(digits) and digits in number_tokens(title)
+    """True if the title starts with the specimen label, e.g. 'Nitta 189 Microsorum - 01'."""
+    label = norm_label(spec.get("specimen"))
+    t = norm_label(title)
+    if not label or not t.startswith(label):
+        return False
+    rest = t[len(label):]
+    return rest == "" or not rest[0].isalnum()
+
+
+def title_label(title):
+    """Leading '<collector> <number><letter>' of a library title, normalised, or ''."""
+    m = re.match(r"^(\S+ \S*\d\S*?)(?=$|[^\w/-])", norm_label(title))
+    return m.group(1) if m else ""
 
 
 def load_library(library, cache):
@@ -175,21 +185,21 @@ def main():
     # Library photos titled with a specimen number that no record points to.
     candidates = []
     if not args.genus:
-        by_number = collections.defaultdict(list)
+        by_label = collections.defaultdict(list)
         for s in specimens.values():
-            digits = re.sub(r"\D", "", s.get("coll_no_as_text") or "").lstrip("0")
-            if digits:
-                by_number[digits].append(s)
+            if s.get("specimen"):
+                by_label[norm_label(s["specimen"])].append(s)
         matched = set(used)
         for p in library:
             if p["uuid"] in matched or not p.get("title"):
                 continue
-            hits = [s for t in number_tokens(p["title"]) for s in by_number.get(t, [])]
+            hits = by_label.get(title_label(p["title"]), [])
             if hits:
                 candidates.append({
                     "uuid": p["uuid"], "original_filename": p.get("original_filename", ""),
                     "photo_date": str(p.get("date", ""))[:10], "title": p["title"],
-                    "possible_specimens": "; ".join(sorted({s["specimen"] for s in hits}))[:500],
+                    "specimenID": "; ".join(s["specimenID"] for s in hits),
+                    "possible_specimens": "; ".join(sorted({s["specimen"] for s in hits})),
                 })
 
     def write(name, rows, fields):
@@ -204,7 +214,7 @@ def main():
     write("photo_report.csv", report, ["photoID", "specimenID", "specimen", "file", "problem"])
     if not args.genus:
         write("candidate_photos.csv", candidates,
-              ["uuid", "original_filename", "photo_date", "title", "possible_specimens"])
+              ["uuid", "original_filename", "photo_date", "title", "specimenID", "possible_specimens"])
 
     conf = collections.Counter(m["confidence"] for m in manifest)
     print(f"{len(photos)} photo records: {len(manifest)} matched "

@@ -33,9 +33,18 @@ class TestMatching:
         p, method, *_ = exporter.match_photo({}, SPEC, cands, 7)
         assert p["uuid"] == "b" and method == "title"
 
-    def test_title_number_must_match_whole_token(self):
+    def test_title_must_start_with_label(self):
+        assert exporter.title_mentions("Nitta 3394", SPEC)
+        assert exporter.title_mentions("Nitta_3394 Antrophyum - 01", SPEC)
         assert not exporter.title_mentions("Nitta 33945", SPEC)
-        assert exporter.title_mentions("3394", SPEC)
+        assert not exporter.title_mentions("Nitta 3394B", SPEC)
+        assert not exporter.title_mentions("Nitta 189 Microsorum - 3394", SPEC)
+
+    def test_title_label(self):
+        assert exporter.title_label("Nitta 189 Microsorum commutatum - 01") == "nitta 189"
+        assert exporter.title_label("Nitta_3290_Prosaptia_contigua") == "nitta 3290"
+        assert exporter.title_label("Game 94/059") == "game 94/059"
+        assert exporter.title_label("Herbarium Specimens UC") == ""
 
     def test_too_far(self):
         p, *_, note = exporter.match_photo({}, SPEC, [asset("a", "2013-01-01")], 7)
