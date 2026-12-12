@@ -20,6 +20,7 @@ from django.db import transaction
 from simple_history.utils import bulk_create_with_history
 
 from collection import cleaning as c
+from collection import ppg
 from collection.models import (
     Determination,
     DnaExtraction,
@@ -33,6 +34,13 @@ from collection.models import (
 )
 
 REASON = "Imported from OpenRefine"
+
+
+def legacy_name(genus, epithet, rank, infra):
+    """Scientific name from OpenRefine name columns."""
+    genus, epithet, infra = c.clean_text(genus), c.clean_text(epithet), c.clean_text(infra)
+    rank = c.normalize_rank(rank) if infra else ""
+    return " ".join(x for x in [genus, epithet, rank, infra] if x)
 
 
 def read_csv(path):
@@ -91,7 +99,9 @@ class Command(BaseCommand):
         counts = Counter(r["table"] for r in self.report.rows if r["needs_review"] == "yes")
         self.stdout.write(self.style.SUCCESS(
             f"Imported {Specimen.objects.count()} specimens, {Determination.objects.count()} determinations, "
-            f"{Taxon.objects.count()} taxa, {Person.objects.count()} people, "
+            f"{Taxon.objects.filter(determinations__isnull=False).distinct().count()} taxa used "
+            f"({Taxon.objects.filter(ppg_id__isnull=True).count()} local names not in PPG), "
+            f"{Person.objects.count()} people, "
             f"{Photo.objects.count()} photos, {DnaExtraction.objects.count()} DNA extractions, "
             f"{PlotSurvey.objects.count()} plot-survey records on {Plot.objects.count()} plots."
         ))
@@ -105,8 +115,12 @@ class Command(BaseCommand):
     def wipe(self):
         INatObservation.objects.update(specimen=None)
         Determination.objects.all().delete()
-        Taxon.objects.update(accepted=None)  # synonyms protect their accepted names
-        for model in (Determination, Photo, DnaExtraction, PlotSurvey, Plot, Specimen, Taxon, Person):
+        Determination.history.all().delete()
+        # PPG names stay; only local names (not in PPG) are rebuilt.
+        local = Taxon.objects.filter(ppg_id__isnull=True)
+        local.update(accepted=None)
+        local.delete()
+        for model in (Photo, DnaExtraction, PlotSurvey, Plot, Specimen, Person):
             model.objects.all().delete()
             model.history.all().delete() if hasattr(model, "history") else None
 
@@ -127,59 +141,71 @@ class Command(BaseCommand):
     # ------------------------------------------------------------------
 
     def import_taxonomy(self, rows):
-        self.taxa = {}
+        """The old taxonomy list is superseded by PPG.
 
-        def key(genus, sp, rank, infra):
-            return (c.clean_text(genus), c.clean_text(sp), c.normalize_rank(rank) if infra else "", c.clean_text(infra))
-
-        accepted = []
+        Its authors are used to choose between PPG homonyms; names PPG lacks
+        become local names (keeping the list's synonyms for them).
+        """
+        if not Taxon.objects.filter(ppg_id__isnull=False).exists():
+            raise CommandError("Import the PPG taxonomy first: manage.py import_ppg")
+        self.matcher = ppg.get_matcher()
+        self.authors = {}
+        self.name_cache = {}
+        self.reported = set()
         for r in rows:
-            k = key(r["Genus"], r["Species"], r["Infrasp Rank"], r["Infrasp Name"])
-            if not k[0]:
+            name = legacy_name(r["Genus"], r["Species"], r["Infrasp Rank"], r["Infrasp Name"])
+            if not name:
                 continue
-            if k in self.taxa:
-                self.report.add("taxonomy", "", " ".join(k), "duplicate row in taxonomy list")
-                continue
-            t = Taxon(
-                genus=k[0], specific_epithet=k[1], infraspecific_rank=k[2], infraspecific_epithet=k[3],
-                authorship=c.clean_text(r["Author"]), infraspecific_authorship=c.clean_text(r["Var Author"]),
-                entered_by=self.owner,
-            )
-            self.taxa[k] = t
-            accepted.append((t, r))
-        bulk_create_with_history([t for t, _ in accepted], Taxon, default_user=self.owner,
-                                 default_change_reason=REASON)
+            author = c.clean_text(r["Var Author"] if c.clean_text(r["Infrasp Name"]) else r["Author"])
+            self.authors[ppg.normalize_name(name)] = author
+            taxon, code = self.taxon_and_morpho(name, source="taxonomy list")
+            if code:
+                continue  # a numbered morphospecies or 'sp1': resolved through its base name
+            syn_name = legacy_name(r["Syn Genus"] or r["Genus"], r["Syn Species"], "", "") \
+                if (r["Syn Genus"] or r["Syn Species"]) else ""
+            if taxon is not None and not taxon.ppg_id and syn_name:
+                syn = self.taxon_for_name(syn_name, author=c.clean_text(r["Syn Aut"]), source="taxonomy list")
+                if syn is not None and not syn.ppg_id and syn.pk != taxon.pk and syn.accepted_id is None:
+                    syn.accepted = taxon
+                    syn.save(update_fields=["accepted"])
 
-        synonyms = []
-        for t, r in accepted:
-            if not r["Syn Genus"] and not r["Syn Species"]:
-                continue
-            k = key(r["Syn Genus"] or t.genus, r["Syn Species"], "", "")
-            if k in self.taxa:
-                self.report.add("taxonomy", "", " ".join(k), f"synonym of {t.name} is also listed as a name")
-                continue
-            s = Taxon(genus=k[0], specific_epithet=k[1], authorship=c.clean_text(r["Syn Aut"]),
-                      accepted=t, entered_by=self.owner)
-            self.taxa[k] = s
-            synonyms.append(s)
-        bulk_create_with_history(synonyms, Taxon, default_user=self.owner, default_change_reason=REASON)
-
-    def taxon_for(self, genus, sp, rank, infra, legacy_id, label):
-        genus, sp, infra = c.clean_text(genus), c.clean_text(sp), c.clean_text(infra)
-        rank = c.normalize_rank(rank) if infra else ""
-        if not genus.strip("-?"):
+    def taxon_for_name(self, name, author=None, source="specimen"):
+        """PPG (or local) taxon for a name string, reporting anything uncertain once per name."""
+        name = c.clean_text(name)
+        key = ppg.normalize_name(name)
+        if not key or key.split()[0].strip("-?") == "":
             return None
-        k = (genus, sp, rank, infra)
-        if k not in self.taxa:
-            genus_only = not sp
-            t = Taxon.objects.create(genus=genus, specific_epithet=sp, infraspecific_rank=rank,
-                                     infraspecific_epithet=infra, needs_review=not genus_only,
-                                     entered_by=self.owner,
-                                     notes="Created by the OpenRefine import: name not in the taxonomy list.")
-            self.taxa[k] = t
-            self.report.add("taxon", "", t.name, "name used by specimens but missing from taxonomy list",
-                            needs_review=not genus_only)
-        return self.taxa[k]
+        if key in self.name_cache:
+            return self.name_cache[key]
+        if author is None:
+            author = self.authors.get(key, "")
+        taxon, result = ppg.find_or_create_taxon(
+            name, author, entered_by=self.owner, matcher=self.matcher,
+            note_prefix="Created by the OpenRefine import.")
+        self.name_cache[key] = taxon
+        if result.method != "exact" and key not in self.reported:
+            self.reported.add(key)
+            genus_only = len(key.split()) == 1
+            review = result.method in ("spelling", "ambiguous") or (result.method == "local" and not genus_only)
+            if result.method == "local" and taxon.needs_review != review:
+                taxon.needs_review = review
+                taxon.save(update_fields=["needs_review"])
+            self.report.add("taxon", "", name, f"{result.note} (from {source})", needs_review=review)
+        return taxon
+
+    def taxon_and_morpho(self, name, source="specimen"):
+        """'Megalastrum sp2' -> (Megalastrum, 'sp2'); 'Crepidomanes minutum2' ->
+        (Crepidomanes minutum, 'minutum2'); 'Asplenium nidus' -> (Asplenium nidus, '')."""
+        tokens = c.clean_text(name).split()
+        if len(tokens) >= 2:
+            epithet, placeholder = c.split_placeholder_epithet(" ".join(tokens[1:]))
+            if not epithet:
+                return self.taxon_for_name(tokens[0], source=source), placeholder
+            if len(tokens) == 2:
+                base, code = c.split_morpho_epithet(tokens[1])
+                if code:
+                    return self.taxon_for_name(f"{tokens[0]} {base}", source=source), code
+        return self.taxon_for_name(name, source=source), ""
 
     # ------------------------------------------------------------------
 
@@ -293,24 +319,36 @@ class Command(BaseCommand):
             spec.record_number_sort = Specimen.number_sort_key(spec.record_number)
             specs.append(spec)
 
-            # Determination
-            genus = r["genus"]
+            # Determinations: current one from the name columns, earlier ones from the edit notes.
+            genus = c.clean_text(r["genus"])
             informal = c.clean_text(r["informal_taxon"])
             morpho = c.clean_text(r["morphospecies"])
-            if genus.strip() or informal or morpho:
+            raw_epithet = c.clean_text(r["specific_epithet"])
+            qualifier = c.normalize_qualifier(r["certainty"])
+            hybrid = c.clean_text(r["hybrid_formula"])
+            current_name = " ".join(x for x in [genus, raw_epithet] if x)
+            if genus or informal or morpho:
                 # 'sp', 'sp1', 'spp.' are placeholders: genus-level name, code kept as morphospecies.
-                epithet, placeholder = c.split_placeholder_epithet(r["specific_epithet"])
+                epithet, placeholder = c.split_placeholder_epithet(raw_epithet)
+                if not placeholder:
+                    epithet, placeholder = c.split_morpho_epithet(epithet)  # 'minutum2'
                 if placeholder and placeholder not in morpho:
                     morpho = "; ".join(x for x in [morpho, placeholder] if x)
-                taxon = self.taxon_for(genus, epithet, r["infraspecific_rank"],
-                                       r["infraspecific_name"], lid, label)
+                rank = c.normalize_rank(r["infraspecific_rank"])
+                infra = c.clean_text(r["infraspecific_name"])
+                name = legacy_name(genus, epithet, rank, infra)
+                taxon = self.taxon_for_name(name) if name else None
+                verbatim = " ".join(x for x in [
+                    genus, qualifier, raw_epithet if not hybrid else hybrid,
+                    rank if infra else "", infra] if x)
                 method = c.clean_text(r["id_method"])
                 if method and method.startswith("("):
                     self.note(lid, label, f"identification method '{method}' looks like an author name")
                 dets.append((spec, Determination(
                     taxon=taxon,
-                    identification_qualifier=c.normalize_qualifier(r["certainty"]),
-                    hybrid_formula=c.clean_text(r["hybrid_formula"]),
+                    verbatim_name=verbatim,
+                    identification_qualifier=qualifier,
+                    hybrid_formula=hybrid,
                     morphospecies=morpho,
                     informal_name=informal,
                     identified_by=c.clean_text(r["determined_by"]),
@@ -319,6 +357,23 @@ class Command(BaseCommand):
                     is_current=True,
                     entered_by=self.owner,
                 )))
+            for prev in c.parse_redeterminations(r["edits"], current_name):
+                if prev["name"]:
+                    ptaxon, pmorpho = self.taxon_and_morpho(prev["name"])
+                else:
+                    ptaxon, pmorpho = None, prev["morphospecies"]
+                dets.append((spec, Determination(
+                    taxon=ptaxon,
+                    verbatim_name=prev["name"] or f'"{prev["morphospecies"]}"',
+                    morphospecies=pmorpho,
+                    date_identified=prev["identified_on"],
+                    is_current=False,
+                    remarks=f"Earlier {prev['kind']}, superseded {prev['superseded_on'] or '(date unknown)'}. "
+                            f"From the OpenRefine edit note: {prev['note']}",
+                    entered_by=self.owner,
+                )))
+                self.note(lid, label, f"earlier determination '{dets[-1][1].verbatim_name}' "
+                                      f"reconstructed from edit note", review=False)
 
             # Legacy plot survey
             plot_name = c.clean_text(r["plot"])

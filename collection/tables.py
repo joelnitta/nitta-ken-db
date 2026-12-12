@@ -6,14 +6,16 @@ from .models import Specimen
 class SpecimenTable(tables.Table):
     label = tables.Column(verbose_name="Specimen", linkify=True, order_by=("recorded_by__last_name", "record_number_sort", "record_number", "subcollection"),
                           accessor="pk")
-    determination = tables.Column(verbose_name="Determination", empty_values=(), orderable=False)
+    determination = tables.Column(verbose_name="Determination", empty_values=(), orderable=False,
+                                  attrs={"td": {"class": "fst-italic"}})
+    family = tables.Column(verbose_name="Family", empty_values=(), orderable=False)
     event_date = tables.Column(verbose_name="Date", order_by=("year", "month", "day"), accessor="year")
     photo_count = tables.Column(verbose_name="Photos")
     dna_count = tables.Column(verbose_name="DNA")
 
     class Meta:
         model = Specimen
-        fields = ["label", "determination", "country", "county", "locality", "event_date",
+        fields = ["label", "determination", "family", "country", "county", "locality", "event_date",
                   "life_stage", "photo_count", "dna_count"]
         attrs = {"class": "table table-sm table-striped table-hover"}
         per_page = 50
@@ -24,6 +26,10 @@ class SpecimenTable(tables.Table):
     def render_determination(self, record):
         det = record.current_determination
         return det.display_name if det else "—"
+
+    def render_family(self, record):
+        det = record.current_determination
+        return det.current_taxon.family if det and det.current_taxon and det.current_taxon.family else "—"
 
     def render_event_date(self, record):
         return record.event_date
@@ -49,6 +55,8 @@ class SpecimenTable(tables.Table):
 
 
 class SpecimenExportTable(SpecimenTable):
+    identified_as = tables.Column(verbose_name="Identified as", empty_values=())
+    authorship = tables.Column(verbose_name="Accepted name authorship", empty_values=())
     decimal_latitude = tables.Column()
     decimal_longitude = tables.Column()
     elevation_m = tables.Column()
@@ -58,6 +66,18 @@ class SpecimenExportTable(SpecimenTable):
 
     class Meta(SpecimenTable.Meta):
         fields = SpecimenTable.Meta.fields + [
-            "state_province", "site", "decimal_latitude", "decimal_longitude", "elevation_m",
+            "authorship", "identified_as", "state_province", "site", "decimal_latitude", "decimal_longitude", "elevation_m",
             "other_collectors", "herbaria", "field_notes", "notes",
         ]
+
+    def value_identified_as(self, record):
+        det = record.current_determination
+        return (det.verbatim_name or (det.taxon.name if det.taxon else "")) if det else ""
+
+    def value_authorship(self, record):
+        det = record.current_determination
+        return det.current_taxon.authorship if det and det.current_taxon else ""
+
+    def value_family(self, record):
+        det = record.current_determination
+        return det.current_taxon.family if det and det.current_taxon else ""

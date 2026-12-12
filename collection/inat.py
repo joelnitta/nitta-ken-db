@@ -226,22 +226,17 @@ RANK_WORDS = {"variety": "var.", "subspecies": "subsp.", "form": "f."}
 
 
 def taxon_for(obs):
-    """Find or create the Taxon for an iNat name (created ones need review)."""
-    parts = obs.taxon_name.split()
-    if not parts:
-        return None
-    genus = parts[0]
-    epithet = parts[1] if len(parts) > 1 else ""
-    rank = RANK_WORDS.get(obs.taxon_rank, "")
-    infra = parts[2] if len(parts) > 2 else ""
+    """PPG taxon for an iNat name (or a local name, flagged for review); None above genus."""
+    from . import ppg
+
     if obs.taxon_rank not in ("genus", "species", "variety", "subspecies", "form", "hybrid"):
-        return None  # family or higher: no Taxon; kept as informal name
-    taxon = Taxon.objects.filter(genus=genus, specific_epithet=epithet,
-                                 infraspecific_epithet=infra).first()
-    if taxon is None:
-        taxon = Taxon.objects.create(genus=genus, specific_epithet=epithet, infraspecific_rank=rank if infra else "",
-                                     infraspecific_epithet=infra, needs_review=True,
-                                     notes=f"Created from iNaturalist observation {obs.inat_id}.")
+        return None  # family or higher: kept as an informal name
+    name = obs.taxon_name
+    if obs.taxon_rank in RANK_WORDS:
+        parts = name.split()
+        if len(parts) == 3:
+            name = f"{parts[0]} {parts[1]} {RANK_WORDS[obs.taxon_rank]} {parts[2]}"
+    taxon, _ = ppg.find_or_create_taxon(name, note_prefix=f"From iNaturalist observation {obs.inat_id}.")
     return taxon
 
 
@@ -349,6 +344,7 @@ def create_specimen(obs, user, download_photos=True, session=None, sleep=time.sl
         taxon = taxon_for(obs)
         Determination.objects.create(
             specimen=spec, taxon=taxon,
+            verbatim_name=obs.taxon_name,
             informal_name="" if taxon else obs.taxon_name,
             identified_by="iNaturalist", method=f"iNaturalist ({obs.quality_grade or 'unknown'} grade)",
             date_identified=obs.observed_on.isoformat() if obs.observed_on else "",

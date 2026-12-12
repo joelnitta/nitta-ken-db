@@ -13,14 +13,14 @@ FIXTURES = Path(__file__).parent / "fixtures" / "openrefine"
 
 
 @pytest.fixture
-def imported(db, admin_user, tmp_path):
+def imported(db, admin_user, ppg_loaded, tmp_path):
     report = tmp_path / "report.csv"
     call_command("import_openrefine", owner="boss", data_dir=FIXTURES, report=report, wipe=True)
     return list(csv.DictReader(open(report, encoding="utf-8")))
 
 
 def test_counts(imported):
-    assert Specimen.objects.count() == 4
+    assert Specimen.objects.count() == 7
     assert DnaExtraction.objects.count() == 2  # JNG0003 points at a missing specimen
     assert Photo.objects.count() == 2  # photo 3 has no specimen
     assert PlotSurvey.objects.count() == 1
@@ -42,7 +42,7 @@ def test_specimen_fields(imported):
 
 def test_placeholder_epithet_becomes_morphospecies(imported):
     det = Determination.objects.get(specimen__openrefine_id=2)
-    assert det.taxon.name == "Diplazium"
+    assert det.taxon.name == "Diplazium" and det.taxon.ppg_id == "t-gen-dip"
     assert det.morphospecies == "sp1"
     assert det.identification_qualifier == "cf."
 
@@ -65,10 +65,45 @@ def test_text_number_kept(imported):
     assert Specimen.objects.get(openrefine_id=4).record_number == "94/059"
 
 
-def test_taxa_and_synonyms(imported):
-    syn = Taxon.objects.get(genus="Trichomanes", specific_epithet="example")
-    assert syn.accepted.name == "Abrodictyum example"
-    assert Taxon.objects.get(genus="Newgenus").needs_review
+def test_names_come_from_ppg(imported):
+    det = Determination.objects.get(specimen__openrefine_id=1, is_current=True)
+    assert det.taxon.ppg_id == "t-sp-1" and det.verbatim_name == "Callistopteris apiifolia"
+    assert det.current_taxon.family == "Hymenophyllaceae"
+    newgenus = Taxon.objects.get(scientific_name="Newgenus novus")
+    assert newgenus.taxonomic_status == "local" and newgenus.needs_review
+
+
+def test_display_is_accepted_ppg_name(imported):
+    det = Determination.objects.get(specimen__openrefine_id=5, is_current=True)
+    assert det.display_name == "Amauropelta rudis" and det.identified_as == ""
+
+
+def test_legacy_author_picks_homonym(imported):
+    # The old taxonomy list gives 'Hook.', so this is the synonym of Callistopteris societensis.
+    det = Determination.objects.get(specimen__openrefine_id=6, is_current=True)
+    assert det.taxon.ppg_id == "t-syn-4"
+    assert det.display_name == "Callistopteris societensis"
+    assert det.identified_as == "Hymenophyllum polyanthos"
+
+
+def test_earlier_determination_from_edit_note(imported):
+    earlier = Determination.objects.get(specimen__openrefine_id=5, is_current=False)
+    assert earlier.verbatim_name == "Thelypteris rudis" and earlier.taxon.ppg_id == "t-syn-5"
+    assert "2016-12-30" in earlier.remarks and "name change" in earlier.remarks
+
+
+def test_numbered_morphospecies(imported):
+    det = Determination.objects.get(specimen__openrefine_id=7, is_current=True)
+    assert det.taxon.ppg_id == "t-sp-6" and det.morphospecies == "minutum2"
+    earlier = Determination.objects.get(specimen__openrefine_id=7, is_current=False)
+    assert earlier.taxon is None and earlier.morphospecies == "ribbon gameto"
+
+
+def test_requires_ppg(db, admin_user, tmp_path):
+    from django.core.management.base import CommandError
+
+    with pytest.raises(CommandError, match="import_ppg"):
+        call_command("import_openrefine", owner="boss", data_dir=FIXTURES, report=tmp_path / "r.csv", wipe=True)
 
 
 def test_report(imported):
@@ -79,8 +114,10 @@ def test_report(imported):
 
 
 def test_reimport_is_idempotent(imported, tmp_path):
+    n_ppg = Taxon.objects.filter(ppg_id__isnull=False).count()
     call_command("import_openrefine", owner="boss", data_dir=FIXTURES, report=tmp_path / "r2.csv", wipe=True)
-    assert Specimen.objects.count() == 4
+    assert Specimen.objects.count() == 7
+    assert Taxon.objects.filter(ppg_id__isnull=False).count() == n_ppg  # PPG names survive --wipe
 
 
 def test_number_sort_key(imported):

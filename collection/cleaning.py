@@ -304,6 +304,21 @@ def split_placeholder_epithet(value):
     return "", s if m.group(2) else ""
 
 
+MORPHO_EPITHET = re.compile(r"^([a-z][a-z\-]*?[a-z])(\d+)$")
+
+
+def split_morpho_epithet(value):
+    """'minutum2' -> ('minutum', 'minutum2'): a numbered morphospecies within a species.
+
+    Placeholders ('sp1') are handled by split_placeholder_epithet instead.
+    """
+    s = clean_text(value)
+    m = MORPHO_EPITHET.match(s)
+    if not m or m.group(1) in ("sp", "spp"):
+        return s, ""
+    return m.group(1), s
+
+
 def normalize_record_number(value):
     """Keep collector numbers as text; standardise 'sine numero'."""
     s = str(value or "").strip()
@@ -314,3 +329,113 @@ def normalize_record_number(value):
 
 def clean_text(value):
     return re.sub(r"\s+", " ", str(value or "")).strip()
+
+
+# ---------------------------------------------------------------------------
+# Earlier determinations recorded in OpenRefine "edits" notes
+# ---------------------------------------------------------------------------
+
+EDIT_DATE = re.compile(r"^\s*(?P<date>\d{4}-\d{1,2}-\d{1,2}|\d{1,2}/\d{1,2}/\d{2,4})\s*:?\s*(?P<text>.*)$")
+_END = r"(?=\s+(?:per|as per|based on|following|because|in)\b|\s*[.;,)](?:\s|$)|\s*$)"
+FROM_TO = re.compile(r"\bfrom\s+(?P<old>.+?)\s+to\s+(?P<new>.+?)" + _END, re.IGNORECASE)
+TO_FROM = re.compile(r"\bto\s+(?P<new>.+?)\s+from\s+(?P<old>.+?)" + _END, re.IGNORECASE)
+NAME_STOP = {"vel", "aff", "aff.", "cf", "cf."}
+
+
+def parse_edit_date(s):
+    """'10/25/17' -> '2017-10-25' (US month/day); '2018-02-20' unchanged."""
+    if "-" in s:
+        y, m, d = (int(x) for x in s.split("-"))
+    else:
+        m, d, y = (int(x) for x in s.split("/"))
+        if y < 100:
+            y += 2000
+    try:
+        import datetime as _dt
+        return _dt.date(y, m, d).isoformat()
+    except ValueError:
+        return ""
+
+
+def _name_tokens(text):
+    """Name-like tokens: stop at authors '(Blume) C. Presl' and at qualifiers like 'vel aff'."""
+    out = []
+    for i, tok in enumerate(text.replace("_", " ").split()):
+        if tok.startswith("(") or tok.lower() in NAME_STOP:
+            break
+        if i > 0 and tok[0].isupper() and not out[-1].endswith("."):
+            break  # an author, e.g. 'Diels'
+        if i > 1 and tok[0].isupper():
+            break
+        out.append(tok.strip(",;"))
+    return out
+
+
+def _complete(old, keyword, state):
+    """Fill in an abbreviated earlier name using the name that replaced it."""
+    genus, rest = (state.split(" ", 1) + [""])[:2]
+    tokens = _name_tokens(old)
+    if not tokens:
+        return ""
+    first = tokens[0]
+    if keyword == "genus" or (len(tokens) == 1 and first[0].isupper() and not first.endswith(".")):
+        return f"{first} {rest}".strip()
+    if keyword == "species" or (len(tokens) == 1 and first[0].islower()):
+        return f"{genus} {' '.join(tokens)}"
+    if first.endswith(".") and len(first) <= 3:  # 'A. macraei'
+        return f"{genus} {' '.join(tokens[1:])}".strip()
+    return " ".join(tokens)
+
+
+def parse_redeterminations(edits, current_name):
+    """Earlier names recorded in an OpenRefine 'edits' note.
+
+    Returns a list (earliest first) of dicts: name, morphospecies, identified_on
+    (when the specimen was changed to that name, if recorded), superseded_on,
+    note, kind ('redetermination', 'name change' for nomenclatural updates, or
+    'morphospecies change' for quoted field names such as "ribbon gameto").
+    """
+    changes = []
+    for order, line in enumerate((edits or "").splitlines()):
+        line = line.strip()
+        if not line:
+            continue
+        m = EDIT_DATE.match(line)
+        date = parse_edit_date(m.group("date")) if m else ""
+        text = m.group("text") if m else line
+        ft = FROM_TO.search(text) or TO_FROM.search(text)
+        if not ft:
+            continue
+        before = text[: ft.start()].lower()
+        keyword = "genus" if "genus" in before else ("species" if "species" in before else "")
+        kind = "name change" if re.search(r"taxonom|synonym", text, re.I) else "redetermination"
+        changes.append({"date": date, "order": order, "old": ft.group("old"), "keyword": keyword,
+                        "kind": kind, "note": line})
+    changes.sort(key=lambda c: (c["date"] or "0000", c["order"]))
+
+    state = current_name
+    out = []
+    for i in range(len(changes) - 1, -1, -1):
+        c = changes[i]
+        old = c["old"].strip()
+        if old.startswith(('"', "“")):
+            # A change of field/morphotype name such as "ribbon gameto" -> "cordate".
+            out.append({
+                "name": "", "morphospecies": old.strip('"“”').replace(",", "").strip(),
+                "identified_on": changes[i - 1]["date"] if i > 0 else "",
+                "superseded_on": c["date"], "note": c["note"], "kind": "morphospecies change",
+            })
+            continue
+        name = _complete(old, c["keyword"], state)
+        if not name or name == state:
+            continue
+        out.append({
+            "name": name,
+            "morphospecies": "",
+            "identified_on": changes[i - 1]["date"] if i > 0 else "",
+            "superseded_on": c["date"],
+            "note": c["note"],
+            "kind": c["kind"],
+        })
+        state = name
+    return list(reversed(out))

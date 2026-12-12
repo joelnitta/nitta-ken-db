@@ -1,19 +1,25 @@
 {% extends "base.html" %}
 {% block title %}Taxa{% endblock %}
 {% block content %}
-<h1 class="h4">Taxa</h1>
-<form method="get" class="row g-2 mb-3"><div class="col-md-3">
-  <input class="form-control form-control-sm" name="q" value="{{ request.GET.q }}" placeholder="Genus [epithet]"></div>
+<h1 class="h4">Taxa <small class="text-muted">{% if show_all %}all PPG names{% else %}accepted names with specimens{% endif %}</small></h1>
+<p class="small text-muted">Taxonomy: {% if release %}PPG {{ release.version }} (imported {{ release.imported_at|date:"Y-m-d" }}){% else %}PPG not imported yet{% endif %}.
+Specimens are counted under the accepted name, including those identified under a synonym.</p>
+<form method="get" class="row g-2 mb-3 align-items-center">
+  <div class="col-md-3"><input class="form-control form-control-sm" name="q" value="{{ request.GET.q }}" placeholder="Name or family"></div>
+  <div class="col-auto form-check ms-2"><input class="form-check-input" type="checkbox" name="all" value="1" id="all" {% if show_all %}checked{% endif %}>
+    <label class="form-check-label small" for="all">search all PPG names (incl. synonyms)</label></div>
   <div class="col-auto"><button class="btn btn-sm btn-success">Search</button></div></form>
 <table class="table table-sm table-striped">
-  <thead><tr><th>Name</th><th>Authorship</th><th>Status</th><th class="text-end">Specimens</th></tr></thead>
+  <thead><tr><th>Name</th><th>Authorship</th><th>Family</th><th>Status</th><th class="text-end">Specimens</th></tr></thead>
   {% for t in object_list %}
-  <tr><td><a class="fst-italic" href="{{ t.get_absolute_url }}">{{ t.name }}</a></td><td>{{ t.authorship }}</td>
-    <td>{% if t.accepted %}synonym of <i>{{ t.accepted }}</i>{% endif %}{% if t.needs_review %} <span class="badge text-bg-warning">needs review</span>{% endif %}</td>
+  <tr><td><a class="fst-italic" href="{{ t.get_absolute_url }}">{{ t.name }}</a></td><td>{{ t.authorship }}</td><td>{{ t.family }}</td>
+    <td>{% if t.accepted %}synonym of <i>{{ t.accepted.name }}</i>{% else %}{{ t.get_taxonomic_status_display }}{% endif %}
+      {% if t.needs_review %} <span class="badge text-bg-warning">needs review</span>{% endif %}</td>
     <td class="text-end">{{ t.n_specimens|default:"" }}</td></tr>
+  {% empty %}<tr><td colspan="5" class="text-muted">No names found.</td></tr>
   {% endfor %}
 </table>
-{% if is_paginated %}<nav>{% if page_obj.has_previous %}<a href="?page={{ page_obj.previous_page_number }}&q={{ request.GET.q|urlencode }}">« prev</a>{% endif %}
+{% if is_paginated %}<nav class="small">{% if page_obj.has_previous %}<a href="?page={{ page_obj.previous_page_number }}&q={{ request.GET.q|urlencode }}{% if show_all %}&all=1{% endif %}">« prev</a>{% endif %}
   page {{ page_obj.number }} of {{ paginator.num_pages }}
-  {% if page_obj.has_next %}<a href="?page={{ page_obj.next_page_number }}&q={{ request.GET.q|urlencode }}">next »</a>{% endif %}</nav>{% endif %}
+  {% if page_obj.has_next %}<a href="?page={{ page_obj.next_page_number }}&q={{ request.GET.q|urlencode }}{% if show_all %}&all=1{% endif %}">next »</a>{% endif %}</nav>{% endif %}
 {% endblock %}

@@ -31,3 +31,13 @@ def make_specimen(db):
         person, _ = Person.objects.get_or_create(last_name="Tester")
         return Specimen.objects.create(recorded_by=person, record_number=number, entered_by=entered_by, **kw)
     return make
+
+
+PPG_FIXTURE = __import__("pathlib").Path(__file__).parent / "fixtures" / "ppg" / "ppg.csv"
+
+
+@pytest.fixture
+def ppg_loaded(db):
+    from collection import ppg
+
+    return ppg.import_release(PPG_FIXTURE, "v-test", "")

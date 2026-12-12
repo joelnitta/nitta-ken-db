@@ -70,8 +70,8 @@ class TaxonResource(PermissionAwareResource):
     class Meta:
         model = Taxon
         fields = (
-            "id", "genus", "specific_epithet", "infraspecific_rank", "infraspecific_epithet",
-            "authorship", "infraspecific_authorship", "accepted", "notes",
+            "id", "scientific_name", "authorship", "rank", "genus", "specific_epithet",
+            "infraspecific_rank", "infraspecific_epithet", "taxonomic_status", "accepted", "family", "notes",
         )
         skip_unchanged = True
 

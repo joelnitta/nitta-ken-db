@@ -1,7 +1,7 @@
 """Read-only browse pages for logged-in users."""
 
 from django.contrib.auth.mixins import LoginRequiredMixin
-from django.db.models import Count, Prefetch
+from django.db.models import Count, Prefetch, Q
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404
 from django.views.generic import DetailView, ListView, TemplateView
@@ -10,7 +10,7 @@ from django_tables2 import RequestConfig, SingleTableMixin
 from django_tables2.export import TableExport
 
 from .filters import SpecimenFilter
-from .models import Determination, Specimen, Taxon
+from .models import Determination, Specimen, Taxon, TaxonomyRelease
 from .permissions import can_edit
 from .tables import SpecimenExportTable, SpecimenTable
 
@@ -18,7 +18,7 @@ from .tables import SpecimenExportTable, SpecimenTable
 def specimen_queryset():
     return (
         Specimen.objects.select_related("recorded_by")
-        .prefetch_related(Prefetch("determinations", queryset=Determination.objects.select_related("taxon")))
+        .prefetch_related(Prefetch("determinations", queryset=Determination.objects.select_related("taxon__accepted")))
         .annotate(photo_count=Count("photos", distinct=True), dna_count=Count("dna_extractions", distinct=True))
     )
 
@@ -94,22 +94,42 @@ def map_points(request):
     return JsonResponse({"points": points})
 
 
+def specimen_counts_by_accepted_taxon():
+    """{accepted taxon id: number of specimens currently determined as it or a synonym}."""
+    from collections import Counter
+
+    counts = Counter()
+    for taxon_id, accepted_id in Determination.objects.filter(is_current=True, taxon__isnull=False).values_list(
+            "taxon_id", "taxon__accepted_id"):
+        counts[accepted_id or taxon_id] += 1
+    return counts
+
+
 class TaxonListView(LoginRequiredMixin, ListView):
     model = Taxon
     template_name = "collection/taxon_list.html"
     paginate_by = 200
 
     def get_queryset(self):
-        qs = Taxon.objects.select_related("accepted").annotate(
-            n_specimens=Count("determinations__specimen", distinct=True)
-        ).order_by("genus", "specific_epithet", "infraspecific_epithet")
-        q = self.request.GET.get("q", "").strip()
+        self.show_all = self.request.GET.get("all") == "1"
+        q = " ".join(self.request.GET.get("q", "").split())
+        self.counts = specimen_counts_by_accepted_taxon()
+        qs = Taxon.objects.select_related("accepted")
+        if not self.show_all:
+            qs = qs.filter(pk__in=list(self.counts))
         if q:
-            parts = q.split()
-            qs = qs.filter(genus__istartswith=parts[0])
-            if len(parts) > 1:
-                qs = qs.filter(specific_epithet__istartswith=parts[1])
-        return qs
+            qs = qs.filter(Q(scientific_name__istartswith=q) | Q(family__iexact=q))
+        elif self.show_all:
+            qs = qs.none()  # 78k names: ask for a search term
+        return qs.order_by("scientific_name", "authorship")
+
+    def get_context_data(self, **kwargs):
+        ctx = super().get_context_data(**kwargs)
+        for t in ctx["object_list"]:
+            t.n_specimens = self.counts.get(t.pk, 0)
+        ctx["show_all"] = self.show_all
+        ctx["release"] = TaxonomyRelease.objects.order_by("-imported_at").first()
+        return ctx
 
 
 class TaxonDetailView(LoginRequiredMixin, DetailView):
@@ -118,7 +138,7 @@ class TaxonDetailView(LoginRequiredMixin, DetailView):
 
     def get_context_data(self, **kwargs):
         ctx = super().get_context_data(**kwargs)
-        taxon = self.object
+        taxon = self.object.accepted_taxon
         ids = [taxon.pk] + list(taxon.synonyms.values_list("pk", flat=True))
         specs = specimen_queryset().filter(determinations__taxon__in=ids, determinations__is_current=True).distinct()
         table = SpecimenTable(specs)

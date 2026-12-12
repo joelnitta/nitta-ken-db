@@ -7,9 +7,11 @@
 <div class="d-flex justify-content-between align-items-start mb-3">
   <div>
     <h1 class="h3 mb-0">{{ object }}</h1>
-    <div class="fs-5 fst-italic">{% if det %}{{ det.display_name }}{% else %}undetermined{% endif %}
-      {% if det.taxon.authorship %}<span class="fst-normal text-muted small">{{ det.taxon.authorship }}</span>{% endif %}</div>
-    {% if det.taxon.is_synonym %}<div class="small text-muted">synonym of <a href="{{ det.taxon.accepted.get_absolute_url }}">{{ det.taxon.accepted }}</a></div>{% endif %}
+    <div class="fs-5">{% if det.current_taxon %}<a class="fst-italic text-reset" href="{{ det.current_taxon.get_absolute_url }}">{{ det.display_name }}</a>
+      <span class="text-muted small">{{ det.current_taxon.authorship }}</span>{% elif det %}{{ det.display_name }}{% else %}undetermined{% endif %}
+      {% if det.current_taxon.family %}<span class="badge text-bg-light fw-normal ms-1">{{ det.current_taxon.family }}</span>{% endif %}
+      {% if det.current_taxon.taxonomic_status == "local" %}<span class="badge text-bg-warning fw-normal">not in PPG</span>{% endif %}</div>
+    {% if det.identified_as %}<div class="small text-muted">identified as <i>{{ det.identified_as }}</i></div>{% endif %}
   </div>
   <div class="text-end">
     {% if can_edit %}<a class="btn btn-success btn-sm" href="{% url 'admin:collection_specimen_change' object.pk %}">Edit</a>
@@ -65,14 +67,17 @@
 
     <div class="card mb-3"><div class="card-body">
       <h2 class="h6 text-uppercase text-muted">Determinations</h2>
-      <table class="table table-sm mb-0">
-        <thead><tr><th>Name</th><th>By</th><th>Date</th><th>Method</th><th></th></tr></thead>
+      <table class="table table-sm mb-0 small">
+        <thead><tr><th>Accepted name (PPG)</th><th>Identified as</th><th>By</th><th>Date</th><th>Method</th><th></th></tr></thead>
         {% for d in object.determinations.all %}
-        <tr><td>{% if d.taxon %}<a class="fst-italic" href="{{ d.taxon.get_absolute_url }}">{{ d.display_name }}</a>{% else %}{{ d.display_name }}{% endif %}
-            {% if d.morphospecies and d.taxon %}<span class="text-muted small">({{ d.morphospecies }})</span>{% endif %}</td>
+        <tr class="{% if not d.is_current %}text-muted{% endif %}">
+          <td>{% if d.current_taxon %}<a class="fst-italic" href="{{ d.current_taxon.get_absolute_url }}">{{ d.display_name }}</a>{% else %}{{ d.display_name }}{% endif %}
+            {% if d.morphospecies and d.taxon %}<span class="text-muted">({{ d.morphospecies }})</span>{% endif %}</td>
+          <td>{% if d.verbatim_name %}<i>{{ d.verbatim_name }}</i>{% elif d.taxon %}<i>{{ d.taxon.name }}</i>{% endif %}</td>
           <td>{{ d.identified_by }}</td><td>{{ d.date_identified }}</td><td>{{ d.method }}</td>
-          <td>{% if d.is_current %}<span class="badge text-bg-success">current</span>{% endif %}</td></tr>
-        {% empty %}<tr><td colspan="5" class="text-muted">None</td></tr>{% endfor %}
+          <td>{% if d.is_current %}<span class="badge text-bg-success">current</span>{% else %}<span class="badge text-bg-secondary">earlier</span>{% endif %}</td></tr>
+        {% if d.remarks %}<tr class="{% if not d.is_current %}text-muted{% endif %}"><td colspan="6" class="border-0 pt-0 ps-4 small">{{ d.remarks }}</td></tr>{% endif %}
+        {% empty %}<tr><td colspan="6" class="text-muted">None</td></tr>{% endfor %}
       </table>
     </div></div>
 

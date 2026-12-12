@@ -3,11 +3,17 @@
 {% block title %}{{ object.name }}{% endblock %}
 {% block content %}
 <h1 class="h4"><i>{{ object.name }}</i> <small class="text-muted">{{ object.authorship }}</small></h1>
-{% if object.accepted %}<p>Synonym of <a href="{{ object.accepted.get_absolute_url }}"><i>{{ object.accepted.name_with_author }}</i></a></p>{% endif %}
-{% with syns=object.synonyms.all %}{% if syns %}<p class="small">Synonyms: {% for s in syns %}<i>{{ s.name_with_author }}</i>{% if not forloop.last %}; {% endif %}{% endfor %}</p>{% endif %}{% endwith %}
+<p class="mb-1">{{ object.get_taxonomic_status_display }} · {{ object.rank }}{% if object.family %} · {{ object.family }}{% endif %}{% if object.order_name %} ({{ object.order_name }}){% endif %}
+  {% if object.ppg_id %}· <a href="{{ object.ppg_url }}" target="_blank">{{ object.ppg_id }}</a>{% endif %}
+  {% if object.ppg_id and not object.in_current_ppg %}<span class="badge text-bg-warning">not in the current PPG release</span>{% endif %}
+  {% if object.needs_review %}<span class="badge text-bg-warning">needs review</span>{% endif %}</p>
+{% if object.name_published_in %}<p class="small text-muted mb-1">Published in {{ object.name_published_in }}</p>{% endif %}
+{% if object.accepted %}<p>Synonym of <a href="{{ object.accepted.get_absolute_url }}"><i>{{ object.accepted.name }}</i> {{ object.accepted.authorship }}</a></p>{% endif %}
+{% with syns=object.synonyms.all %}{% if syns %}<details class="small mb-2"><summary>{{ syns|length }} synonym{{ syns|length|pluralize }}</summary>
+  {% for s in syns %}<i>{{ s.name }}</i> {{ s.authorship }}{% if not forloop.last %}; {% endif %}{% endfor %}</details>{% endif %}{% endwith %}
 {% if object.notes %}<p class="small text-muted">{{ object.notes }}</p>{% endif %}
-<p><a class="btn btn-sm btn-outline-success" href="{% url 'collection:map' %}?taxon={{ object.name|urlencode }}">Map</a>
-{% if perms.collection.change_taxon %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'admin:collection_taxon_change' object.pk %}">Edit in admin</a>{% endif %}</p>
-<h2 class="h6">Specimens currently determined as this name{% if object.synonyms.exists %} or its synonyms{% endif %}</h2>
+<p><a class="btn btn-sm btn-outline-success" href="{% url 'collection:map' %}?taxon={{ object.accepted_taxon.name|urlencode }}">Map</a>
+{% if perms.collection.change_taxon and not object.ppg_id %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'admin:collection_taxon_change' object.pk %}">Edit in admin</a>{% endif %}</p>
+<h2 class="h6">Specimens currently determined as {% if object.accepted %}its accepted name{% else %}this name{% endif %}, including under synonyms</h2>
 {% render_table table %}
 {% endblock %}

@@ -122,3 +122,62 @@ class TestOther:
 ])
 def test_placeholder_epithet(raw, expected):
     assert c.split_placeholder_epithet(raw) == expected
+
+
+class TestRedeterminations:
+    def names(self, edits, current):
+        return [d["name"] for d in c.parse_redeterminations(edits, current)]
+
+    def test_genus_change(self):
+        out = c.parse_redeterminations("10/25/17: Changed genus from Acrophorus to Dryopteris", "Dryopteris nodosa")
+        assert out[0]["name"] == "Acrophorus nodosa" and out[0]["superseded_on"] == "2017-10-25"
+
+    def test_abbreviated_genus(self):
+        assert self.names("11/4/16: changed from A. macraei to A. aethiopicum", "Asplenium aethiopicum") == [
+            "Asplenium macraei"]
+
+    def test_epithet_only(self):
+        edits = "2018-02-20: change from hymenophylloides to diaphanum.\n\nFollowing new treatment of Ponce"
+        assert self.names(edits, "Polyphlebium diaphanum") == ["Polyphlebium hymenophylloides"]
+
+    def test_reverse_order_phrase(self):
+        edits = "2019-11-11: change to galeottii from trichopodium per Alan Smith email 2019-04-29"
+        assert self.names(edits, "Trichomanes galeottii") == ["Trichomanes trichopodium"]
+
+    def test_chain_in_date_order(self):
+        edits = ("2017-05-29: change from M. atrogriseum to M. sp2\n"
+                 "2019-09-03: change species to glabrum from sp2 per Alan Smith email 2018-05-07")
+        out = c.parse_redeterminations(edits, "Megalastrum glabrum")
+        assert [d["name"] for d in out] == ["Megalastrum atrogriseum", "Megalastrum sp2"]
+        assert out[1]["identified_on"] == "2017-05-29" and out[1]["superseded_on"] == "2019-09-03"
+
+    def test_authors_dropped(self):
+        edits = ("9/24/16: change from Pachypleuria vestita (Blume) C. Presl to Humata repens (L.f.) Diels "
+                 "based on Alan Smith email.")
+        assert self.names(edits, "Davallia repens") == ["Pachypleuria vestita"]
+
+    def test_taxonomy_update_is_a_name_change(self):
+        out = c.parse_redeterminations(
+            "2016-12-30: updated taxonomy (changed genus from Thelypteris to Amauropelta)", "Amauropelta rudis")
+        assert out[0]["name"] == "Thelypteris rudis" and out[0]["kind"] == "name change"
+
+    def test_vel_aff_dropped(self):
+        assert self.names("11/4/16: changed from P. marquesicum vel aff to Plesioneuron sp1",
+                          "Plesioneuron sp1") == ["Plesioneuron marquesicum"]
+
+    def test_quoted_morphospecies(self):
+        out = c.parse_redeterminations('12/6/2015 changed from "ribbon, no gemmae" to "large cordate"', "Hymenophyllum")
+        assert out[0]["name"] == "" and out[0]["morphospecies"] == "ribbon no gemmae"
+        assert out[0]["kind"] == "morphospecies change"
+
+    def test_nothing_to_parse(self):
+        assert self.names("2016-12-9 new synonym", "Parablechnum pacificum") == []
+        assert self.names("delete original latitude '8057600'", "X y") == []
+
+
+@pytest.mark.parametrize("raw,expected", [
+    ("minutum2", ("minutum", "minutum2")), ("asaegrayi1", ("asaegrayi", "asaegrayi1")),
+    ("sp1", ("sp1", "")), ("minutum", ("minutum", "")),
+])
+def test_morpho_epithet(raw, expected):
+    assert c.split_morpho_epithet(raw) == expected

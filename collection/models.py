@@ -68,20 +68,35 @@ class Person(TrackedModel):
 
 
 class Taxon(TrackedModel):
-    """A scientific name. Synonyms point to their accepted name."""
+    """A scientific name.
 
-    genus = models.CharField(max_length=100)
+    Most names come from the Pteridophyte Phylogeny Group (PPG) database
+    (``ppg_id`` set; refreshed by ``manage.py import_ppg``). Names used in the
+    collection that PPG lacks (non-ferns, morphospecies, misspellings) are
+    "local" names. Synonyms point to their accepted name.
+    """
+
+    STATUSES = [
+        ("accepted", "Accepted (PPG)"),
+        ("synonym", "Synonym (PPG)"),
+        ("unchecked", "Unchecked (PPG)"),
+        ("local", "Local name (not in PPG)"),
+    ]
+
+    scientific_name = models.CharField(
+        max_length=300, db_index=True, default="", help_text="Full name without author, e.g. 'Asplenium nidus'."
+    )
+    authorship = models.CharField(max_length=300, blank=True)
+    rank = models.CharField(max_length=30, default="species")
+    genus = models.CharField(max_length=100, blank=True)
     specific_epithet = models.CharField(
         max_length=100, blank=True, help_text="Leave blank for genus-level names."
     )
-    infraspecific_rank = models.CharField(
-        max_length=20,
-        blank=True,
-        choices=[("subsp.", "subsp."), ("var.", "var."), ("f.", "f.")],
-    )
+    infraspecific_rank = models.CharField(max_length=20, blank=True)
     infraspecific_epithet = models.CharField(max_length=100, blank=True)
-    authorship = models.CharField(max_length=200, blank=True, help_text="Author of the species name.")
-    infraspecific_authorship = models.CharField(max_length=200, blank=True)
+    taxonomic_status = models.CharField(max_length=20, choices=STATUSES, default="local")
+    nomenclatural_status = models.CharField(max_length=30, blank=True)
+    name_published_in = models.CharField(max_length=500, blank=True)
     accepted = models.ForeignKey(
         "self",
         on_delete=models.PROTECT,
@@ -90,46 +105,93 @@ class Taxon(TrackedModel):
         related_name="synonyms",
         help_text="If this name is a synonym, the accepted name.",
     )
+    parent = models.ForeignKey(
+        "self", on_delete=models.SET_NULL, null=True, blank=True, related_name="children"
+    )
+    family = models.CharField(max_length=100, blank=True, db_index=True)
+    order_name = models.CharField(max_length=100, blank=True, verbose_name="order")
+    ppg_id = models.CharField(
+        max_length=40, unique=True, null=True, blank=True, editable=False,
+        verbose_name="PPG taxon ID", help_text="taxonID in the PPG database (a WFO ID).",
+    )
+    ppg_version = models.CharField(
+        max_length=30, blank=True, editable=False, help_text="PPG release this name was last updated from."
+    )
+    in_current_ppg = models.BooleanField(
+        default=False, editable=False, help_text="Present in the most recently imported PPG release."
+    )
     needs_review = models.BooleanField(
         default=False,
-        help_text="Set by the import when a specimen used a name missing from the taxonomy list.",
+        help_text="Set by imports when a name could not be matched to PPG with confidence.",
     )
     notes = models.TextField(blank=True)
     history = HistoricalRecords()
 
     class Meta:
-        ordering = ["genus", "specific_epithet", "infraspecific_epithet"]
+        ordering = ["scientific_name", "authorship"]
         verbose_name_plural = "taxa"
-        constraints = [
-            models.UniqueConstraint(
-                fields=["genus", "specific_epithet", "infraspecific_rank", "infraspecific_epithet"],
-                name="unique_taxon_name",
-            )
-        ]
+        indexes = [models.Index(fields=["genus", "specific_epithet"])]
 
     def __str__(self):
-        return self.name
+        label = self.name_with_author
+        if self.accepted_id:
+            label += f" [synonym of {self.accepted.name}]"
+        elif self.taxonomic_status in ("unchecked", "local"):
+            label += f" [{self.taxonomic_status}]"
+        return label
+
+    def save(self, *args, **kwargs):
+        if not self.scientific_name:
+            parts = [self.genus, self.specific_epithet]
+            if self.infraspecific_epithet:
+                parts += [self.infraspecific_rank, self.infraspecific_epithet]
+            self.scientific_name = " ".join(p for p in parts if p)
+        super().save(*args, **kwargs)
 
     @property
     def name(self):
-        parts = [self.genus, self.specific_epithet]
-        if self.infraspecific_epithet:
-            parts += [self.infraspecific_rank, self.infraspecific_epithet]
-        return " ".join(p for p in parts if p)
+        return self.scientific_name
 
     @property
     def name_with_author(self):
-        parts = [self.genus, self.specific_epithet, self.authorship]
-        if self.infraspecific_epithet:
-            parts += [self.infraspecific_rank, self.infraspecific_epithet, self.infraspecific_authorship]
-        return " ".join(p for p in parts if p)
+        return f"{self.scientific_name} {self.authorship}".strip()
 
     @property
     def is_synonym(self):
         return self.accepted_id is not None
 
+    @property
+    def is_from_ppg(self):
+        return bool(self.ppg_id)
+
+    @property
+    def accepted_taxon(self):
+        """The currently accepted name for this taxon (itself unless it is a synonym)."""
+        return self.accepted if self.is_synonym else self
+
+    @property
+    def ppg_url(self):
+        return f"https://list.worldfloraonline.org/{self.ppg_id}" if self.ppg_id else ""
+
     def get_absolute_url(self):
         return reverse("collection:taxon_detail", args=[self.pk])
+
+
+class TaxonomyRelease(models.Model):
+    """A PPG release imported into the database."""
+
+    version = models.CharField(max_length=30)
+    source_url = models.URLField(max_length=500)
+    imported_at = models.DateTimeField(auto_now_add=True)
+    n_names = models.PositiveIntegerField(default=0)
+    summary = models.TextField(blank=True)
+
+    class Meta:
+        ordering = ["-imported_at"]
+        get_latest_by = "imported_at"
+
+    def __str__(self):
+        return f"PPG {self.version} ({self.imported_at:%Y-%m-%d})"
 
 
 class Specimen(TrackedModel):
@@ -289,13 +351,23 @@ class Specimen(TrackedModel):
 
 
 class Determination(TrackedModel):
-    """An identification of a specimen. A specimen can have several over time."""
+    """An identification of a specimen. A specimen can have several over time.
+
+    ``taxon`` is the name the identifier used, matched to a PPG (or local) name;
+    it may be a synonym. Displays use the currently accepted name
+    (``current_taxon``), so they follow PPG updates automatically.
+    """
 
     QUALIFIERS = [("cf.", "cf."), ("aff.", "aff."), ("vel. aff.", "vel. aff."), ("?", "?")]
 
     specimen = models.ForeignKey(Specimen, on_delete=models.CASCADE, related_name="determinations")
     taxon = models.ForeignKey(
-        Taxon, on_delete=models.PROTECT, null=True, blank=True, related_name="determinations"
+        Taxon, on_delete=models.PROTECT, null=True, blank=True, related_name="determinations",
+        help_text="Name as identified (may be a synonym; the accepted name is shown automatically).",
+    )
+    verbatim_name = models.CharField(
+        max_length=300, blank=True, verbose_name="name as written",
+        help_text="The identification exactly as originally written, e.g. on the label or in OpenRefine.",
     )
     identification_qualifier = models.CharField(
         max_length=20, blank=True, choices=QUALIFIERS, verbose_name="qualifier"
@@ -319,21 +391,36 @@ class Determination(TrackedModel):
     history = HistoricalRecords()
 
     class Meta:
-        ordering = ["-is_current", "-created_at"]
+        ordering = ["-is_current", "-date_identified", "-created_at"]
 
     def __str__(self):
         return self.display_name
 
     @property
+    def current_taxon(self):
+        return self.taxon.accepted_taxon if self.taxon else None
+
+    def _format(self, taxon):
+        name = taxon.name
+        if self.hybrid_formula:
+            return f"{taxon.genus} {self.hybrid_formula}".strip()
+        if self.identification_qualifier and taxon.specific_epithet and " " in name:
+            genus, rest = name.split(" ", 1)
+            return f"{genus} {self.identification_qualifier} {rest}"
+        return name
+
+    @property
     def display_name(self):
+        """Currently accepted name (PPG), with qualifier."""
         if self.taxon:
-            name = self.taxon.name
-            if self.identification_qualifier and self.taxon.specific_epithet:
-                name = f"{self.taxon.genus} {self.identification_qualifier} {self.taxon.name.split(' ', 1)[1]}"
-            if self.hybrid_formula:
-                name = f"{self.taxon.genus} {self.hybrid_formula}"
-            return name
+            return self._format(self.current_taxon)
         return self.informal_name or self.morphospecies or "(undetermined)"
+
+    @property
+    def identified_as(self):
+        """The name as identified, if it differs from the displayed accepted name."""
+        as_written = self.verbatim_name or (self._format(self.taxon) if self.taxon else "")
+        return as_written if as_written and as_written != self.display_name else ""
 
 
 class Plot(TrackedModel):

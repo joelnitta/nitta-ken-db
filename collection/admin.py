@@ -23,6 +23,7 @@ from .models import (
     PlotSurvey,
     Specimen,
     Taxon,
+    TaxonomyRelease,
     UserProfile,
 )
 from .permissions import can_edit, editable_specimens
@@ -99,10 +100,18 @@ class DeterminationInline(InlinePermissionMixin, admin.StackedInline):
     autocomplete_fields = ["taxon"]
     fields = [
         ("taxon", "identification_qualifier", "is_current"),
+        ("accepted_name", "verbatim_name"),
         ("hybrid_formula", "morphospecies", "informal_name"),
         ("identified_by", "date_identified", "method"),
         "remarks",
     ]
+    readonly_fields = ["accepted_name"]
+
+    @admin.display(description="Current accepted name (PPG)")
+    def accepted_name(self, obj):
+        if obj is None or not obj.taxon_id:
+            return "—"
+        return obj.display_name
 
 
 class PhotoInline(InlinePermissionMixin, admin.TabularInline):
@@ -210,8 +219,8 @@ class SpecimenAdmin(RecordPermissionMixin, ImportExportMixin, SimpleHistoryAdmin
     ]
     search_fields = [
         "record_number", "recorded_by__last_name", "recorded_by__full_name", "other_collectors",
-        "locality", "site", "county", "determinations__taxon__genus",
-        "determinations__taxon__specific_epithet", "determinations__morphospecies",
+        "locality", "site", "county", "determinations__taxon__scientific_name",
+        "determinations__taxon__accepted__scientific_name", "determinations__verbatim_name", "determinations__morphospecies",
         "determinations__informal_name", "dna_extractions__genomic_id", "photos__original_filename",
     ]
     search_help_text = "Number, collector, locality, taxon, JNG ID or photo file name"
@@ -254,7 +263,7 @@ class SpecimenAdmin(RecordPermissionMixin, ImportExportMixin, SimpleHistoryAdmin
         return (
             super().get_queryset(request)
             .select_related("recorded_by")
-            .prefetch_related("determinations__taxon")
+            .prefetch_related("determinations__taxon__accepted")
             .annotate(photo_count=Count("photos", distinct=True), dna_count=Count("dna_extractions", distinct=True))
         )
 
@@ -361,24 +370,70 @@ class PersonAdmin(RecordPermissionMixin, SimpleHistoryAdmin):
 
 @admin.register(Taxon)
 class TaxonAdmin(RecordPermissionMixin, ImportExportMixin, SimpleHistoryAdmin):
+    """PPG names are read-only here (they are replaced by the next PPG import);
+    local names (not in PPG) can be edited."""
+
     resource_classes = [resources.TaxonResource]
-    list_display = ["name", "authorship", "accepted", "needs_review", "n_dets"]
-    list_filter = ["needs_review", "genus"]
-    search_fields = ["genus", "specific_epithet", "infraspecific_epithet", "authorship"]
-    autocomplete_fields = ["accepted"]
-    readonly_fields = ["entered_by", "created_at", "updated_at"]
-    fields = [
-        ("genus", "specific_epithet", "authorship"),
-        ("infraspecific_rank", "infraspecific_epithet", "infraspecific_authorship"),
-        "accepted", "needs_review", "notes", ("entered_by", "created_at", "updated_at"),
+    list_display = ["scientific_name", "authorship", "rank", "taxonomic_status", "accepted_name", "family",
+                    "needs_review", "n_dets"]
+    list_filter = ["taxonomic_status", "needs_review", "rank", "in_current_ppg", "family"]
+    search_fields = ["^scientific_name", "^genus", "authorship"]
+    search_help_text = "Start of the name, e.g. 'Asplenium nid'"
+    autocomplete_fields = ["accepted", "parent"]
+    list_select_related = ["accepted"]
+    fieldsets = [
+        (None, {"fields": [("scientific_name", "authorship"), ("rank", "taxonomic_status"),
+                           ("genus", "specific_epithet", "infraspecific_rank", "infraspecific_epithet"),
+                           "accepted", "needs_review", "notes"]}),
+        ("Classification and PPG", {"fields": [("family", "order_name"), "parent", "nomenclatural_status",
+                                               "name_published_in", ("ppg_link", "ppg_version", "in_current_ppg")]}),
+        ("Record", {"classes": ["collapse"], "fields": [("entered_by", "created_at", "updated_at")]}),
     ]
+    readonly_fields = ["ppg_link", "ppg_version", "in_current_ppg", "entered_by", "created_at", "updated_at"]
 
     def get_queryset(self, request):
-        return super().get_queryset(request).select_related("accepted").annotate(det_count=Count("determinations"))
+        return super().get_queryset(request).annotate(det_count=Count("determinations"))
+
+    def get_search_results(self, request, queryset, search_term):
+        qs, distinct = super().get_search_results(request, queryset, search_term)
+        if search_term:
+            from django.db.models import Case, IntegerField, Value, When
+            qs = qs.order_by(Case(
+                When(taxonomic_status="accepted", then=Value(0)), When(taxonomic_status="local", then=Value(1)),
+                When(taxonomic_status="unchecked", then=Value(2)), default=Value(3),
+                output_field=IntegerField()), "scientific_name")
+        return qs, distinct
+
+    def has_change_permission(self, request, obj=None):
+        if obj is not None and obj.ppg_id:
+            return False  # managed by the PPG import
+        return super().has_change_permission(request, obj)
+
+    def has_delete_permission(self, request, obj=None):
+        if obj is not None and obj.ppg_id:
+            return False
+        return super().has_delete_permission(request, obj)
+
+    @admin.display(description="Accepted name", ordering="accepted__scientific_name")
+    def accepted_name(self, obj):
+        return obj.accepted.name_with_author if obj.accepted_id else ""
+
+    @admin.display(description="PPG / WFO record")
+    def ppg_link(self, obj):
+        return format_html('<a href="{}" target="_blank">{}</a>', obj.ppg_url, obj.ppg_id) if obj.ppg_id else "—"
 
     @admin.display(description="Determinations", ordering="det_count")
     def n_dets(self, obj):
         return obj.det_count
+
+
+@admin.register(TaxonomyRelease)
+class TaxonomyReleaseAdmin(admin.ModelAdmin):
+    list_display = ["version", "imported_at", "n_names", "summary"]
+    readonly_fields = ["version", "source_url", "imported_at", "n_names", "summary"]
+
+    def has_add_permission(self, request):
+        return False
 
 
 @admin.register(Plot)

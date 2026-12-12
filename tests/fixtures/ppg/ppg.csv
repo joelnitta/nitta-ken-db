@@ -1,0 +1,23 @@
+taxonID,scientificName,scientificNameAuthorship,taxonRank,parentNameUsageID,nomenclaturalStatus,namePublishedIn,taxonomicStatus,acceptedNameUsageID,created,modified
+t-order-hym,Hymenophyllales,A.B.Frank,order,NA,valid,Test publ. 1: 1 (2000),accepted,NA,2022-04-16,2026-01-01
+t-fam-hym,Hymenophyllaceae,Mart.,family,t-order-hym,valid,Test publ. 1: 1 (2000),accepted,NA,2022-04-16,2026-01-01
+t-order-pol,Polypodiales,Link,order,NA,valid,Test publ. 1: 1 (2000),accepted,NA,2022-04-16,2026-01-01
+t-fam-ath,Athyriaceae,Alston,family,t-order-pol,valid,Test publ. 1: 1 (2000),accepted,NA,2022-04-16,2026-01-01
+t-fam-the,Thelypteridaceae,Ching ex Pic.Serm.,family,t-order-pol,valid,Test publ. 1: 1 (2000),accepted,NA,2022-04-16,2026-01-01
+t-gen-cal,Callistopteris,Copel.,genus,t-fam-hym,valid,Test publ. 1: 1 (2000),accepted,NA,2022-04-16,2026-01-01
+t-gen-abr,Abrodictyum,C.Presl,genus,t-fam-hym,valid,Test publ. 1: 1 (2000),accepted,NA,2022-04-16,2026-01-01
+t-gen-hym,Hymenophyllum,Sm.,genus,t-fam-hym,valid,Test publ. 1: 1 (2000),accepted,NA,2022-04-16,2026-01-01
+t-gen-dip,Diplazium,Sw.,genus,t-fam-ath,valid,Test publ. 1: 1 (2000),accepted,NA,2022-04-16,2026-01-01
+t-gen-ama,Amauropelta,Kunze,genus,t-fam-the,valid,Test publ. 1: 1 (2000),accepted,NA,2022-04-16,2026-01-01
+t-gen-cre,Crepidomanes,(C.Presl) C.Presl,genus,t-fam-hym,valid,Test publ. 1: 1 (2000),accepted,NA,2022-04-16,2026-01-01
+t-sp-1,Callistopteris apiifolia,(C.Presl) Copel.,species,t-gen-cal,valid,Test publ. 1: 1 (2000),accepted,NA,2022-04-16,2026-01-01
+t-sp-2,Callistopteris societensis,(J.W.Moore) Copel.,species,t-gen-cal,valid,Test publ. 1: 1 (2000),accepted,NA,2022-04-16,2026-01-01
+t-sp-3,Abrodictyum example,Auth.,species,t-gen-abr,valid,Test publ. 1: 1 (2000),accepted,NA,2022-04-16,2026-01-01
+t-syn-3,Trichomanes example,Old,species,NA,NA,Test publ. 1: 1 (2000),synonym,t-sp-3,2022-04-16,2026-01-01
+t-sp-4,Hymenophyllum polyanthos,(Sw.) Sw.,species,t-gen-hym,valid,Test publ. 1: 1 (2000),accepted,NA,2022-04-16,2026-01-01
+t-syn-4,Hymenophyllum polyanthos,Hook.,species,NA,NA,Test publ. 1: 1 (2000),synonym,t-sp-2,2022-04-16,2026-01-01
+t-sp-5,Amauropelta rudis,(Kunze) Pic.Serm.,species,t-gen-ama,valid,Test publ. 1: 1 (2000),accepted,NA,2022-04-16,2026-01-01
+t-syn-5,Thelypteris rudis,(Kunze) Proctor,species,NA,NA,Test publ. 1: 1 (2000),synonym,t-sp-5,2022-04-16,2026-01-01
+t-sp-6,Crepidomanes minutum,(Blume) K.Iwats.,species,t-gen-cre,valid,Test publ. 1: 1 (2000),accepted,NA,2022-04-16,2026-01-01
+t-var-6,Diplazium virescens var. okinawaense,(Tagawa) Sa.Kurata,variety,t-gen-dip,valid,Test publ. 1: 1 (2000),accepted,NA,2022-04-16,2026-01-01
+t-unc-1,Pteris oddname,X.,species,NA,NA,Test publ. 1: 1 (2000),unchecked,NA,2022-04-16,2026-01-01
