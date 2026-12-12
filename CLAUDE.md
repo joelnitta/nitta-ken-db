@@ -1,0 +1,28 @@
+# nitta-ken-db
+
+Django 6 + PostgreSQL 16 specimen database for the Nitta lab. See README.md for usage.
+
+## Layout
+- `config/` settings (all machine-specific values from env vars; see `.env.example`), urls
+- `collection/` the single app
+  - `models.py` Darwin Core-style field names; `TrackedModel` gives `entered_by` and timestamps
+  - `permissions.py` THE record-level edit rule (`can_edit`); use it everywhere, never re-implement
+  - `admin.py` data entry; `views.py`/`filters.py`/`tables.py` + `templates/collection/` browse pages
+  - `cleaning.py` pure functions for legacy OpenRefine values (unit-tested in `tests/test_cleaning.py`)
+  - `inat.py` iNaturalist API client and linking logic
+  - `management/commands/` `import_openrefine`, `import_photos`, `import_inat`
+- `scripts/` run on the Mac: `snapshot_openrefine.py`, `export_specimen_photos.py`
+- `data/`, `media/` are gitignored: they hold real collection data and images
+
+## Commands
+- `docker compose up -d` (db on 127.0.0.1:5432, web on 127.0.0.1:8000)
+- `uv run pytest` (needs the db container)
+- `uv run python manage.py makemigrations collection && uv run python manage.py migrate`
+
+## Rules
+- The Apple Photos library on the NAS is read-only: never write to it. Don't batch-copy photos
+  without Joel's go-ahead.
+- Nothing runs on the lab server (nittalab) yet; deployment is a later phase.
+- Re-syncing iNaturalist must never overwrite specimen fields.
+- Tests use synthetic fixtures (`tests/fixtures/`), never real collection data, and no live API calls.
+- Commit as work progresses.
