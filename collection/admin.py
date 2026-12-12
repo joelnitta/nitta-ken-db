@@ -15,6 +15,7 @@ from django.utils.translation import ngettext
 from easy_thumbnails.files import get_thumbnailer
 from import_export.admin import ExportMixin, ImportExportMixin
 from simple_history.admin import SimpleHistoryAdmin
+from simple_history.utils import bulk_update_with_history
 
 from . import inat, labels, resources, spreadsheet
 from .forms import DeterminationForm, TaxonForm
@@ -412,7 +413,13 @@ class SpecimenAdmin(RecordPermissionMixin, BulkImportMixin, SimpleHistoryAdmin):
 
     @admin.action(description=_("Mark as reviewed (clear 'needs review')"))
     def mark_reviewed(self, request, queryset):
-        n = editable_specimens(request.user, queryset).update(needs_review=False)
+        # Save with history (a plain update() would leave no trace of who cleared the flag).
+        specimens = list(editable_specimens(request.user, queryset).filter(needs_review=True))
+        for spec in specimens:
+            spec.needs_review = False
+        bulk_update_with_history(specimens, Specimen, ["needs_review"], default_user=request.user,
+                                 default_change_reason="Marked as reviewed")
+        n = len(specimens)
         self.message_user(request, ngettext("Marked {n} specimen as reviewed.", "Marked {n} specimens as reviewed.", n).format(n=n))
 
 

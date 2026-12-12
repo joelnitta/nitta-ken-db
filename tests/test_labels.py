@@ -178,3 +178,4 @@ def test_label_notes_without_photo_numbers(student, make_specimen):
     p = labels.label_parts(s)
     assert p["description"] == "Terrestrial."
     assert p["notes"] == ""
+

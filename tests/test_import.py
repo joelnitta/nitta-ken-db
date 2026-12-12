@@ -125,3 +125,14 @@ def test_number_sort_key(imported):
     assert Specimen.number_sort_key("94/059") == 94059
     assert Specimen.number_sort_key("s.n.") is None
     assert Specimen.objects.get(openrefine_id=4).record_number_sort == 94059
+
+
+def test_created_history_includes_review_flags(imported):
+    """A later edit's history shows only that edit, not the import's review notes."""
+    s = Specimen.objects.exclude(review_notes="").first()
+    created = s.history.get(history_type="+")
+    assert created.review_notes == s.review_notes and created.needs_review == s.needs_review
+    s.notes = "edited"
+    s.save()
+    latest = s.history.first()
+    assert [c.field for c in latest.diff_against(latest.prev_record).changes] == ["notes"]

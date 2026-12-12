@@ -97,3 +97,15 @@ class TestAdmin:
         })
         assert mine.editors.filter(pk=other_student.pk).exists()
         assert not theirs.editors.filter(pk=student.pk).exists()
+
+
+def test_mark_reviewed_is_recorded_in_history(client, admin_user, student, make_specimen):
+    s = make_specimen(student, needs_review=True, review_notes="check coordinates")
+    client.force_login(admin_user)
+    client.post(reverse("admin:collection_specimen_changelist"),
+                {"action": "mark_reviewed", "_selected_action": [s.pk]})
+    s.refresh_from_db()
+    assert not s.needs_review
+    latest = s.history.first()
+    assert latest.history_user == admin_user and latest.history_change_reason == "Marked as reviewed"
+    assert [c.field for c in latest.diff_against(latest.prev_record).changes] == ["needs_review"]

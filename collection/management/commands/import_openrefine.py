@@ -138,6 +138,13 @@ class Command(BaseCommand):
             spec.needs_review = any(r for _, r in notes)
             to_update.append(spec)
         Specimen.objects.bulk_update(to_update, ["review_notes", "needs_review"], batch_size=500)
+        # bulk_update skips history: put the flags in the "created" records too, so a later
+        # edit's history shows only what that edit changed.
+        history = {h.id: h for h in Specimen.history.filter(id__in=[s.pk for s in to_update], history_type="+")}
+        for spec in to_update:
+            if spec.pk in history:
+                history[spec.pk].review_notes, history[spec.pk].needs_review = spec.review_notes, spec.needs_review
+        Specimen.history.model.objects.bulk_update(history.values(), ["review_notes", "needs_review"], batch_size=500)
 
     # ------------------------------------------------------------------
 
