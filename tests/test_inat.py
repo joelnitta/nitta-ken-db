@@ -11,13 +11,15 @@ from collection import inat
 from collection.models import INatObservation, Specimen
 
 
-def obs_json(id, ofvs=(), taxon=("Hymenophyllum polyanthos", "species"), obscured=False, location="22.147603,-159.617106"):
+def obs_json(id, ofvs=(), taxon=("Hymenophyllum polyanthos", "species"), obscured=False,
+             location="22.147603,-159.617106", description="On a mossy trunk.", place_ids=()):
     return {
+        "place_ids": list(place_ids),
         "id": id, "uri": f"https://www.inaturalist.org/observations/{id}",
         "observed_on": "2024-05-20", "place_guess": "Kokee State Park, Kauai, HI, USA",
         "location": location, "positional_accuracy": 10, "geoprivacy": None,
         "taxon_geoprivacy": "open", "obscured": obscured, "quality_grade": "research",
-        "description": "On a mossy trunk.", "updated_at": "2024-06-01T00:03:52-10:00",
+        "description": description, "updated_at": "2024-06-01T00:03:52-10:00",
         "user": {"login": "tester"},
         "taxon": {"id": 60441, "name": taxon[0], "rank": taxon[1]},
         "photos": [{"id": 23783, "url": "https://example.org/photos/23783/square.jpg",
@@ -49,6 +51,12 @@ class FakeSession:
         if url == inat.API:
             rest = [o for o in self.observations if o["id"] > params["id_above"]]
             return FakeResponse({"results": rest[: self.per_page]})
+        if url.startswith(inat.PLACES_API):
+            return FakeResponse({"results": [
+                {"id": 6737, "admin_level": 0, "name": "Japan"},
+                {"id": 13082, "admin_level": 10, "name": "Okinawa"},
+                {"id": 34568, "admin_level": 20, "name": "Kunigami"},
+            ]})
         buf = io.BytesIO()
         Image.new("RGB", (20, 20), "green").save(buf, "JPEG")
         return FakeResponse(content=buf.getvalue())
@@ -165,3 +173,46 @@ def test_admin_pages(client, student, monkeypatch):
     assert client.get(reverse("admin:collection_inat_sync")).status_code == 200
     obs = INatObservation.objects.get(inat_id=1)
     assert client.get(reverse("admin:collection_inatobservation_change", args=[obs.pk])).status_code == 200
+
+
+@pytest.mark.parametrize("description,expected", [
+    ("Nitta 4466", ("Nitta", "4466", "")),
+    ("Nitta 4466A sterile", ("Nitta", "4466", "A")),
+    ("ノコギリヘラシダ?\nMaehashi 2", ("Maehashi", "2", "")),
+    ("var. ryukyuensis", None),
+    ("Dryopteris x mayebarae \nイワヘゴモドキ", None),
+    ("", None),
+])
+def test_collector_number_from_description(description, expected):
+    obs = INatObservation(description=description, observation_fields={})
+    assert inat.collector_number(obs) == expected
+
+
+def test_create_from_description_number_credits_named_collector(settings, tmp_path, student, make_specimen):
+    from collection.models import Person
+
+    settings.MEDIA_ROOT = tmp_path
+    nitta = Person.objects.create(first_name="Joel", last_name="Nitta")
+    raw = [obs_json(1, description="Nitta 4466", place_ids=[6737, 13082, 34568]),
+           obs_json(2, description="Maehashi 1")]
+    inat.sync("tester", user=student, session=FakeSession(raw), sleep=lambda _: None)
+    spec = inat.create_specimen(INatObservation.objects.get(inat_id=1), student, download_photos=False,
+                                session=FakeSession([]), sleep=lambda _: None)
+    assert spec.recorded_by == nitta and spec.label == "Nitta 4466"
+    assert (spec.country, spec.state_province, spec.county) == ("Japan", "Okinawa", "Kunigami")
+    assert spec.entered_by == student
+    assert "inaturalist.org/observations/1" in spec.notes
+    spec2 = inat.create_specimen(INatObservation.objects.get(inat_id=2), student, download_photos=False,
+                                 session=FakeSession([]), sleep=lambda _: None)
+    assert spec2.recorded_by.last_name == "Maehashi" and "New collector" in spec2.review_notes
+
+
+def test_second_observation_of_same_number_links_not_duplicates(settings, tmp_path, student):
+    settings.MEDIA_ROOT = tmp_path
+    raw = [obs_json(1, description="Nitta 4466"), obs_json(2, description="Nitta 4466")]
+    inat.sync("tester", user=student, session=FakeSession(raw), sleep=lambda _: None)
+    a = inat.create_specimen(INatObservation.objects.get(inat_id=1), student, download_photos=False,
+                             session=FakeSession([]), sleep=lambda _: None)
+    b = inat.create_specimen(INatObservation.objects.get(inat_id=2), student, download_photos=False,
+                             session=FakeSession([]), sleep=lambda _: None)
+    assert a == b and Specimen.objects.count() == 1

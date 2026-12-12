@@ -24,6 +24,7 @@ from .models import Determination, INatObservation, Person, Photo, Specimen, Tax
 from .permissions import can_edit
 
 API = "https://api.inaturalist.org/v1/observations"
+PLACES_API = "https://api.inaturalist.org/v1/places/"
 PER_PAGE = 200
 REQUEST_INTERVAL = 1.0  # seconds; iNat asks for at most ~1 request per second
 
@@ -109,16 +110,29 @@ def parse_observation(raw):
 # ---------------------------------------------------------------------------
 
 NUMBER_RE = re.compile(r"^\s*(?:(?P<name>[^\d]*?)[\s_]*)?(?P<number>\d[\d/\-]*)(?P<sub>[A-Za-z]?)\s*$")
+# In a description: a line that starts with "<Name> <number>", e.g. "Nitta 4466" or "Nitta 4466A sterile".
+DESCRIPTION_NUMBER_RE = re.compile(
+    r"^[ \t]*(?P<name>[^\W\d_][\w.'\-]*)[ \t_]+(?P<number>\d[\d/\-]*)(?P<sub>[A-Za-z]?)(?=[\s,;:.)]|$)",
+    re.MULTILINE,
+)
 
 
 def collector_number(obs):
-    """(name, number, subcollection) from the observation's collector-number field, or None."""
+    """(name, number, subcollection) from the observation, or None.
+
+    Looks first in the collector-number observation fields
+    (settings.INAT_COLLECTOR_NUMBER_FIELDS), then for a line in the description
+    that starts with a name and a number, such as "Nitta 4466".
+    """
     for field in settings.INAT_COLLECTOR_NUMBER_FIELDS:
         for name, value in obs.observation_fields.items():
             if name.lower() == field.lower() and value:
                 m = NUMBER_RE.match(str(value))
                 if m:
                     return (m.group("name") or "").strip(), m.group("number"), m.group("sub").upper()
+    m = DESCRIPTION_NUMBER_RE.search(obs.description or "")
+    if m:
+        return m.group("name"), m.group("number"), m.group("sub").upper()
     return None
 
 
@@ -228,26 +242,92 @@ def person_for(user):
     return person or Person.objects.create(first_name=first, last_name=last, entered_by=user)
 
 
-def create_specimen(obs, user, download_photos=True, session=None):
-    """Create a specimen pre-filled from an observation, and link the two."""
+def collector_for(name, user, review):
+    """Person for the name in a collector number ('Nitta'); creates one if new."""
+    people = list(Person.objects.filter(last_name__iexact=name))
+    if len(people) == 1:
+        return people[0]
+    if people:
+        mine = [p for p in people if p.first_name.lower() == user.first_name.strip().lower()]
+        if len(mine) == 1:
+            return mine[0]
+        review.append(f"Several collectors named {name}; picked {people[0].display_name}.")
+        return people[0]
+    review.append(f"New collector '{name}' created: add their first name.")
+    return Person.objects.create(last_name=name, entered_by=user)
+
+
+_place_cache = {}
+
+
+def place_names(obs, session=None, sleep=time.sleep):
+    """{'country': .., 'state_province': .., 'county': ..} from iNaturalist's place records."""
+    ids = tuple(sorted((obs.raw or {}).get("place_ids") or []))
+    if not ids:
+        return {}
+    if ids not in _place_cache:
+        s = _session(session)
+        resp = s.get(PLACES_API + ",".join(map(str, ids)), params={"admin_level": "0,10,20"}, timeout=60)
+        resp.raise_for_status()
+        levels = {p.get("admin_level"): p.get("name", "") for p in resp.json().get("results", [])}
+        _place_cache[ids] = {"country": levels.get(0, ""), "state_province": levels.get(10, ""),
+                             "county": levels.get(20, "")}
+        sleep(REQUEST_INTERVAL)
+    return _place_cache[ids]
+
+
+def create_specimen(obs, user, download_photos=True, session=None, sleep=time.sleep):
+    """Create a specimen pre-filled from an observation, and link the two.
+
+    If a specimen with the observation's collector number already exists (for
+    example made from another observation of the same plant), the observation
+    is linked to it instead and no new specimen is created.
+    """
     if obs.specimen_id:
         raise ValueError(f"Observation {obs.inat_id} is already linked to {obs.specimen}")
-    cn = collector_number(obs)
-    review = ["Created from iNaturalist: check country, locality and collector."]
+    cn, matches = find_specimen(obs)
+    if len(matches) == 1:
+        obs.specimen = matches[0]
+        obs.save(update_fields=["specimen"])
+        return matches[0]
+    if len(matches) > 1:
+        raise ValueError(f"Several specimens match number {' '.join(cn[:2])}{cn[2]}; link by hand")
+
+    review = ["Created from iNaturalist: check locality and other fields."]
     if obs.obscured:
         review.append("iNat coordinates are obscured; enter the true location.")
+    if cn and cn[0]:
+        collector = collector_for(cn[0], user, review)
+    else:
+        collector = person_for(user)
+        if not cn:
+            review.append("No collector number found in the observation.")
+    try:
+        places = place_names(obs, session=session, sleep=sleep)
+    except requests.RequestException:
+        places = {}
+    if not places.get("country"):
+        review.append("Country could not be looked up; please fill it in.")
+    provenance = f"From iNaturalist observation {obs.url}"
+    if obs.positional_accuracy:
+        provenance += f" (positional accuracy {obs.positional_accuracy} m)"
+
     with transaction.atomic():
         spec = Specimen(
-            recorded_by=person_for(user),
+            recorded_by=collector,
             record_number=cn[1] if cn else "",
             subcollection=cn[2] if cn else "",
             year=obs.observed_on.year if obs.observed_on else None,
             month=obs.observed_on.month if obs.observed_on else None,
             day=obs.observed_on.day if obs.observed_on else None,
+            country=places.get("country", ""),
+            state_province=places.get("state_province", ""),
+            county=places.get("county", ""),
             locality=obs.place_guess,
             decimal_latitude=None if obs.obscured else obs.latitude,
             decimal_longitude=None if obs.obscured else obs.longitude,
             field_notes=obs.description,
+            notes=provenance,
             needs_review=True,
             review_notes="\n".join(review),
             entered_by=user,

@@ -2,8 +2,10 @@
 {% block content %}
 <p>Fetch observations from iNaturalist's public API. Only observations changed since your last sync are fetched
 unless you tick "fetch everything".{% if last %} Your last sync: {{ last|date:"Y-m-d H:i" }}.{% endif %}</p>
-<p>Observations whose collector-number field ({{ "Collector's number / Collection number / Voucher Number" }})
-matches a specimen you can edit are linked automatically.</p>
+<p>The collector number is read from a collector-number observation field, or from a line in the
+description that starts with a name and number, such as <code>Nitta 4466</code>. Observations whose number
+matches a specimen you can edit are linked automatically; for the others, select them and use
+"Create specimens from selected observations".</p>
 <form method="post">{% csrf_token %}
   {{ form.as_p }}
   <input type="submit" value="Sync">

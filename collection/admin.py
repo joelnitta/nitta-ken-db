@@ -537,17 +537,22 @@ class INatObservationAdmin(admin.ModelAdmin):
         if not request.user.has_perm("collection.add_specimen"):
             self.message_user(request, "You may not add specimens.", messages.ERROR)
             return
-        made = 0
+        skipped = queryset.filter(specimen__isnull=False).count()
+        before = Specimen.objects.count()
+        linked = 0
         for obs in queryset.filter(specimen__isnull=True):
             try:
                 inat.create_specimen(obs, request.user)
-                made += 1
+                linked += 1
             except Exception as e:
                 self.message_user(request, f"iNat {obs.inat_id}: {e}", messages.ERROR)
-        skipped = queryset.filter(specimen__isnull=False).count()
-        self.message_user(request, f"Created {made} specimen(s)." +
-                          (f" {skipped} already linked were skipped." if skipped else "") +
-                          " New specimens are marked 'needs review'.", messages.SUCCESS)
+        made = Specimen.objects.count() - before
+        self.message_user(
+            request,
+            f"Created {made} specimen(s)"
+            + (f"; linked {linked - made} observation(s) to existing specimens" if linked > made else "")
+            + "." + (f" {skipped} already linked were skipped." if skipped else "")
+            + " New specimens are marked 'needs review'.", messages.SUCCESS)
 
     @admin.action(description="Link to specimens by collector number")
     def link_by_number(self, request, queryset):
