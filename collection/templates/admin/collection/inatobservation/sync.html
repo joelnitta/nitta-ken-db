@@ -1,0 +1,11 @@
+{% extends "admin/base_site.html" %}
+{% block content %}
+<p>Fetch observations from iNaturalist's public API. Only observations changed since your last sync are fetched
+unless you tick "fetch everything".{% if last %} Your last sync: {{ last|date:"Y-m-d H:i" }}.{% endif %}</p>
+<p>Observations whose collector-number field ({{ "Collector's number / Collection number / Voucher Number" }})
+matches a specimen you can edit are linked automatically.</p>
+<form method="post">{% csrf_token %}
+  {{ form.as_p }}
+  <input type="submit" value="Sync">
+</form>
+{% endblock %}

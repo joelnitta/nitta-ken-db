@@ -5,13 +5,14 @@ from django.contrib import admin, messages
 from django.contrib.auth import get_user_model
 from django.contrib.auth.admin import UserAdmin as BaseUserAdmin
 from django.db.models import Count
-from django.shortcuts import render
+from django.shortcuts import redirect, render
+from django.urls import path, reverse
 from django.utils.html import format_html
 from easy_thumbnails.files import get_thumbnailer
 from import_export.admin import ImportExportMixin
 from simple_history.admin import SimpleHistoryAdmin
 
-from . import resources
+from . import inat, resources
 from .models import (
     Determination,
     DnaExtraction,
@@ -426,6 +427,136 @@ class DnaExtractionAdmin(RecordPermissionMixin, ImportExportMixin, SimpleHistory
     autocomplete_fields = ["specimen"]
     list_select_related = ["specimen__recorded_by"]
     readonly_fields = ["entered_by", "created_at", "updated_at"]
+
+
+# ---------------------------------------------------------------------------
+# iNaturalist
+# ---------------------------------------------------------------------------
+
+
+class LinkedFilter(admin.SimpleListFilter):
+    title = "linked to a specimen"
+    parameter_name = "linked"
+
+    def lookups(self, request, model_admin):
+        return [("yes", "Yes"), ("no", "No")]
+
+    def queryset(self, request, queryset):
+        if self.value() in ("yes", "no"):
+            return queryset.filter(specimen__isnull=self.value() == "no")
+        return queryset
+
+
+class InatSyncForm(forms.Form):
+    inat_login = forms.CharField(label="iNaturalist username", required=False)
+    project = forms.CharField(label="or project (slug)", required=False)
+    full = forms.BooleanField(label="Fetch everything (not only changes since last sync)", required=False)
+
+
+@admin.register(INatObservation)
+class INatObservationAdmin(admin.ModelAdmin):
+    change_list_template = "admin/collection/inatobservation/change_list.html"
+    list_display = ["inat_id", "observed_on", "taxon_name", "user_login", "place_guess", "quality_grade",
+                    "specimen", "n_photos", "obscured"]
+    list_filter = [LinkedFilter, "user_login", "quality_grade", "obscured"]
+    search_fields = ["inat_id", "taxon_name", "place_guess", "user_login", "description"]
+    autocomplete_fields = ["specimen"]
+    list_select_related = ["specimen__recorded_by"]
+    actions = ["create_specimens", "link_by_number"]
+    readonly_fields = ["link", "user_login", "observed_on", "place_guess", "latitude", "longitude",
+                       "positional_accuracy", "geoprivacy", "obscured", "taxon_name", "taxon_rank",
+                       "quality_grade", "description", "observation_fields", "photo_previews",
+                       "differences_display", "inat_updated_at", "synced_at", "imported_by"]
+    fields = ["link", "specimen", "differences_display", ("observed_on", "user_login"),
+              ("taxon_name", "taxon_rank", "quality_grade"), "place_guess",
+              ("latitude", "longitude", "positional_accuracy"), ("geoprivacy", "obscured"),
+              "description", "observation_fields", "photo_previews",
+              ("inat_updated_at", "synced_at", "imported_by")]
+
+    def has_add_permission(self, request):
+        return False  # observations come from syncing
+
+    @admin.display(description="Observation")
+    def link(self, obj):
+        return format_html('<a href="{}" target="_blank">{}</a>', obj.url, obj.url)
+
+    @admin.display(description="Photos")
+    def n_photos(self, obj):
+        return len(obj.photos) or ""
+
+    @admin.display(description="Photos")
+    def photo_previews(self, obj):
+        imgs = "".join(
+            format_html('<img src="{}" style="height:100px;margin-right:4px">', p["url"].replace("/original.", "/small."))
+            for p in obj.photos if p.get("url"))
+        return format_html("{}", imgs) if imgs else "—"
+
+    @admin.display(description="Differences from specimen")
+    def differences_display(self, obj):
+        diffs = inat.differences(obj)
+        if not obj.specimen_id:
+            return "not linked"
+        return format_html("<br>".join(["{}"] * len(diffs)), *diffs) if diffs else "none"
+
+    def get_urls(self):
+        return [path("sync/", self.admin_site.admin_view(self.sync_view), name="collection_inat_sync")] + super().get_urls()
+
+    def sync_view(self, request):
+        profile = getattr(request.user, "profile", None)
+        if request.method == "POST":
+            form = InatSyncForm(request.POST)
+            if form.is_valid():
+                login = form.cleaned_data["inat_login"].strip()
+                project = form.cleaned_data["project"].strip()
+                if not login and not project:
+                    form.add_error(None, "Give a username or a project.")
+                else:
+                    if login and profile and not profile.inat_login:
+                        profile.inat_login = login
+                        profile.save(update_fields=["inat_login"])
+                    try:
+                        result = inat.sync(login or None, project or None, user=request.user,
+                                           full=form.cleaned_data["full"])
+                    except Exception as e:  # network or API error
+                        self.message_user(request, f"iNaturalist sync failed: {e}", messages.ERROR)
+                    else:
+                        self.message_user(request, f"{result['created']} new and {result['updated']} "
+                                                   f"updated observations.", messages.SUCCESS)
+                        for m in result["messages"][:20]:
+                            self.message_user(request, m, messages.WARNING)
+                        return redirect(reverse("admin:collection_inatobservation_changelist"))
+        else:
+            form = InatSyncForm(initial={"inat_login": profile.inat_login if profile else ""})
+        return render(request, "admin/collection/inatobservation/sync.html", {
+            **self.admin_site.each_context(request), "form": form, "title": "Sync from iNaturalist",
+            "opts": self.model._meta, "last": profile.inat_last_synced if profile else None,
+        })
+
+    @admin.action(description="Create specimens from selected observations (downloads photos)")
+    def create_specimens(self, request, queryset):
+        if not request.user.has_perm("collection.add_specimen"):
+            self.message_user(request, "You may not add specimens.", messages.ERROR)
+            return
+        made = 0
+        for obs in queryset.filter(specimen__isnull=True):
+            try:
+                inat.create_specimen(obs, request.user)
+                made += 1
+            except Exception as e:
+                self.message_user(request, f"iNat {obs.inat_id}: {e}", messages.ERROR)
+        skipped = queryset.filter(specimen__isnull=False).count()
+        self.message_user(request, f"Created {made} specimen(s)." +
+                          (f" {skipped} already linked were skipped." if skipped else "") +
+                          " New specimens are marked 'needs review'.", messages.SUCCESS)
+
+    @admin.action(description="Link to specimens by collector number")
+    def link_by_number(self, request, queryset):
+        before = queryset.filter(specimen__isnull=False).count()
+        msgs = [m for obs in queryset for m in [inat.auto_link(obs, request.user)] if m]
+        after = queryset.filter(specimen__isnull=False).count()
+        self.message_user(request, f"Linked {after - before} observation(s).", messages.SUCCESS)
+        for m in msgs[:20]:
+            self.message_user(request, m, messages.WARNING)
 
 
 # ---------------------------------------------------------------------------
