@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% load render_table from django_tables2 %}
+{% block title %}{{ object.name }}{% endblock %}
+{% block content %}
+<h1 class="h4"><i>{{ object.name }}</i> <small class="text-muted">{{ object.authorship }}</small></h1>
+{% if object.accepted %}<p>Synonym of <a href="{{ object.accepted.get_absolute_url }}"><i>{{ object.accepted.name_with_author }}</i></a></p>{% endif %}
+{% with syns=object.synonyms.all %}{% if syns %}<p class="small">Synonyms: {% for s in syns %}<i>{{ s.name_with_author }}</i>{% if not forloop.last %}; {% endif %}{% endfor %}</p>{% endif %}{% endwith %}
+{% if object.notes %}<p class="small text-muted">{{ object.notes }}</p>{% endif %}
+<p><a class="btn btn-sm btn-outline-success" href="{% url 'collection:map' %}?taxon={{ object.name|urlencode }}">Map</a>
+{% if perms.collection.change_taxon %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'admin:collection_taxon_change' object.pk %}">Edit in admin</a>{% endif %}</p>
+<h2 class="h6">Specimens currently determined as this name{% if object.synonyms.exists %} or its synonyms{% endif %}</h2>
+{% render_table table %}
+{% endblock %}

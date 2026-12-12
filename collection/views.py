@@ -1,8 +1,127 @@
+"""Read-only browse pages for logged-in users."""
+
 from django.contrib.auth.mixins import LoginRequiredMixin
-from django.views.generic import ListView
+from django.db.models import Count, Prefetch
+from django.http import JsonResponse
+from django.shortcuts import get_object_or_404
+from django.views.generic import DetailView, ListView, TemplateView
+from django_filters.views import FilterView
+from django_tables2 import RequestConfig, SingleTableMixin
+from django_tables2.export import TableExport
 
-from .models import Specimen
+from .filters import SpecimenFilter
+from .models import Determination, Specimen, Taxon
+from .permissions import can_edit
+from .tables import SpecimenExportTable, SpecimenTable
 
 
-class SpecimenListView(LoginRequiredMixin, ListView):
+def specimen_queryset():
+    return (
+        Specimen.objects.select_related("recorded_by")
+        .prefetch_related(Prefetch("determinations", queryset=Determination.objects.select_related("taxon")))
+        .annotate(photo_count=Count("photos", distinct=True), dna_count=Count("dna_extractions", distinct=True))
+    )
+
+
+class SpecimenListView(LoginRequiredMixin, SingleTableMixin, FilterView):
     model = Specimen
+    table_class = SpecimenTable
+    filterset_class = SpecimenFilter
+    template_name = "collection/specimen_list.html"
+
+    def get_queryset(self):
+        return specimen_queryset()
+
+    def get(self, request, *args, **kwargs):
+        if request.GET.get("_export") == "csv":
+            filterset = self.filterset_class(request.GET, queryset=self.get_queryset(), request=request)
+            table = SpecimenExportTable(filterset.qs)
+            RequestConfig(request, paginate=False).configure(table)
+            return TableExport("csv", table).response("specimens.csv")
+        return super().get(request, *args, **kwargs)
+
+    def get_context_data(self, **kwargs):
+        ctx = super().get_context_data(**kwargs)
+        query = self.request.GET.copy()
+        query.pop("page", None)
+        ctx["querystring"] = query.urlencode()
+        ctx["total"] = Specimen.objects.count()
+        return ctx
+
+
+class SpecimenDetailView(LoginRequiredMixin, DetailView):
+    model = Specimen
+    template_name = "collection/specimen_detail.html"
+
+    def get_queryset(self):
+        return Specimen.objects.select_related("recorded_by", "entered_by").prefetch_related(
+            "determinations__taxon__accepted", "photos", "dna_extractions", "inat_observations")
+
+    def get_context_data(self, **kwargs):
+        ctx = super().get_context_data(**kwargs)
+        spec = self.object
+        ctx["can_edit"] = can_edit(self.request.user, spec)
+        ctx["plot_survey"] = getattr(spec, "plot_survey", None) if hasattr(spec, "plot_survey") else None
+        ctx["history"] = spec.history.select_related("history_user")[:20]
+        return ctx
+
+
+class MapView(LoginRequiredMixin, TemplateView):
+    template_name = "collection/map.html"
+
+    def get_context_data(self, **kwargs):
+        ctx = super().get_context_data(**kwargs)
+        ctx["filter"] = SpecimenFilter(self.request.GET, queryset=Specimen.objects.none())
+        ctx["querystring"] = self.request.GET.urlencode()
+        return ctx
+
+
+def map_points(request):
+    if not request.user.is_authenticated:
+        return JsonResponse({"error": "login required"}, status=403)
+    qs = SpecimenFilter(request.GET, queryset=specimen_queryset()).qs.filter(decimal_latitude__isnull=False)
+    points = [
+        {
+            "id": s.pk,
+            "label": s.label or f"#{s.pk}",
+            "name": (s.current_determination.display_name if s.current_determination else ""),
+            "lat": float(s.decimal_latitude),
+            "lon": float(s.decimal_longitude),
+            "url": s.get_absolute_url(),
+        }
+        for s in qs
+    ]
+    return JsonResponse({"points": points})
+
+
+class TaxonListView(LoginRequiredMixin, ListView):
+    model = Taxon
+    template_name = "collection/taxon_list.html"
+    paginate_by = 200
+
+    def get_queryset(self):
+        qs = Taxon.objects.select_related("accepted").annotate(
+            n_specimens=Count("determinations__specimen", distinct=True)
+        ).order_by("genus", "specific_epithet", "infraspecific_epithet")
+        q = self.request.GET.get("q", "").strip()
+        if q:
+            parts = q.split()
+            qs = qs.filter(genus__istartswith=parts[0])
+            if len(parts) > 1:
+                qs = qs.filter(specific_epithet__istartswith=parts[1])
+        return qs
+
+
+class TaxonDetailView(LoginRequiredMixin, DetailView):
+    model = Taxon
+    template_name = "collection/taxon_detail.html"
+
+    def get_context_data(self, **kwargs):
+        ctx = super().get_context_data(**kwargs)
+        taxon = self.object
+        ids = [taxon.pk] + list(taxon.synonyms.values_list("pk", flat=True))
+        specs = specimen_queryset().filter(determinations__taxon__in=ids, determinations__is_current=True).distinct()
+        table = SpecimenTable(specs)
+        RequestConfig(self.request, paginate={"per_page": 100}).configure(table)
+        ctx["table"] = table
+        return ctx

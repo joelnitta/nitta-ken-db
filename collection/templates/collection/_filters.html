@@ -1,0 +1,17 @@
+<form method="get" class="filter-form row g-2 align-items-end mb-3">
+  {% for field in filter.form %}
+  <div class="{% if field.name == 'q' %}col-md-3{% else %}col-md-auto{% endif %}">
+    <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+    {{ field }}
+  </div>
+  {% endfor %}
+  <div class="col-md-auto">
+    <button class="btn btn-sm btn-success">Filter</button>
+    <a class="btn btn-sm btn-outline-secondary" href="?">Clear</a>
+  </div>
+</form>
+<script>
+  document.querySelectorAll('.filter-form input, .filter-form select').forEach(el => {
+    el.classList.add(el.tagName === 'SELECT' ? 'form-select' : 'form-control', el.tagName === 'SELECT' ? 'form-select-sm' : 'form-control-sm');
+  });
+</script>

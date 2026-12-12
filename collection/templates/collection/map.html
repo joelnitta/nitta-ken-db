@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}Map{% endblock %}
+{% block head %}
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css">
+<link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css">
+{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-2">
+  <h1 class="h4 mb-0">Map <small class="text-muted" id="count"></small></h1>
+  <a class="btn btn-sm btn-outline-success" href="{% url 'collection:specimen_list' %}?{{ querystring }}">Show as list</a>
+</div>
+{% include "collection/_filters.html" %}
+<div id="map"></div>
+{% endblock %}
+{% block scripts %}
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
+<script>
+  const map = L.map('map').setView([0, 160], 2);
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom: 18, attribution: '&copy; OpenStreetMap'}).addTo(map);
+  const cluster = L.markerClusterGroup();
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  fetch("{% url 'collection:map_points' %}?{{ querystring|escapejs }}").then(r => r.json()).then(data => {
+    data.points.forEach(p => {
+      cluster.addLayer(L.marker([p.lat, p.lon]).bindPopup(`<a href="${p.url}">${esc(p.label)}</a><br><i>${esc(p.name)}</i>`));
+    });
+    map.addLayer(cluster);
+    document.getElementById('count').textContent = `${data.points.length} specimens with coordinates`;
+    if (data.points.length) map.fitBounds(cluster.getBounds(), {maxZoom: 12});
+  });
+</script>
+{% endblock %}

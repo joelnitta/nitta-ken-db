@@ -5,4 +5,9 @@ from . import views
 app_name = "collection"
 urlpatterns = [
     path("", views.SpecimenListView.as_view(), name="specimen_list"),
+    path("specimens/<int:pk>/", views.SpecimenDetailView.as_view(), name="specimen_detail"),
+    path("map/", views.MapView.as_view(), name="map"),
+    path("map/points.json", views.map_points, name="map_points"),
+    path("taxa/", views.TaxonListView.as_view(), name="taxon_list"),
+    path("taxa/<int:pk>/", views.TaxonDetailView.as_view(), name="taxon_detail"),
 ]

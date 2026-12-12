@@ -1,0 +1,65 @@
+import django_filters as df
+from django import forms
+from django.db.models import Q
+
+from .models import Person, Specimen
+
+
+def country_choices():
+    values = Specimen.objects.exclude(country="").order_by("country").values_list("country", flat=True).distinct()
+    return [(c, c) for c in values]
+
+
+class SpecimenFilter(df.FilterSet):
+    q = df.CharFilter(method="search", label="Search",
+                      widget=forms.TextInput(attrs={"placeholder": "number, taxon, locality, JNG ID, photo file…"}))
+    taxon = df.CharFilter(method="filter_taxon", label="Taxon",
+                          widget=forms.TextInput(attrs={"placeholder": "e.g. Hymenophyllum"}))
+    country = df.ChoiceFilter(choices=country_choices)
+    recorded_by = df.ModelChoiceFilter(queryset=Person.objects.all(), label="Collector")
+    year_min = df.NumberFilter(field_name="year", lookup_expr="gte", label="Year from")
+    year_max = df.NumberFilter(field_name="year", lookup_expr="lte", label="Year to")
+    life_stage = df.ChoiceFilter(choices=Specimen.LIFE_STAGES)
+    has_photo = df.BooleanFilter(method="filter_has", label="Has photos")
+    has_dna = df.BooleanFilter(method="filter_has", label="Has DNA")
+    needs_review = df.BooleanFilter()
+
+    class Meta:
+        model = Specimen
+        fields = []
+
+    def search(self, qs, name, value):
+        for word in value.split():
+            qs = qs.filter(
+                Q(record_number__iexact=word)
+                | Q(recorded_by__last_name__icontains=word)
+                | Q(recorded_by__full_name__icontains=word)
+                | Q(other_collectors__icontains=word)
+                | Q(locality__icontains=word)
+                | Q(site__icontains=word)
+                | Q(county__icontains=word)
+                | Q(country__icontains=word)
+                | Q(determinations__taxon__genus__icontains=word)
+                | Q(determinations__taxon__specific_epithet__icontains=word)
+                | Q(determinations__morphospecies__icontains=word)
+                | Q(determinations__informal_name__icontains=word)
+                | Q(dna_extractions__genomic_id__iexact=word)
+                | Q(photos__original_filename__iexact=word)
+            )
+        return qs.distinct()
+
+    def filter_taxon(self, qs, name, value):
+        q = Q()
+        parts = value.split()
+        if parts:
+            q &= Q(determinations__is_current=True, determinations__taxon__genus__iexact=parts[0]) | Q(
+                determinations__is_current=True, determinations__taxon__accepted__genus__iexact=parts[0])
+        if len(parts) > 1:
+            q &= Q(determinations__taxon__specific_epithet__istartswith=parts[1])
+        return qs.filter(q).distinct()
+
+    def filter_has(self, qs, name, value):
+        related = {"has_photo": "photos", "has_dna": "dna_extractions"}[name]
+        if value is None:
+            return qs
+        return qs.filter(**{f"{related}__isnull": not value}).distinct()

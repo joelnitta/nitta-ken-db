@@ -1,0 +1,145 @@
+{% extends "base.html" %}
+{% load thumbnail %}
+{% block title %}{{ object }}{% endblock %}
+{% block head %}<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">{% endblock %}
+{% block content %}
+{% with det=object.current_determination %}
+<div class="d-flex justify-content-between align-items-start mb-3">
+  <div>
+    <h1 class="h3 mb-0">{{ object }}</h1>
+    <div class="fs-5 fst-italic">{% if det %}{{ det.display_name }}{% else %}undetermined{% endif %}
+      {% if det.taxon.authorship %}<span class="fst-normal text-muted small">{{ det.taxon.authorship }}</span>{% endif %}</div>
+    {% if det.taxon.is_synonym %}<div class="small text-muted">synonym of <a href="{{ det.taxon.accepted.get_absolute_url }}">{{ det.taxon.accepted }}</a></div>{% endif %}
+  </div>
+  <div class="text-end">
+    {% if can_edit %}<a class="btn btn-success btn-sm" href="{% url 'admin:collection_specimen_change' object.pk %}">Edit</a>
+    {% else %}<span class="badge text-bg-light">read-only for you</span>{% endif %}
+    {% if object.needs_review %}<div class="mt-2"><span class="badge text-bg-warning">needs review</span></div>{% endif %}
+  </div>
+</div>
+{% if object.needs_review and object.review_notes %}
+<div class="alert alert-warning small py-2" style="white-space: pre-line">{{ object.review_notes }}</div>
+{% endif %}
+<div class="row g-4">
+  <div class="col-lg-7">
+    <div class="card mb-3"><div class="card-body">
+      <h2 class="h6 text-uppercase text-muted">Collection</h2>
+      <dl class="row fields mb-0">
+        <dt class="col-sm-3">Collector</dt><dd class="col-sm-9">{{ object.recorded_by|default:"—" }}{% if object.other_collectors %}; {{ object.other_collectors }}{% endif %}</dd>
+        <dt class="col-sm-3">Number</dt><dd class="col-sm-9">{{ object.record_number|default:"—" }}{{ object.subcollection }}</dd>
+        <dt class="col-sm-3">Date</dt><dd class="col-sm-9">{{ object.event_date|default:"—" }}{% if object.verbatim_event_date %} <span class="text-muted">({{ object.verbatim_event_date }})</span>{% endif %}</dd>
+        <dt class="col-sm-3">Life stage</dt><dd class="col-sm-9">{{ object.get_life_stage_display }}{% if object.habit %}, {{ object.habit }}{% endif %}</dd>
+      </dl>
+    </div></div>
+    <div class="card mb-3"><div class="card-body">
+      <h2 class="h6 text-uppercase text-muted">Locality</h2>
+      <dl class="row fields mb-0">
+        <dt class="col-sm-3">Place</dt><dd class="col-sm-9">{{ object.country }}{% if object.state_province %}, {{ object.state_province }}{% endif %}{% if object.county %}, {{ object.county }}{% endif %}</dd>
+        <dt class="col-sm-3">Locality</dt><dd class="col-sm-9">{{ object.locality|default:"—" }}{% if object.site %}<br><span class="text-muted">{{ object.site }}</span>{% endif %}</dd>
+        {% if object.verbatim_locality %}<dt class="col-sm-3">Verbatim</dt><dd class="col-sm-9">{{ object.verbatim_locality }}</dd>{% endif %}
+        <dt class="col-sm-3">Coordinates</dt><dd class="col-sm-9">{% if object.decimal_latitude is not None %}{{ object.decimal_latitude }}, {{ object.decimal_longitude }}{% else %}—{% endif %}
+          {% if object.verbatim_coordinates %}<span class="text-muted small">(original: {{ object.verbatim_coordinates }})</span>{% endif %}</dd>
+        <dt class="col-sm-3">Elevation</dt><dd class="col-sm-9">{% if object.elevation_m is not None %}{{ object.elevation_m }} m{% if object.elevation_uncertainty_m %} ± {{ object.elevation_uncertainty_m }} m{% endif %}{% else %}—{% endif %}</dd>
+        {% if object.field_notes %}<dt class="col-sm-3">Field notes</dt><dd class="col-sm-9">{{ object.field_notes|linebreaksbr }}</dd>{% endif %}
+      </dl>
+    </div></div>
+    <div class="card mb-3"><div class="card-body">
+      <h2 class="h6 text-uppercase text-muted">Voucher</h2>
+      <dl class="row fields mb-0">
+        <dt class="col-sm-3">Herbaria</dt><dd class="col-sm-9">{{ object.herbaria|default:"—" }}</dd>
+        {% if object.number_of_duplicates is not None %}<dt class="col-sm-3">Duplicates</dt><dd class="col-sm-9">{{ object.number_of_duplicates }}</dd>{% endif %}
+        {% if object.number_of_sheets %}<dt class="col-sm-3">Sheets</dt><dd class="col-sm-9">{{ object.number_of_sheets }}</dd>{% endif %}
+        {% if object.preparations %}<dt class="col-sm-3">Preparations</dt><dd class="col-sm-9">{{ object.preparations }}</dd>{% endif %}
+        {% if object.sent_to %}<dt class="col-sm-3">Sent to</dt><dd class="col-sm-9">{{ object.sent_to }}</dd>{% endif %}
+        {% if object.missing or object.no_voucher_remaining or object.not_a_fern or object.spore_voucher %}
+        <dt class="col-sm-3">Flags</dt><dd class="col-sm-9">
+          {% if object.missing %}<span class="badge text-bg-danger">missing</span>{% endif %}
+          {% if object.no_voucher_remaining %}<span class="badge text-bg-secondary">no voucher remaining</span>{% endif %}
+          {% if object.not_a_fern %}<span class="badge text-bg-info">not a fern</span>{% endif %}
+          {% if object.spore_voucher %}<span class="badge text-bg-light">spore voucher</span>{% endif %}</dd>{% endif %}
+      </dl>
+      {% if object.notes %}<p class="mt-2 mb-0"><strong>Notes:</strong> {{ object.notes|linebreaksbr }}</p>{% endif %}
+      {% if object.internal_notes %}<p class="mt-2 mb-0 small text-muted"><strong>Internal:</strong> {{ object.internal_notes|linebreaksbr }}</p>{% endif %}
+      {% if object.legacy_edits %}<p class="mt-2 mb-0 small text-muted"><strong>Legacy edits:</strong> {{ object.legacy_edits|linebreaksbr }}</p>{% endif %}
+    </div></div>
+
+    <div class="card mb-3"><div class="card-body">
+      <h2 class="h6 text-uppercase text-muted">Determinations</h2>
+      <table class="table table-sm mb-0">
+        <thead><tr><th>Name</th><th>By</th><th>Date</th><th>Method</th><th></th></tr></thead>
+        {% for d in object.determinations.all %}
+        <tr><td>{% if d.taxon %}<a class="fst-italic" href="{{ d.taxon.get_absolute_url }}">{{ d.display_name }}</a>{% else %}{{ d.display_name }}{% endif %}
+            {% if d.morphospecies and d.taxon %}<span class="text-muted small">({{ d.morphospecies }})</span>{% endif %}</td>
+          <td>{{ d.identified_by }}</td><td>{{ d.date_identified }}</td><td>{{ d.method }}</td>
+          <td>{% if d.is_current %}<span class="badge text-bg-success">current</span>{% endif %}</td></tr>
+        {% empty %}<tr><td colspan="5" class="text-muted">None</td></tr>{% endfor %}
+      </table>
+    </div></div>
+
+    <div class="card mb-3"><div class="card-body">
+      <h2 class="h6 text-uppercase text-muted">DNA</h2>
+      <table class="table table-sm mb-0">
+        <thead><tr><th>Genomic ID</th><th>Tissue</th><th>Extraction</th><th>Plate / well</th><th>Notes</th></tr></thead>
+        {% for x in object.dna_extractions.all %}
+        <tr><td>{{ x.genomic_id }}</td><td>{{ x.tissue_source }}</td><td>{{ x.extraction_event }}</td>
+          <td>{% if x.plate %}{{ x.plate }} / {{ x.well }}{% elif x.tube_number %}tube {{ x.tube_number }}{% endif %}</td><td>{{ x.notes }}</td></tr>
+        {% empty %}<tr><td colspan="5" class="text-muted">None</td></tr>{% endfor %}
+      </table>
+    </div></div>
+
+    {% if plot_survey %}
+    <details class="card mb-3"><summary class="card-body py-2">Plot survey (legacy PhD data)</summary>
+      <div class="card-body pt-0 small">
+        Plot: {{ plot_survey.plot|default:"—" }} · in plot: {{ plot_survey.in_plot|yesno:"yes,no,?" }}
+        {% if plot_survey.square %}· square {{ plot_survey.square }}{% endif %}
+        {% if plot_survey.dt %}· DT {{ plot_survey.dt }}{% endif %}
+        {% if plot_survey.microhabitat %}<br>{{ plot_survey.microhabitat }}{% endif %}
+      </div>
+    </details>
+    {% endif %}
+  </div>
+
+  <div class="col-lg-5">
+    {% if object.decimal_latitude is not None %}<div id="mini-map" class="mb-3"></div>{% endif %}
+    <div class="card mb-3"><div class="card-body">
+      <h2 class="h6 text-uppercase text-muted">Photos ({{ object.photos.all|length }})</h2>
+      <div class="d-flex flex-wrap gap-2">
+      {% for p in object.photos.all %}
+        <figure class="figure mb-1">
+          {% if p.image %}<a href="{{ p.image.url }}" target="_blank"><img class="photo-thumb" src="{{ p.image|thumbnail_url:'thumb' }}" alt="{{ p }}"></a>
+          {% else %}<div class="border rounded text-muted small p-3" title="Image file not imported yet">no file</div>{% endif %}
+          <figcaption class="figure-caption small">{{ p.original_filename }}{% if p.zoom %} ×{{ p.zoom|floatformat:"-2" }}{% endif %}{% if p.comments %}<br>{{ p.comments }}{% endif %}</figcaption>
+        </figure>
+      {% empty %}<span class="text-muted">None</span>{% endfor %}
+      </div>
+    </div></div>
+    {% if object.inat_observations.all %}
+    <div class="card mb-3"><div class="card-body">
+      <h2 class="h6 text-uppercase text-muted">iNaturalist</h2>
+      <ul class="mb-0">{% for o in object.inat_observations.all %}<li><a href="{{ o.url }}" target="_blank">{{ o.taxon_name|default:"observation" }} ({{ o.observed_on }})</a></li>{% endfor %}</ul>
+    </div></div>
+    {% endif %}
+    <div class="card mb-3"><div class="card-body small">
+      <h2 class="h6 text-uppercase text-muted">History</h2>
+      <ul class="list-unstyled mb-0">
+      {% for h in history %}
+        <li>{{ h.history_date|date:"Y-m-d H:i" }} · {{ h.get_history_type_display }} by {{ h.history_user|default:"system" }}{% if h.history_change_reason %} — {{ h.history_change_reason }}{% endif %}</li>
+      {% endfor %}
+      </ul>
+      <div class="text-muted mt-2">Entered by {{ object.entered_by|default:"—" }}</div>
+    </div></div>
+  </div>
+</div>
+{% endwith %}
+{% endblock %}
+{% block scripts %}
+{% if object.decimal_latitude is not None %}
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+  const ll = [{{ object.decimal_latitude|stringformat:"f" }}, {{ object.decimal_longitude|stringformat:"f" }}];
+  const m = L.map('mini-map').setView(ll, 11);
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom: 18, attribution: '&copy; OpenStreetMap'}).addTo(m);
+  L.marker(ll).addTo(m);
+</script>
+{% endif %}
+{% endblock %}
