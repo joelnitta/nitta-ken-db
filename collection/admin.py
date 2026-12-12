@@ -1,0 +1,448 @@
+"""Data-entry interface (Django admin), with record-level permissions."""
+
+from django import forms
+from django.contrib import admin, messages
+from django.contrib.auth import get_user_model
+from django.contrib.auth.admin import UserAdmin as BaseUserAdmin
+from django.db.models import Count
+from django.shortcuts import render
+from django.utils.html import format_html
+from easy_thumbnails.files import get_thumbnailer
+from import_export.admin import ImportExportMixin
+from simple_history.admin import SimpleHistoryAdmin
+
+from . import resources
+from .models import (
+    Determination,
+    DnaExtraction,
+    INatObservation,
+    Person,
+    Photo,
+    Plot,
+    PlotSurvey,
+    Specimen,
+    Taxon,
+    UserProfile,
+)
+from .permissions import can_edit, editable_specimens
+
+admin.site.site_header = "Nitta Lab Specimen Database"
+admin.site.site_title = "Nitta Lab DB"
+admin.site.index_title = "Data entry"
+admin.site.site_url = "/"
+
+User = get_user_model()
+
+
+def thumbnail_html(photo, size="thumb"):
+    if not photo.image:
+        return "—"
+    try:
+        url = get_thumbnailer(photo.image)[size].url
+    except Exception:  # missing or unreadable file
+        return "(image missing)"
+    return format_html('<img src="{}" style="max-height:120px;max-width:160px">', url)
+
+
+# ---------------------------------------------------------------------------
+# Permission mixins
+# ---------------------------------------------------------------------------
+
+
+class RecordPermissionMixin:
+    """Applies collection.permissions.can_edit and fills in entered_by."""
+
+    def has_change_permission(self, request, obj=None):
+        return super().has_change_permission(request, obj) and can_edit(request.user, obj)
+
+    def has_delete_permission(self, request, obj=None):
+        return super().has_delete_permission(request, obj) and can_edit(request.user, obj)
+
+    def save_model(self, request, obj, form, change):
+        if not change and not obj.entered_by_id:
+            obj.entered_by = request.user
+        super().save_model(request, obj, form, change)
+
+    def save_formset(self, request, form, formset, change):
+        for inline_obj in formset.save(commit=False):
+            if hasattr(inline_obj, "entered_by_id") and not inline_obj.entered_by_id:
+                inline_obj.entered_by = request.user
+            inline_obj.save()
+        for deleted in formset.deleted_objects:
+            deleted.delete()
+        formset.save_m2m()
+
+
+class InlinePermissionMixin:
+    """Inline rows follow the parent specimen's permission."""
+
+    def has_change_permission(self, request, obj=None):
+        return super().has_change_permission(request, obj) and can_edit(request.user, obj)
+
+    def has_delete_permission(self, request, obj=None):
+        return super().has_delete_permission(request, obj) and can_edit(request.user, obj)
+
+    def has_add_permission(self, request, obj=None):
+        # Adding a photo/DNA row to someone else's specimen counts as editing it.
+        return super().has_add_permission(request, obj) and (obj is None or can_edit(request.user, obj))
+
+
+# ---------------------------------------------------------------------------
+# Inlines on the specimen form
+# ---------------------------------------------------------------------------
+
+
+class DeterminationInline(InlinePermissionMixin, admin.StackedInline):
+    model = Determination
+    extra = 0
+    autocomplete_fields = ["taxon"]
+    fields = [
+        ("taxon", "identification_qualifier", "is_current"),
+        ("hybrid_formula", "morphospecies", "informal_name"),
+        ("identified_by", "date_identified", "method"),
+        "remarks",
+    ]
+
+
+class PhotoInline(InlinePermissionMixin, admin.TabularInline):
+    model = Photo
+    extra = 0
+    fields = ["preview", "image", "original_filename", "zoom", "comments"]
+    readonly_fields = ["preview"]
+
+    @admin.display(description="Preview")
+    def preview(self, obj):
+        return thumbnail_html(obj)
+
+
+class DnaExtractionInline(InlinePermissionMixin, admin.TabularInline):
+    model = DnaExtraction
+    extra = 0
+    fields = ["genomic_id", "tissue_source", "extraction_event", "plate", "well", "tube_number", "notes"]
+
+
+class PlotSurveyInline(InlinePermissionMixin, admin.StackedInline):
+    model = PlotSurvey
+    extra = 0
+    max_num = 1
+    can_delete = False
+    classes = ["collapse"]
+    verbose_name_plural = "Plot survey (legacy PhD data)"
+    fields = [("plot", "in_plot", "square", "dt"), "microhabitat"]
+
+
+class INatObservationInline(admin.TabularInline):
+    model = INatObservation
+    extra = 0
+    can_delete = False
+    fields = ["link", "observed_on", "taxon_name", "place_guess"]
+    readonly_fields = fields
+    verbose_name_plural = "iNaturalist observations"
+
+    def has_add_permission(self, request, obj=None):
+        return False
+
+    @admin.display(description="Observation")
+    def link(self, obj):
+        return format_html('<a href="{}" target="_blank">iNat {}</a>', obj.url, obj.inat_id)
+
+
+# ---------------------------------------------------------------------------
+# Specimen
+# ---------------------------------------------------------------------------
+
+
+class GrantEditForm(forms.Form):
+    user = forms.ModelChoiceField(queryset=User.objects.filter(is_active=True).order_by("username"))
+
+
+class HasRelatedFilter(admin.SimpleListFilter):
+    related = None
+
+    def lookups(self, request, model_admin):
+        return [("yes", "Yes"), ("no", "No")]
+
+    def queryset(self, request, queryset):
+        if self.value() == "yes":
+            return queryset.filter(**{f"{self.related}__isnull": False}).distinct()
+        if self.value() == "no":
+            return queryset.filter(**{f"{self.related}__isnull": True})
+        return queryset
+
+
+class HasPhotoFilter(HasRelatedFilter):
+    title = "has photos"
+    parameter_name = "has_photo"
+    related = "photos"
+
+
+class HasDnaFilter(HasRelatedFilter):
+    title = "has DNA"
+    parameter_name = "has_dna"
+    related = "dna_extractions"
+
+
+class EditableFilter(admin.SimpleListFilter):
+    title = "editable by me"
+    parameter_name = "mine"
+
+    def lookups(self, request, model_admin):
+        return [("yes", "Yes")]
+
+    def queryset(self, request, queryset):
+        if self.value() == "yes":
+            return editable_specimens(request.user, queryset)
+        return queryset
+
+
+@admin.register(Specimen)
+class SpecimenAdmin(RecordPermissionMixin, ImportExportMixin, SimpleHistoryAdmin):
+    resource_classes = [resources.SpecimenResource]
+    list_display = [
+        "label_display", "current_name", "country", "county", "event_date_display",
+        "n_photos", "n_dna", "needs_review",
+    ]
+    list_display_links = ["label_display"]
+    list_filter = [
+        EditableFilter, "needs_review", "life_stage", HasPhotoFilter, HasDnaFilter,
+        "country", "recorded_by",
+    ]
+    search_fields = [
+        "record_number", "recorded_by__last_name", "recorded_by__full_name", "other_collectors",
+        "locality", "site", "county", "determinations__taxon__genus",
+        "determinations__taxon__specific_epithet", "determinations__morphospecies",
+        "determinations__informal_name", "dna_extractions__genomic_id", "photos__original_filename",
+    ]
+    search_help_text = "Number, collector, locality, taxon, JNG ID or photo file name"
+    autocomplete_fields = ["recorded_by"]
+    filter_horizontal = ["editors"]
+    readonly_fields = ["entered_by", "created_at", "updated_at", "openrefine_id"]
+    inlines = [DeterminationInline, PhotoInline, DnaExtractionInline, PlotSurveyInline, INatObservationInline]
+    actions = ["grant_edit_access", "revoke_edit_access", "mark_reviewed"]
+    list_per_page = 50
+    save_on_top = True
+    fieldsets = [
+        ("Collection", {"fields": [
+            ("recorded_by", "record_number", "subcollection"),
+            "other_collectors",
+            ("year", "month", "day", "verbatim_event_date"),
+        ]}),
+        ("Locality", {"fields": [
+            ("country", "state_province", "county"),
+            "locality", "site",
+            ("decimal_latitude", "decimal_longitude", "verbatim_coordinates"),
+            ("elevation_m", "elevation_uncertainty_m"),
+            "verbatim_locality",
+        ]}),
+        ("Description", {"fields": [("life_stage", "habit"), "field_notes"]}),
+        ("Voucher", {"fields": [
+            ("herbaria", "number_of_duplicates", "number_of_sheets"),
+            ("preparations", "sent_to"),
+            ("spore_voucher", "chromosome_voucher"),
+            ("missing", "no_voucher_remaining", "not_a_fern"),
+        ]}),
+        ("Notes", {"fields": ["notes", "internal_notes", "legacy_edits"]}),
+        ("Review", {"fields": ["needs_review", "review_notes"]}),
+        ("Access", {
+            "classes": ["collapse"],
+            "fields": ["editors", "entered_by", "created_at", "updated_at", "openrefine_id"],
+        }),
+    ]
+
+    def get_queryset(self, request):
+        return (
+            super().get_queryset(request)
+            .select_related("recorded_by")
+            .prefetch_related("determinations__taxon")
+            .annotate(photo_count=Count("photos", distinct=True), dna_count=Count("dna_extractions", distinct=True))
+        )
+
+    def get_inlines(self, request, obj):
+        inlines = list(self.inlines)
+        # The legacy plot panel only appears on specimens that have plot data.
+        if obj is None or not PlotSurvey.objects.filter(specimen=obj).exists():
+            inlines.remove(PlotSurveyInline)
+        if obj is None or not obj.inat_observations.exists():
+            inlines.remove(INatObservationInline)
+        return inlines
+
+    def get_fieldsets(self, request, obj=None):
+        fieldsets = super().get_fieldsets(request, obj)
+        # Only people who can edit a record may change who else can edit it.
+        if obj is not None and not can_edit(request.user, obj):
+            fieldsets = [fs for fs in fieldsets if fs[0] != "Access"]
+        return fieldsets
+
+    @admin.display(description="Specimen", ordering="record_number")
+    def label_display(self, obj):
+        return obj.label or f"#{obj.pk}"
+
+    @admin.display(description="Current determination")
+    def current_name(self, obj):
+        det = obj.current_determination
+        return det.display_name if det else "—"
+
+    @admin.display(description="Date", ordering="year")
+    def event_date_display(self, obj):
+        return obj.event_date
+
+    @admin.display(description="Photos", ordering="photo_count")
+    def n_photos(self, obj):
+        return obj.photo_count or ""
+
+    @admin.display(description="DNA", ordering="dna_count")
+    def n_dna(self, obj):
+        return obj.dna_count or ""
+
+    def _change_editors(self, request, queryset, grant):
+        allowed = editable_specimens(request.user, queryset)
+        skipped = queryset.count() - allowed.count()
+        if "apply" in request.POST:
+            form = GrantEditForm(request.POST)
+            if form.is_valid():
+                user = form.cleaned_data["user"]
+                for spec in allowed:
+                    (spec.editors.add if grant else spec.editors.remove)(user)
+                verb = "Granted" if grant else "Removed"
+                self.message_user(
+                    request,
+                    f"{verb} edit access for {user} on {allowed.count()} specimen(s)."
+                    + (f" Skipped {skipped} you cannot edit." if skipped else ""),
+                    messages.SUCCESS,
+                )
+                return None
+        else:
+            form = GrantEditForm()
+        return render(request, "admin/collection/grant_edit.html", {
+            **self.admin_site.each_context(request),
+            "title": ("Grant" if grant else "Revoke") + " edit access",
+            "form": form,
+            "queryset": queryset,
+            "allowed_count": allowed.count(),
+            "skipped": skipped,
+            "action": request.POST.get("action"),
+            "opts": self.model._meta,
+            "grant": grant,
+        })
+
+    @admin.action(description="Grant edit access to a user…")
+    def grant_edit_access(self, request, queryset):
+        return self._change_editors(request, queryset, grant=True)
+
+    @admin.action(description="Revoke a user's edit access…")
+    def revoke_edit_access(self, request, queryset):
+        return self._change_editors(request, queryset, grant=False)
+
+    @admin.action(description="Mark as reviewed (clear 'needs review')")
+    def mark_reviewed(self, request, queryset):
+        n = editable_specimens(request.user, queryset).update(needs_review=False)
+        self.message_user(request, f"Marked {n} specimen(s) as reviewed.")
+
+
+# ---------------------------------------------------------------------------
+# Reference data and child records
+# ---------------------------------------------------------------------------
+
+
+@admin.register(Person)
+class PersonAdmin(RecordPermissionMixin, SimpleHistoryAdmin):
+    list_display = ["display_name", "last_name", "first_name", "n_specimens"]
+    search_fields = ["last_name", "first_name", "full_name"]
+    readonly_fields = ["entered_by", "created_at", "updated_at"]
+
+    def get_queryset(self, request):
+        return super().get_queryset(request).annotate(spec_count=Count("specimens"))
+
+    @admin.display(description="Specimens", ordering="spec_count")
+    def n_specimens(self, obj):
+        return obj.spec_count
+
+
+@admin.register(Taxon)
+class TaxonAdmin(RecordPermissionMixin, ImportExportMixin, SimpleHistoryAdmin):
+    resource_classes = [resources.TaxonResource]
+    list_display = ["name", "authorship", "accepted", "needs_review", "n_dets"]
+    list_filter = ["needs_review", "genus"]
+    search_fields = ["genus", "specific_epithet", "infraspecific_epithet", "authorship"]
+    autocomplete_fields = ["accepted"]
+    readonly_fields = ["entered_by", "created_at", "updated_at"]
+    fields = [
+        ("genus", "specific_epithet", "authorship"),
+        ("infraspecific_rank", "infraspecific_epithet", "infraspecific_authorship"),
+        "accepted", "needs_review", "notes", ("entered_by", "created_at", "updated_at"),
+    ]
+
+    def get_queryset(self, request):
+        return super().get_queryset(request).select_related("accepted").annotate(det_count=Count("determinations"))
+
+    @admin.display(description="Determinations", ordering="det_count")
+    def n_dets(self, obj):
+        return obj.det_count
+
+
+@admin.register(Plot)
+class PlotAdmin(RecordPermissionMixin, admin.ModelAdmin):
+    list_display = ["name"]
+    search_fields = ["name"]
+
+
+@admin.register(PlotSurvey)
+class PlotSurveyAdmin(RecordPermissionMixin, SimpleHistoryAdmin):
+    list_display = ["specimen", "plot", "in_plot", "square", "dt"]
+    list_filter = ["plot", "in_plot"]
+    search_fields = ["specimen__record_number", "plot__name"]
+    autocomplete_fields = ["specimen", "plot"]
+    list_select_related = ["specimen__recorded_by", "plot"]
+
+
+@admin.register(Photo)
+class PhotoAdmin(RecordPermissionMixin, SimpleHistoryAdmin):
+    list_display = ["preview", "original_filename", "specimen", "zoom", "source", "has_file"]
+    list_filter = ["source"]
+    search_fields = ["original_filename", "specimen__record_number", "comments"]
+    autocomplete_fields = ["specimen"]
+    readonly_fields = ["preview_large", "library_uuid", "inat_photo_id", "entered_by", "created_at"]
+    list_select_related = ["specimen__recorded_by"]
+
+    @admin.display(description="")
+    def preview(self, obj):
+        return thumbnail_html(obj)
+
+    @admin.display(description="Preview")
+    def preview_large(self, obj):
+        return thumbnail_html(obj, "medium")
+
+    @admin.display(description="File", boolean=True)
+    def has_file(self, obj):
+        return bool(obj.image)
+
+
+@admin.register(DnaExtraction)
+class DnaExtractionAdmin(RecordPermissionMixin, ImportExportMixin, SimpleHistoryAdmin):
+    resource_classes = [resources.DnaExtractionResource]
+    list_display = ["genomic_id", "specimen", "tissue_source", "extraction_event", "plate", "well"]
+    list_filter = ["tissue_source", "plate"]
+    search_fields = ["genomic_id", "specimen__record_number", "extraction_event", "herbarium_barcode"]
+    autocomplete_fields = ["specimen"]
+    list_select_related = ["specimen__recorded_by"]
+    readonly_fields = ["entered_by", "created_at", "updated_at"]
+
+
+# ---------------------------------------------------------------------------
+# Users
+# ---------------------------------------------------------------------------
+
+
+class UserProfileInline(admin.StackedInline):
+    model = UserProfile
+    can_delete = False
+    fields = ["inat_login", "inat_last_synced"]
+    readonly_fields = ["inat_last_synced"]
+
+
+admin.site.unregister(User)
+
+
+@admin.register(User)
+class UserAdmin(BaseUserAdmin):
+    inlines = [UserProfileInline]

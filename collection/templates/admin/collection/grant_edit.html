@@ -1,0 +1,18 @@
+{% extends "admin/base_site.html" %}
+{% block content %}
+<p>
+  {% if grant %}Give a user permission to edit{% else %}Remove a user's extra permission to edit{% endif %}
+  <strong>{{ allowed_count }}</strong> selected specimen{{ allowed_count|pluralize }}.
+  {% if skipped %}<br>{{ skipped }} selected specimen{{ skipped|pluralize }} that you cannot edit will be skipped.{% endif %}
+</p>
+{% if not grant %}<p>This does not affect records the user entered themselves.</p>{% endif %}
+<form method="post">
+  {% csrf_token %}
+  {{ form.as_p }}
+  {% for obj in queryset %}<input type="hidden" name="_selected_action" value="{{ obj.pk }}">{% endfor %}
+  <input type="hidden" name="action" value="{{ action }}">
+  <input type="hidden" name="apply" value="1">
+  <input type="submit" value="{% if grant %}Grant access{% else %}Revoke access{% endif %}">
+  <a href="." class="button cancel-link">Cancel</a>
+</form>
+{% endblock %}
