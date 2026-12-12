@@ -1,0 +1,15 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+
+# Local data: never commit (contains raw collection data and photos)
+data/
+media/
+staticfiles/
+
+# Secrets
+.env
+
+.DS_Store

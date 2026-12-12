@@ -1,0 +1,36 @@
+[project]
+name = "nitta-ken-db"
+version = "0.1.0"
+description = "Specimen collection database for the Nitta lab"
+authors = [
+    { name = "joelnitta", email = "joelnitta@gmail.com" }
+]
+requires-python = ">=3.13"
+dependencies = [
+    "dj-database-url>=3.1.2",
+    "django>=5.2,<6.1",
+    "django-filter>=26.2",
+    "django-import-export>=4.4.7",
+    "django-simple-history>=3.13.0",
+    "django-tables2>=3.0.1",
+    "easy-thumbnails>=2.10.1",
+    "gunicorn>=27.0.1",
+    "pillow>=13.0.0",
+    "psycopg[binary]>=3.3.10",
+    "requests>=2.34.2",
+    "whitenoise>=6.12.0",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+    "pytest-django>=4.14.0",
+]
+
+[tool.uv]
+package = false
+
+[tool.pytest.ini_options]
+DJANGO_SETTINGS_MODULE = "config.settings"
+testpaths = ["tests"]
+python_files = ["test_*.py"]

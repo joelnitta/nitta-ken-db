@@ -1,0 +1,7 @@
+.venv
+.git
+data
+media
+staticfiles
+__pycache__
+.env
