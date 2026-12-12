@@ -133,6 +133,9 @@ def main():
     ap.add_argument("--out", type=Path, default=Path("data/photo_export"))
     ap.add_argument("--max-gap", type=int, default=7, help="Max days between collection and photo date")
     ap.add_argument("--genus", help="Only photos of specimens in this genus (for testing)")
+    ap.add_argument("--limit", type=int, help="Only the first N matching photo records (for testing)")
+    ap.add_argument("--library-json", type=Path,
+                    help="Cached library listing to use (default: <out>/library.json)")
     ap.add_argument("--export", action="store_true", help="Actually export image files (default: dry run)")
     args = ap.parse_args()
 
@@ -143,12 +146,15 @@ def main():
         photos = [r for r in photos
                   if specimens.get(r["specimenID"], {}).get("genus", "").lower() == args.genus.lower()]
 
-    library = load_library(args.library, args.out / "library.json")
+    library = load_library(args.library, args.library_json or args.out / "library.json")
     by_stem = collections.defaultdict(list)
     for p in library:
         if p.get("ismissing"):
             continue
         by_stem[os.path.splitext(p.get("original_filename") or p.get("filename") or "")[0].upper()].append(p)
+
+    if args.limit:
+        photos = photos[: args.limit]
 
     manifest, report = [], []
     used = collections.Counter()
@@ -184,7 +190,7 @@ def main():
 
     # Library photos titled with a specimen number that no record points to.
     candidates = []
-    if not args.genus:
+    if not (args.genus or args.limit):
         by_label = collections.defaultdict(list)
         for s in specimens.values():
             if s.get("specimen"):
@@ -212,7 +218,7 @@ def main():
                                      "photo_date", "collection_date", "gap_days", "title", "method",
                                      "confidence", "has_edited"])
     write("photo_report.csv", report, ["photoID", "specimenID", "specimen", "file", "problem"])
-    if not args.genus:
+    if not (args.genus or args.limit):
         write("candidate_photos.csv", candidates,
               ["uuid", "original_filename", "photo_date", "title", "specimenID", "possible_specimens"])
 
@@ -220,7 +226,7 @@ def main():
     print(f"{len(photos)} photo records: {len(manifest)} matched "
           f"({', '.join(f'{k} {v}' for k, v in conf.most_common())}), "
           f"{len(photos) - len(manifest)} unmatched; {len(set(used))} distinct library photos.")
-    if not args.genus:
+    if not (args.genus or args.limit):
         print(f"{len(candidates)} candidate extra photos (titled with a specimen number) -> candidate_photos.csv")
     print(f"Wrote {args.out}/manifest.csv and photo_report.csv")
 

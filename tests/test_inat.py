@@ -216,3 +216,13 @@ def test_second_observation_of_same_number_links_not_duplicates(settings, tmp_pa
     b = inat.create_specimen(INatObservation.objects.get(inat_id=2), student, download_photos=False,
                              session=FakeSession([]), sleep=lambda _: None)
     assert a == b and Specimen.objects.count() == 1
+
+
+@pytest.mark.parametrize("description,expected", [
+    ("Nitta 4466", ""),
+    ("Nitta 4466A sterile", "sterile"),
+    ("ノコギリヘラシダ?\nMaehashi 2", "ノコギリヘラシダ?"),
+    ("On a mossy trunk.", "On a mossy trunk."),
+])
+def test_description_without_number(description, expected):
+    assert inat.description_without_number(description) == expected

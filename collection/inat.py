@@ -117,6 +117,18 @@ DESCRIPTION_NUMBER_RE = re.compile(
 )
 
 
+def description_without_number(description):
+    """The description minus a leading 'Nitta 4466' line (already stored as the number)."""
+    m = DESCRIPTION_NUMBER_RE.search(description or "")
+    if not m:
+        return (description or "").strip()
+    line_end = description.find("\n", m.start())
+    line = description[m.start(): line_end if line_end != -1 else len(description)]
+    rest = line[m.end() - m.start():].strip(" \t,;:.")
+    return "\n".join(x for x in [description[: m.start()].strip(), rest,
+                                  description[line_end:].strip() if line_end != -1 else ""] if x)
+
+
 def collector_number(obs):
     """(name, number, subcollection) from the observation, or None.
 
@@ -326,7 +338,7 @@ def create_specimen(obs, user, download_photos=True, session=None, sleep=time.sl
             locality=obs.place_guess,
             decimal_latitude=None if obs.obscured else obs.latitude,
             decimal_longitude=None if obs.obscured else obs.longitude,
-            field_notes=obs.description,
+            field_notes=description_without_number(obs.description),
             notes=provenance,
             needs_review=True,
             review_notes="\n".join(review),
