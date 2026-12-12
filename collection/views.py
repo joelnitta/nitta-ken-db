@@ -128,7 +128,8 @@ class TaxonListView(LoginRequiredMixin, ListView):
         for t in ctx["object_list"]:
             t.n_specimens = self.counts.get(t.pk, 0)
         ctx["show_all"] = self.show_all
-        ctx["release"] = TaxonomyRelease.objects.order_by("-imported_at").first()
+        ctx["release"] = TaxonomyRelease.objects.filter(source="ppg").order_by("-imported_at").first()
+        ctx["wfo_release"] = TaxonomyRelease.objects.filter(source="wfo").order_by("-imported_at").first()
         return ctx
 
 

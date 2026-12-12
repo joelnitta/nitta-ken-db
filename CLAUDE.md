@@ -12,7 +12,10 @@ Django 6 + PostgreSQL 16 specimen database for the Nitta lab. See README.md for 
   - `inat.py` iNaturalist API client and linking logic
   - `ppg.py` PPG checklist import and name matching (`Matcher`, `find_or_create_taxon`); every
     new name from any source must go through `find_or_create_taxon`
-  - `management/commands/` `import_ppg` (run first), `import_openrefine`, `import_photos`, `import_inat`
+  - `wfo.py` WFO Plant List import (non-pteridophytes, into the `WfoName` reference table) and
+    DB-based lookup; a WFO name gets a `Taxon` only when used (`taxon_from_wfo`)
+  - `management/commands/` `import_ppg` then `import_wfo` (run first), `import_openrefine`,
+    `import_photos`, `import_inat`
 - `scripts/` run on the Mac: `snapshot_openrefine.py`, `export_specimen_photos.py`
 - `data/`, `media/` are gitignored: they hold real collection data and images
 
@@ -26,7 +29,8 @@ Django 6 + PostgreSQL 16 specimen database for the Nitta lab. See README.md for 
   without Joel's go-ahead.
 - Nothing runs on the lab server (nittalab) yet; deployment is a later phase.
 - Re-syncing iNaturalist must never overwrite specimen fields.
-- PPG taxa (`ppg_id` set) are read-only; display the accepted name (`Determination.current_taxon`),
+- PPG and WFO taxa (`ppg_id` / `wfo_id` set) are read-only; PPG is the standard for pteridophytes,
+  WFO (pteridophytes excluded) for other plants; display the accepted name (`Determination.current_taxon`),
   and keep the name as written in `verbatim_name`.
 - Tests use synthetic fixtures (`tests/fixtures/`), never real collection data, and no live API calls.
 - Commit as work progresses.

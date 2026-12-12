@@ -206,7 +206,7 @@ def merge_local_names():
     """Point determinations on local names to PPG names that now match; delete unused local names."""
     matcher = Matcher()
     merged = 0
-    for local in Taxon.objects.filter(ppg_id__isnull=True).order_by("pk"):
+    for local in Taxon.objects.filter(ppg_id__isnull=True, wfo_id__isnull=True).order_by("pk"):
         result = matcher.match(local.scientific_name, local.authorship, allow_fuzzy=False)
         if result.taxon is None:
             continue
@@ -220,6 +220,33 @@ def merge_local_names():
 # ---------------------------------------------------------------------------
 # Matching names to PPG
 # ---------------------------------------------------------------------------
+
+
+def name_variants(key, depth=0):
+    """Fallback spellings, combined up to two steps: drop a cultivar, add a missing rank
+    word, autonym -> species, add or drop the hybrid sign."""
+    out = []
+    base = re.sub(r"\s+(cultivar|cv\.?)\s+.*$|\s+'[^']*'$", "", key)
+    if base != key:
+        out.append((base, "cultivar dropped"))
+    tokens = base.split()
+    if len(tokens) == 3 and tokens[2] not in INFRA_RANKS and tokens[2].islower() and tokens[1] != "×":
+        for r in ("var.", "subsp.", "f."):
+            out.append((f"{tokens[0]} {tokens[1]} {r} {tokens[2]}", f"read as {r}"))
+    if len(tokens) == 4 and tokens[2] in INFRA_RANKS and tokens[1] == tokens[3]:
+        out.append((f"{tokens[0]} {tokens[1]}", "autonym matched to species"))
+    if len(tokens) >= 2:
+        ep = tokens[1]
+        if ep == "×" and len(tokens) >= 3:
+            out.append((" ".join([tokens[0]] + tokens[2:]), "hybrid sign dropped"))
+        else:
+            bare = re.sub(r"^x-?(?=[a-z]{3})", "", ep)
+            if bare != ep:
+                out.append((" ".join([tokens[0], "×", bare] + tokens[2:]), "read as hybrid"))
+            out.append((" ".join([tokens[0], "×", ep] + tokens[2:]), "read as hybrid"))
+    if depth == 0:
+        out += [(alt2, f"{how}, {how2}") for alt, how in list(out) for alt2, how2 in name_variants(alt, 1)]
+    return out
 
 
 class MatchResult:
@@ -270,30 +297,7 @@ class Matcher:
         return best, note
 
     def variants(self, key, depth=0):
-        """Fallback spellings, combined up to two steps: drop a cultivar, add a missing rank
-        word, autonym -> species, add or drop the hybrid sign."""
-        out = []
-        base = re.sub(r"\s+(cultivar|cv\.?)\s+.*$|\s+'[^']*'$", "", key)
-        if base != key:
-            out.append((base, "cultivar dropped"))
-        tokens = base.split()
-        if len(tokens) == 3 and tokens[2] not in INFRA_RANKS and tokens[2].islower() and tokens[1] != "×":
-            for r in ("var.", "subsp.", "f."):
-                out.append((f"{tokens[0]} {tokens[1]} {r} {tokens[2]}", f"read as {r}"))
-        if len(tokens) == 4 and tokens[2] in INFRA_RANKS and tokens[1] == tokens[3]:
-            out.append((f"{tokens[0]} {tokens[1]}", "autonym matched to species"))
-        if len(tokens) >= 2:
-            ep = tokens[1]
-            if ep == "×" and len(tokens) >= 3:
-                out.append((" ".join([tokens[0]] + tokens[2:]), "hybrid sign dropped"))
-            else:
-                bare = re.sub(r"^x-?(?=[a-z]{3})", "", ep)
-                if bare != ep:
-                    out.append((" ".join([tokens[0], "×", bare] + tokens[2:]), "read as hybrid"))
-                out.append((" ".join([tokens[0], "×", ep] + tokens[2:]), "read as hybrid"))
-        if depth == 0:
-            out += [(alt2, f"{how}, {how2}") for alt, how in list(out) for alt2, how2 in self.variants(alt, 1)]
-        return out
+        return name_variants(key, depth)
 
     def match(self, name, author="", allow_fuzzy=True):
         key = normalize_name(name)
@@ -366,7 +370,8 @@ _matcher_cache = {}
 
 def get_matcher():
     """A Matcher for the latest imported release (rebuilt after a new import)."""
-    latest = TaxonomyRelease.objects.order_by("-imported_at").values_list("pk", flat=True).first()
+    latest = (TaxonomyRelease.objects.filter(source="ppg").order_by("-imported_at")
+              .values_list("pk", flat=True).first())
     if latest not in _matcher_cache:
         _matcher_cache.clear()
         _matcher_cache[latest] = Matcher()
@@ -374,55 +379,75 @@ def get_matcher():
 
 
 def find_or_create_taxon(name, author="", entered_by=None, note_prefix="", allow_fuzzy=True, matcher=None):
-    """PPG taxon for a name if possible, else an existing or new local name.
+    """Taxon for a name from an import: PPG, then WFO, then an existing or new local name.
 
-    Returns (taxon, MatchResult). New local names are flagged needs_review.
+    PPG spelling corrections (``allow_fuzzy``) are only tried after WFO, so a
+    non-fern name is never "corrected" to a similar fern name. Returns
+    (taxon, MatchResult). New local names are flagged needs_review.
     """
+    from . import wfo
+
     name = re.sub(r"\s+", " ", (name or "")).strip()
     if not name:
         return None, MatchResult()
     matcher = matcher or get_matcher()
-    result = matcher.match(name, author, allow_fuzzy=allow_fuzzy)
+    result = matcher.match(name, author, allow_fuzzy=False)
     if result:
         return result.taxon, result
+    found = wfo.match(name, author)
+    if found:
+        taxon = wfo.taxon_from_wfo(found.row, entered_by=entered_by)
+        return taxon, MatchResult(taxon, found.method, found.note)
+    if allow_fuzzy:
+        result = matcher.match(name, author, allow_fuzzy=True)
+        if result:
+            return result.taxon, result
     local = get_or_create_local(name, author, entered_by, note_prefix, matcher=matcher)
     if local.non_pteridophyte:
-        return local, MatchResult(local, "local", f"'{name}' not in PPG and its genus is not in PPG either; "
-                                                  "assumed to be a non-pteridophyte")
-    return local, MatchResult(local, "local", f"'{name}' not in PPG; kept as a local name")
+        return local, MatchResult(local, "local", f"'{name}' not in PPG or WFO; its genus is not in PPG, "
+                                                  "so it is assumed to be a non-pteridophyte")
+    return local, MatchResult(local, "local", f"'{name}' not in PPG or WFO; kept as a local name")
+
+
+def local_names():
+    return Taxon.objects.filter(ppg_id__isnull=True, wfo_id__isnull=True)
+
+
+def guess_non_pteridophyte(genus, matcher=None):
+    """For a name in neither list: is it a non-pteridophyte? (genus in WFO, or at least not in PPG)."""
+    from . import wfo
+
+    genera = (matcher or get_matcher()).by_genus
+    if not genera:
+        return False  # PPG not loaded: no basis for a guess
+    if genus.lower() in genera:
+        return False
+    return True if wfo.genus_family(genus) is not None else bool(genus)
 
 
 def get_or_create_local(name, author="", entered_by=None, note_prefix="", non_pteridophyte=None, matcher=None):
-    """Existing or new local (non-PPG) taxon for a name.
+    """Existing or new local taxon (in neither PPG nor WFO) for a name. New ones are flagged for review.
 
-    ``non_pteridophyte=None`` (imports) guesses: a name whose genus is not in PPG
-    at all is taken to be a non-pteridophyte. Either way the new name is flagged
-    for review, unless a person said it is a non-pteridophyte (``True``).
+    ``non_pteridophyte=None`` guesses from the genus (see ``guess_non_pteridophyte``).
     """
     name = re.sub(r"\s+", " ", (name or "")).strip()
-    local = Taxon.objects.filter(ppg_id__isnull=True, scientific_name__iexact=name).first()
+    local = local_names().filter(scientific_name__iexact=name).first()
     if local is not None:
-        if non_pteridophyte and not local.non_pteridophyte:
-            local.non_pteridophyte, local.needs_review = True, False
-            local.save(update_fields=["non_pteridophyte", "needs_review"])
         return local
     tokens = name.split()
     rank = "genus" if len(tokens) == 1 else "species"
     genus, epithet, irank, infra = split_name(name, rank)
     if irank:
         rank = {"var.": "variety", "subsp.": "subspecies", "f.": "form"}.get(irank, rank)
-    note, review = "Not found in PPG.", True
-    if non_pteridophyte is None:  # automatic guess: flagged so a person confirms it
-        genera = (matcher or get_matcher()).by_genus
-        non_pteridophyte = bool(genera) and genus.lower() not in genera
-        if non_pteridophyte:
-            note = "Genus not in PPG: assumed to be a non-pteridophyte (please confirm)."
-    elif non_pteridophyte:
-        note, review = "Not a pteridophyte (not checked against PPG).", False
+    if non_pteridophyte is None:
+        non_pteridophyte = guess_non_pteridophyte(genus, matcher)
+    note = "Not found in PPG or WFO."
+    if non_pteridophyte:
+        note += " Genus not in PPG: assumed to be a non-pteridophyte (please confirm)."
     return Taxon.objects.create(
         scientific_name=name, authorship=author, rank=rank, genus=genus, specific_epithet=epithet,
         infraspecific_rank=irank, infraspecific_epithet=infra, taxonomic_status="local",
-        non_pteridophyte=non_pteridophyte, needs_review=review, entered_by=entered_by,
+        non_pteridophyte=non_pteridophyte, needs_review=True, entered_by=entered_by,
         notes=(note_prefix + " " if note_prefix else "") + note)
 
 
@@ -430,36 +455,47 @@ def get_or_create_local(name, author="", entered_by=None, note_prefix="", non_pt
 # Checks for names entered by hand
 # ---------------------------------------------------------------------------
 
-NOT_IN_PPG = "is NOT in PPG"
+NOT_IN_PPG = "is NOT in PPG or WFO"
 
 
 def _sentence(text):
     return text if text.endswith((".", "?", "!")) else text + "."
 
 
-def format_suggestions(taxa):
-    return "; ".join(str(t) for t in taxa)
+def format_suggestions(names):
+    return "; ".join(getattr(t, "label", None) or str(t) for t in names)
+
+
+def suggest_all(name, matcher=None, n=5):
+    """Spelling suggestions from PPG and WFO together, most similar first."""
+    from . import wfo
+
+    key = normalize_name(name)
+    found = list((matcher or get_matcher()).suggest(name, n)) + wfo.suggest(name, n)
+    found.sort(key=lambda t: -difflib.SequenceMatcher(None, key, normalize_name(t.scientific_name)).ratio())
+    return found[:n]
 
 
 def taxon_warnings(taxon, matcher=None):
-    """Warnings about a chosen name: synonym, unchecked, dropped from PPG, or not in PPG at all."""
-    if taxon is None or taxon.non_pteridophyte:
+    """Warnings about a chosen name: synonym, unchecked, dropped from its list, or in neither list."""
+    if taxon is None:
         return []
-    if not taxon.ppg_id:
+    source = taxon.source
+    if source == "local":
         msg = (f"'{taxon.name_with_author}' {NOT_IN_PPG} (local name). It is kept, but please make sure "
                f"the spelling is right.")
-        sugg = (matcher or get_matcher()).suggest(taxon.scientific_name)
+        sugg = suggest_all(taxon.scientific_name, matcher)
         if sugg:
-            msg += _sentence(f" Similar PPG names: {format_suggestions(sugg)}")
+            msg += _sentence(f" Similar names: {format_suggestions(sugg)}")
         return [msg]
     out = []
     if taxon.is_synonym:
-        out.append(_sentence(f"'{taxon.name_with_author}' is a synonym in PPG; it is shown as the accepted "
-                             f"name {taxon.accepted.name_with_author}"))
+        out.append(_sentence(f"'{taxon.name_with_author}' is a synonym in {source}; it is shown as the "
+                             f"accepted name {taxon.accepted.name_with_author}"))
     elif taxon.taxonomic_status == "unchecked":
-        out.append(f"'{taxon.name_with_author}' is 'unchecked' in PPG (its status is not settled yet).")
-    if not taxon.in_current_ppg:
-        out.append(f"'{taxon.name_with_author}' is no longer in the current PPG release.")
+        out.append(f"'{taxon.name_with_author}' is 'unchecked' in {source} (its status is not settled yet).")
+    if not taxon.in_current_release:
+        out.append(f"'{taxon.name_with_author}' is no longer in the current {source} release.")
     return out
 
 
@@ -503,7 +539,8 @@ def parse_typed_name(text):
 @dataclass
 class NameCheck:
     taxon: Taxon | None = None   # existing taxon the name matched (PPG or local)
-    name: str = ""               # name to create as a local taxon when taxon is None
+    wfo_row: object = None       # WFO name to use (its Taxon is created on save)
+    name: str = ""               # name to create as a local taxon when neither is set
     author: str = ""
     qualifier: str = ""
     morphospecies: str = ""
@@ -511,18 +548,24 @@ class NameCheck:
     suggestions: list = field(default_factory=list)  # set when the name may be misspelt
 
     @property
+    def found(self):
+        return self.taxon is not None or self.wfo_row is not None
+
+    @property
     def needs_confirmation(self):
-        return self.taxon is None and bool(self.suggestions)
+        return not self.found and bool(self.suggestions)
 
 
 def check_typed_name(text, matcher=None):
-    """Look up a typed name for hand data entry.
+    """Look up a typed name for hand data entry: PPG, then WFO, then local names.
 
-    PPG names (exact, or with a standard variant such as a missing 'var.') are
-    used directly; spelling is never corrected silently. A name not in PPG comes
-    back with ``suggestions`` if similar PPG names exist (probably a typo: the
-    person must confirm), and with a warning either way.
+    Exact names (or a standard variant such as a missing 'var.') are used directly;
+    spelling is never corrected silently. A name in neither list comes back with
+    ``suggestions`` if similar names exist (probably a typo: the person must
+    confirm), and with a warning either way.
     """
+    from . import wfo
+
     m = matcher or get_matcher()
     name, author, qualifier, morpho = parse_typed_name(text)
     check = NameCheck(name=name, author=author, qualifier=qualifier, morphospecies=morpho)
@@ -541,25 +584,39 @@ def check_typed_name(text, matcher=None):
                 "in the Taxon field.")
         check.warnings += taxon_warnings(result.taxon, m)
         return check
-    local = Taxon.objects.filter(ppg_id__isnull=True, scientific_name__iexact=name).first()
-    check.suggestions = m.suggest(name)
+    found = wfo.match(name, author)
+    if found:
+        check.wfo_row = found.row
+        if found.method == "variant":
+            check.warnings.append(f"'{name}' was read as the WFO name {found.row.scientific_name}.")
+        if found.method == "ambiguous":
+            check.warnings.append(_sentence(found.note) + " If you meant another, add the author.")
+        check.warnings += wfo.row_warnings(found.row)
+        return check
+    local = local_names().filter(scientific_name__iexact=name).first()
     if local:
         check.taxon = local
-        check.suggestions = []
         check.warnings += taxon_warnings(local, m)
         return check
+    check.suggestions = suggest_all(name, m)
     msg = f"'{name}' {NOT_IN_PPG}."
-    if name.split()[0].lower() not in m.by_genus:
-        msg += f" Its genus '{name.split()[0]}' is not in PPG either."
+    genus = name.split()[0]
+    if genus.lower() not in m.by_genus and wfo.genus_family(genus) is None:
+        msg += f" Its genus '{genus}' is not in PPG or WFO either."
     if check.suggestions:
         msg += f" Did you mean: {format_suggestions(check.suggestions)}?"
     else:
-        msg += (" It was kept as a new local name and flagged for review. If it is not a pteridophyte, "
-                "tick 'Not a pteridophyte'.")
+        msg += " It was kept as a new local name and flagged for review."
     check.warnings.append(msg)
     return check
 
 
-def create_local_taxon(check, entered_by=None, note="Entered by hand.", non_pteridophyte=False):
-    return get_or_create_local(check.name, check.author, entered_by=entered_by, note_prefix=note,
-                               non_pteridophyte=non_pteridophyte)
+def resolve_check(check, entered_by=None, note="Entered by hand."):
+    """The Taxon for a NameCheck: the matched one, a WFO taxon (created on first use) or a new local name."""
+    from . import wfo
+
+    if check.taxon is not None:
+        return check.taxon
+    if check.wfo_row is not None:
+        return wfo.taxon_from_wfo(check.wfo_row, entered_by=entered_by)
+    return get_or_create_local(check.name, check.author, entered_by=entered_by, note_prefix=note)

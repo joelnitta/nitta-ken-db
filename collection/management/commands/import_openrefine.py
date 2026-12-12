@@ -100,7 +100,8 @@ class Command(BaseCommand):
         self.stdout.write(self.style.SUCCESS(
             f"Imported {Specimen.objects.count()} specimens, {Determination.objects.count()} determinations, "
             f"{Taxon.objects.filter(determinations__isnull=False).distinct().count()} taxa used "
-            f"({Taxon.objects.filter(ppg_id__isnull=True).count()} local names not in PPG), "
+            f"({Taxon.objects.filter(wfo_id__isnull=False).count()} from WFO, "
+            f"{ppg.local_names().count()} local names in neither PPG nor WFO), "
             f"{Person.objects.count()} people, "
             f"{Photo.objects.count()} photos, {DnaExtraction.objects.count()} DNA extractions, "
             f"{PlotSurvey.objects.count()} plot-survey records on {Plot.objects.count()} plots."
@@ -116,7 +117,7 @@ class Command(BaseCommand):
         INatObservation.objects.update(specimen=None)
         Determination.objects.all().delete()
         Determination.history.all().delete()
-        # PPG names stay; only local names (not in PPG) are rebuilt.
+        # PPG names stay; WFO taxa (created when first used) and local names are rebuilt.
         local = Taxon.objects.filter(ppg_id__isnull=True)
         local.update(accepted=None)
         local.delete()
@@ -148,6 +149,10 @@ class Command(BaseCommand):
         """
         if not Taxon.objects.filter(ppg_id__isnull=False).exists():
             raise CommandError("Import the PPG taxonomy first: manage.py import_ppg")
+        from collection import wfo
+        if not wfo.is_loaded():
+            self.stderr.write(self.style.WARNING(
+                "WFO is not loaded (manage.py import_wfo): names of non-pteridophytes will become local names."))
         self.matcher = ppg.get_matcher()
         self.authors = {}
         self.name_cache = {}
@@ -163,9 +168,9 @@ class Command(BaseCommand):
                 continue  # a numbered morphospecies or 'sp1': resolved through its base name
             syn_name = legacy_name(r["Syn Genus"] or r["Genus"], r["Syn Species"], "", "") \
                 if (r["Syn Genus"] or r["Syn Species"]) else ""
-            if taxon is not None and not taxon.ppg_id and syn_name:
+            if taxon is not None and taxon.source == "local" and syn_name:
                 syn = self.taxon_for_name(syn_name, author=c.clean_text(r["Syn Aut"]), source="taxonomy list")
-                if syn is not None and not syn.ppg_id and syn.pk != taxon.pk and syn.accepted_id is None:
+                if syn is not None and syn.source == "local" and syn.pk != taxon.pk and syn.accepted_id is None:
                     syn.accepted = taxon
                     syn.save(update_fields=["accepted"])
 

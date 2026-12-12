@@ -7,7 +7,9 @@ so that a Darwin Core / GBIF export can be added later without renaming.
 import re
 
 from django.conf import settings
+from django.contrib.postgres.indexes import GinIndex, OpClass
 from django.db import models
+from django.db.models import F
 from django.db.models import Q
 from django.urls import reverse
 from simple_history.models import HistoricalRecords
@@ -70,17 +72,18 @@ class Person(TrackedModel):
 class Taxon(TrackedModel):
     """A scientific name.
 
-    Most names come from the Pteridophyte Phylogeny Group (PPG) database
-    (``ppg_id`` set; refreshed by ``manage.py import_ppg``). Names used in the
-    collection that PPG lacks (non-ferns, morphospecies, misspellings) are
-    "local" names. Synonyms point to their accepted name.
+    Pteridophyte names come from the Pteridophyte Phylogeny Group (PPG) database
+    (``ppg_id`` set; refreshed by ``manage.py import_ppg``). Other plants come from
+    the World Flora Online Plant List (``wfo_id`` set): only names that are used
+    get a Taxon row, created from the ``WfoName`` reference table. Names in
+    neither list are "local" names. Synonyms point to their accepted name.
     """
 
     STATUSES = [
-        ("accepted", "Accepted (PPG)"),
-        ("synonym", "Synonym (PPG)"),
-        ("unchecked", "Unchecked (PPG)"),
-        ("local", "Local name (not in PPG)"),
+        ("accepted", "Accepted"),
+        ("synonym", "Synonym"),
+        ("unchecked", "Unchecked"),
+        ("local", "Local name (not in PPG or WFO)"),
     ]
 
     scientific_name = models.CharField(
@@ -120,14 +123,23 @@ class Taxon(TrackedModel):
     in_current_ppg = models.BooleanField(
         default=False, editable=False, help_text="Present in the most recently imported PPG release."
     )
+    wfo_id = models.CharField(
+        max_length=40, unique=True, null=True, blank=True, editable=False,
+        verbose_name="WFO taxon ID", help_text="taxonID in the WFO Plant List (non-pteridophytes only).",
+    )
+    wfo_version = models.CharField(
+        max_length=30, blank=True, editable=False, help_text="WFO release this name was last updated from."
+    )
+    in_current_wfo = models.BooleanField(
+        default=False, editable=False, help_text="Present in the most recently imported WFO release."
+    )
     needs_review = models.BooleanField(
         default=False,
-        help_text="Set by imports when a name could not be matched to PPG with confidence.",
+        help_text="Set by imports when a name could not be matched to PPG or WFO with confidence.",
     )
     non_pteridophyte = models.BooleanField(
         default=False, verbose_name="not a pteridophyte",
-        help_text="Seed plant, bryophyte, etc. PPG covers only pteridophytes, so these names are not "
-                  "checked against it.",
+        help_text="Seed plant, bryophyte, etc. Set automatically for WFO names.",
     )
     notes = models.TextField(blank=True)
     history = HistoricalRecords()
@@ -177,16 +189,34 @@ class Taxon(TrackedModel):
         return self.accepted if self.is_synonym else self
 
     @property
-    def ppg_url(self):
-        return f"https://list.worldfloraonline.org/{self.ppg_id}" if self.ppg_id else ""
+    def source(self):
+        return "PPG" if self.ppg_id else "WFO" if self.wfo_id else "local"
+
+    @property
+    def external_id(self):
+        return self.ppg_id or self.wfo_id or ""
+
+    @property
+    def in_current_release(self):
+        return self.in_current_ppg if self.ppg_id else self.in_current_wfo if self.wfo_id else True
+
+    @property
+    def external_url(self):
+        """PPG and WFO share WFO IDs, so both resolve on the WFO Plant List."""
+        return f"https://list.worldfloraonline.org/{self.external_id}" if self.external_id else ""
+
+    ppg_url = external_url
 
     def get_absolute_url(self):
         return reverse("collection:taxon_detail", args=[self.pk])
 
 
 class TaxonomyRelease(models.Model):
-    """A PPG release imported into the database."""
+    """A PPG or WFO release imported into the database."""
 
+    SOURCES = [("ppg", "PPG"), ("wfo", "WFO Plant List")]
+
+    source = models.CharField(max_length=10, choices=SOURCES, default="ppg")
     version = models.CharField(max_length=30)
     source_url = models.URLField(max_length=500)
     imported_at = models.DateTimeField(auto_now_add=True)
@@ -200,6 +230,39 @@ class TaxonomyRelease(models.Model):
     def __str__(self):
         return f"PPG {self.version} ({self.imported_at:%Y-%m-%d})"
 
+
+
+class WfoName(models.Model):
+    """One name from the WFO Plant List, pteridophytes excluded (PPG covers those).
+
+    A plain reference table (~1.6M rows), replaced in bulk by ``manage.py
+    import_wfo``. Only names actually used become ``Taxon`` rows.
+    """
+
+    TRIGRAM_INDEX = "collection_wfoname_key_trgm"
+
+    wfo_id = models.CharField(max_length=40, primary_key=True)
+    scientific_name = models.CharField(max_length=300)
+    name_key = models.CharField(max_length=300, help_text="Normalized name used for matching.")
+    authorship = models.CharField(max_length=300, blank=True)
+    rank = models.CharField(max_length=30, blank=True)
+    taxonomic_status = models.CharField(max_length=20, blank=True)
+    nomenclatural_status = models.CharField(max_length=50, blank=True)
+    name_published_in = models.CharField(max_length=1000, blank=True)
+    accepted_wfo_id = models.CharField(max_length=40, blank=True)
+    parent_wfo_id = models.CharField(max_length=40, blank=True)
+    family = models.CharField(max_length=100, blank=True)
+    genus = models.CharField(max_length=100, blank=True)
+    major_group = models.CharField(max_length=40, blank=True)
+
+    class Meta:
+        indexes = [
+            models.Index(fields=["name_key"], name="collection_wfoname_key"),
+            GinIndex(OpClass(F("name_key"), name="gin_trgm_ops"), name="collection_wfoname_key_trgm"),
+        ]
+
+    def __str__(self):
+        return f"{self.scientific_name} {self.authorship}".strip()
 
 class Specimen(TrackedModel):
     LIFE_STAGES = [("sporophyte", "Sporophyte"), ("gametophyte", "Gametophyte")]

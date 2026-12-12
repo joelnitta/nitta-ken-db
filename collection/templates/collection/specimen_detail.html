@@ -10,7 +10,7 @@
     <div class="fs-5">{% if det.current_taxon %}<a class="fst-italic text-reset" href="{{ det.current_taxon.get_absolute_url }}">{{ det.display_name }}</a>
       <span class="text-muted small">{{ det.current_taxon.authorship }}</span>{% elif det %}{{ det.display_name }}{% else %}undetermined{% endif %}
       {% if det.current_taxon.family %}<span class="badge text-bg-light fw-normal ms-1">{{ det.current_taxon.family }}</span>{% endif %}
-      {% if det.current_taxon.non_pteridophyte %}<span class="badge text-bg-secondary fw-normal">not a pteridophyte</span>{% elif det.current_taxon.taxonomic_status == "local" %}<span class="badge text-bg-warning fw-normal">not in PPG</span>{% endif %}</div>
+      {% if det.current_taxon.taxonomic_status == "local" %}<span class="badge text-bg-warning fw-normal">not in PPG or WFO</span>{% endif %}</div>
     {% if det.identified_as %}<div class="small text-muted">identified as <i>{{ det.identified_as }}</i></div>{% endif %}
   </div>
   <div class="text-end">
@@ -68,7 +68,7 @@
     <div class="card mb-3"><div class="card-body">
       <h2 class="h6 text-uppercase text-muted">Determinations</h2>
       <table class="table table-sm mb-0 small">
-        <thead><tr><th>Accepted name (PPG)</th><th>Identified as</th><th>By</th><th>Date</th><th>Method</th><th></th></tr></thead>
+        <thead><tr><th>Accepted name</th><th>Identified as</th><th>By</th><th>Date</th><th>Method</th><th></th></tr></thead>
         {% for d in object.determinations.all %}
         <tr class="{% if not d.is_current %}text-muted{% endif %}">
           <td>{% if d.current_taxon %}<a class="fst-italic" href="{{ d.current_taxon.get_absolute_url }}">{{ d.display_name }}</a>{% else %}{{ d.display_name }}{% endif %}

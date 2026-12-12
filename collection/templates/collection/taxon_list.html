@@ -2,7 +2,7 @@
 {% block title %}Taxa{% endblock %}
 {% block content %}
 <h1 class="h4">Taxa <small class="text-muted">{% if show_all %}all PPG names{% else %}accepted names with specimens{% endif %}</small></h1>
-<p class="small text-muted">Taxonomy: {% if release %}PPG {{ release.version }} (imported {{ release.imported_at|date:"Y-m-d" }}){% else %}PPG not imported yet{% endif %}.
+<p class="small text-muted">Taxonomy: {% if release %}PPG {{ release.version }} (imported {{ release.imported_at|date:"Y-m-d" }}){% else %}PPG not imported yet{% endif %} for pteridophytes; {% if wfo_release %}WFO Plant List {{ wfo_release.version }} (imported {{ wfo_release.imported_at|date:"Y-m-d" }}){% else %}WFO not imported yet{% endif %} for other plants.
 Specimens are counted under the accepted name, including those identified under a synonym.</p>
 <form method="get" class="row g-2 mb-3 align-items-center">
   <div class="col-md-3"><input class="form-control form-control-sm" name="q" value="{{ request.GET.q }}" placeholder="Name or family"></div>

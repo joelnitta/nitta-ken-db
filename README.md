@@ -20,49 +20,61 @@ Open <http://localhost:8000> to browse, and <http://localhost:8000/admin/> to en
 You can also run Django on the host instead of in the container
 (`uv run python manage.py runserver`); both use the same database.
 
-## Taxonomy (PPG)
+## Taxonomy (PPG and WFO)
 
-The taxonomic standard is the Pteridophyte Phylogeny Group checklist
-([pteridogroup/ppg](https://github.com/pteridogroup/ppg)). Load it before importing
-specimens, and again whenever a new PPG release comes out:
+Two versioned checklists are the taxonomic standard:
+
+- **Pteridophytes:** the Pteridophyte Phylogeny Group checklist
+  ([pteridogroup/ppg](https://github.com/pteridogroup/ppg)).
+- **All other plants** (seed plants, bryophytes): the
+  [WFO Plant List](https://wfoplantlist.org/) (World Flora Online; CC0, new release every
+  June and December on [Zenodo](https://zenodo.org/records/7460932/latest)). Its
+  pteridophytes are left out: PPG is used for those. PPG and WFO share the same IDs.
+
+Load PPG first, then WFO, before importing specimens, and again whenever a new release
+comes out:
 
 ```sh
-uv run python manage.py import_ppg                  # latest release -> data/ppg/
-uv run python manage.py import_ppg --release v2.1.1 # or a given release
+uv run python manage.py import_ppg                    # latest PPG release -> data/ppg/
+uv run python manage.py import_wfo                    # latest WFO release -> data/wfo/ (~120 MB zip)
+uv run python manage.py import_ppg --release v2.1.1   # or a given release
+uv run python manage.py import_wfo --release 2026-06
 ```
 
-PPG names are read-only in the admin. Names that are missing from a newer release
-are kept, but marked "not in current PPG". Each determination keeps the name as it
-was written ("identified as") and links to a PPG name. Pages always show the
-*currently accepted* PPG name, so a determination recorded under a synonym shows
-under its accepted name. A name that matches no PPG name becomes a "local" taxon
-flagged for review. If a later PPG release adds that name, re-running `import_ppg`
-merges the local taxon into it.
+The WFO names (about 1.6 million) go into a reference table (about 640 MB in
+PostgreSQL); a WFO name becomes a taxon only once it is used. The import takes well
+under a minute.
+
+PPG and WFO names are read-only in the admin. Names missing from a newer release are
+kept, but marked "not in the current release". Each determination keeps the name as it
+was written ("identified as") and links to a taxon. Pages always show the *currently
+accepted* name, so a determination recorded under a synonym shows under its accepted
+name. A name in neither list becomes a "local" taxon flagged for review. If a later
+release adds that name, re-running `import_ppg` or `import_wfo` merges the local taxon
+into it.
 
 **Names entered by hand** (determinations on the specimen form, and new names under
-Taxa) are checked against PPG, mainly to catch misspellings:
+Taxa) are looked up in PPG, then WFO, mainly to catch misspellings:
 
-- a PPG name is used as is; synonyms, "unchecked" names and names with homonyms are
-  saved with a warning;
-- a name that is not in PPG but is close to a PPG name stops the form once with
-  "did you mean…" suggestions; tick "Keep this name even though it is not in PPG" to keep it;
-- other names not in PPG (unpublished, comb. ined.) are saved as local names,
-  flagged for review, with a warning;
-- for a non-pteridophyte (seed plant, bryophyte…) tick **Not a pteridophyte**: PPG has
-  no data for these, so the name is saved without any checks. Ticking it on the current
-  determination also sets the specimen's "not a pteridophyte" flag, and when that flag is
-  set, names on the specimen are not checked either.
+- a name in either list is used as is; synonyms, "unchecked" names and names with
+  homonyms are saved with a warning;
+- a name in neither list but close to a PPG or WFO name stops the form once with
+  "did you mean…" suggestions. A "Keep this name even though it is not in PPG or WFO"
+  box then appears; tick it to keep the name as typed;
+- other names in neither list (unpublished, comb. ined.) are saved as local names,
+  flagged for review, with a warning.
 
-Imports (OpenRefine, iNaturalist) cannot ask, so they assume that a name whose genus
-is not in PPG at all is a non-pteridophyte, and flag it for review.
+On a determination you can pick the name in *Taxon* (names already in use), or leave
+Taxon empty and type it in *Name as written* (e.g. "Asplenium cf. nidus",
+"Hymenophyllum sp. 2", "Clethra mexicana").
 
-On a determination you can pick the name in *Taxon*, or leave Taxon empty and type
-it in *Name as written* (e.g. "Asplenium cf. nidus", "Hymenophyllum sp. 2").
+Whether a name is a pteridophyte is not asked: WFO names are non-pteridophytes, and
+for a local name it is guessed from its genus (in PPG, or in WFO).
 
 ## Loading the OpenRefine data
 
 ```sh
-uv run python manage.py import_ppg                      # needed first (see above)
+uv run python manage.py import_ppg && uv run python manage.py import_wfo   # needed first (see above)
 uv run python scripts/snapshot_openrefine.py            # OpenRefine projects -> data/raw/*.csv
 uv run python manage.py import_openrefine --owner <username> --wipe
 ```

@@ -111,14 +111,17 @@ class DeterminationInline(InlinePermissionMixin, admin.StackedInline):
     fields = [
         ("taxon", "identification_qualifier", "is_current"),
         ("accepted_name", "verbatim_name"),
-        ("non_pteridophyte", "confirm_not_in_ppg"),
+        "confirm_not_in_ppg",
         ("hybrid_formula", "morphospecies", "informal_name"),
         ("identified_by", "date_identified", "method"),
         "remarks",
     ]
     readonly_fields = ["accepted_name"]
 
-    @admin.display(description="Current accepted name (PPG)")
+    class Media:
+        js = ["collection/admin/confirm_name.js"]  # shows the confirm box only when a name was stopped
+
+    @admin.display(description="Current accepted name")
     def accepted_name(self, obj):
         if obj is None or not obj.taxon_id:
             return "—"
@@ -379,18 +382,38 @@ class PersonAdmin(RecordPermissionMixin, SimpleHistoryAdmin):
         return obj.spec_count
 
 
+class SourceFilter(admin.SimpleListFilter):
+    title = "source"
+    parameter_name = "source"
+
+    def lookups(self, request, model_admin):
+        return [("ppg", "PPG"), ("wfo", "WFO"), ("local", "Local (neither)")]
+
+    def queryset(self, request, queryset):
+        if self.value() == "ppg":
+            return queryset.filter(ppg_id__isnull=False)
+        if self.value() == "wfo":
+            return queryset.filter(wfo_id__isnull=False)
+        if self.value() == "local":
+            return queryset.filter(ppg_id__isnull=True, wfo_id__isnull=True)
+        return queryset
+
+
 @admin.register(Taxon)
 class TaxonAdmin(RecordPermissionMixin, ExportMixin, SimpleHistoryAdmin):
-    """PPG names are read-only here (they are replaced by the next PPG import);
-    local names (not in PPG) can be added and edited, with a spelling check
-    against PPG (``TaxonForm``). There is no CSV import: names come from PPG."""
+    """PPG and WFO names are read-only here (they are refreshed by the next import);
+    local names (in neither list) can be added and edited, with a spelling check
+    (``TaxonForm``). There is no CSV import: names come from PPG and WFO."""
 
     form = TaxonForm
 
+    class Media:
+        js = ["collection/admin/confirm_name.js"]
+
     resource_classes = [resources.TaxonResource]
-    list_display = ["scientific_name", "authorship", "rank", "taxonomic_status", "accepted_name", "family",
-                    "needs_review", "n_dets"]
-    list_filter = ["taxonomic_status", "non_pteridophyte", "needs_review", "rank", "in_current_ppg", "family"]
+    list_display = ["scientific_name", "authorship", "rank", "taxonomic_status", "list_source", "accepted_name",
+                    "family", "needs_review", "n_dets"]
+    list_filter = [SourceFilter, "taxonomic_status", "needs_review", "rank", "in_current_ppg", "family"]
     search_fields = ["^scientific_name", "^genus", "authorship"]
     search_help_text = "Start of the name, e.g. 'Asplenium nid'"
     autocomplete_fields = ["accepted", "parent"]
@@ -398,30 +421,35 @@ class TaxonAdmin(RecordPermissionMixin, ExportMixin, SimpleHistoryAdmin):
     fieldsets = [
         (None, {"fields": [("scientific_name", "authorship"), ("rank", "taxonomic_status"),
                            ("genus", "specific_epithet", "infraspecific_rank", "infraspecific_epithet"),
-                           "accepted", ("non_pteridophyte", "needs_review"), "notes"]}),
-        ("Classification and PPG", {"fields": [("family", "order_name"), "parent", "nomenclatural_status",
-                                               "name_published_in", ("ppg_link", "ppg_version", "in_current_ppg")]}),
+                           "accepted", "needs_review", "notes"]}),
+        ("Classification and source", {"fields": [
+            ("family", "order_name"), "parent", "nomenclatural_status", "name_published_in", "non_pteridophyte",
+            ("ppg_link", "ppg_version", "in_current_ppg"), ("wfo_version", "in_current_wfo")]}),
         ("Record", {"classes": ["collapse"], "fields": [("entered_by", "created_at", "updated_at")]}),
     ]
-    readonly_fields = ["ppg_link", "ppg_version", "in_current_ppg", "entered_by", "created_at", "updated_at"]
+    readonly_fields = ["ppg_link", "ppg_version", "in_current_ppg", "wfo_version", "in_current_wfo",
+                       "entered_by", "created_at", "updated_at"]
 
     def get_queryset(self, request):
         return super().get_queryset(request).annotate(det_count=Count("determinations"))
 
     def get_fieldsets(self, request, obj=None):
         fieldsets = super().get_fieldsets(request, obj)
-        if obj is not None and obj.ppg_id:
+        if obj is not None and (obj.ppg_id or obj.wfo_id):
             return fieldsets
         first = dict(fieldsets[0][1])
         first["fields"] = [*first["fields"], "confirm_not_in_ppg"]
         return [(fieldsets[0][0], first), *fieldsets[1:]]
 
     def save_model(self, request, obj, form, change):
-        if not obj.ppg_id:
+        if not obj.ppg_id and not obj.wfo_id:
             if obj.taxonomic_status != "local":
                 obj.taxonomic_status = "local"
             if getattr(form, "name_warnings", None):
                 obj.needs_review = True
+            if not change and not obj.non_pteridophyte:
+                from . import ppg
+                obj.non_pteridophyte = ppg.guess_non_pteridophyte(obj.genus or obj.scientific_name.split(" ")[0])
         super().save_model(request, obj, form, change)
         for w in getattr(form, "name_warnings", []):
             messages.warning(request, w)
@@ -437,12 +465,12 @@ class TaxonAdmin(RecordPermissionMixin, ExportMixin, SimpleHistoryAdmin):
         return qs, distinct
 
     def has_change_permission(self, request, obj=None):
-        if obj is not None and obj.ppg_id:
-            return False  # managed by the PPG import
+        if obj is not None and (obj.ppg_id or obj.wfo_id):
+            return False  # managed by the PPG / WFO imports
         return super().has_change_permission(request, obj)
 
     def has_delete_permission(self, request, obj=None):
-        if obj is not None and obj.ppg_id:
+        if obj is not None and (obj.ppg_id or obj.wfo_id):
             return False
         return super().has_delete_permission(request, obj)
 
@@ -452,7 +480,13 @@ class TaxonAdmin(RecordPermissionMixin, ExportMixin, SimpleHistoryAdmin):
 
     @admin.display(description="PPG / WFO record")
     def ppg_link(self, obj):
-        return format_html('<a href="{}" target="_blank">{}</a>', obj.ppg_url, obj.ppg_id) if obj.ppg_id else "—"
+        if not obj.external_id:
+            return "—"
+        return format_html('<a href="{}" target="_blank">{} ({})</a>', obj.external_url, obj.external_id, obj.source)
+
+    @admin.display(description="Source")
+    def list_source(self, obj):
+        return obj.source
 
     @admin.display(description="Determinations", ordering="det_count")
     def n_dets(self, obj):
@@ -461,8 +495,9 @@ class TaxonAdmin(RecordPermissionMixin, ExportMixin, SimpleHistoryAdmin):
 
 @admin.register(TaxonomyRelease)
 class TaxonomyReleaseAdmin(admin.ModelAdmin):
-    list_display = ["version", "imported_at", "n_names", "summary"]
-    readonly_fields = ["version", "source_url", "imported_at", "n_names", "summary"]
+    list_display = ["source", "version", "imported_at", "n_names", "summary"]
+    list_filter = ["source"]
+    readonly_fields = ["source", "version", "source_url", "imported_at", "n_names", "summary"]
 
     def has_add_permission(self, request):
         return False

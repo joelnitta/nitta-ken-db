@@ -41,3 +41,13 @@ def ppg_loaded(db):
     from collection import ppg
 
     return ppg.import_release(PPG_FIXTURE, "v-test", "")
+
+
+WFO_FIXTURE = PPG_FIXTURE.parent.parent / "wfo" / "classification.csv"
+
+
+@pytest.fixture
+def wfo_loaded(ppg_loaded):
+    from collection import wfo
+
+    return wfo.import_release(WFO_FIXTURE, "w-test", "")

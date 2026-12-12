@@ -1,0 +1,15 @@
+taxonID	scientificNameID	localID	scientificName	taxonRank	parentNameUsageID	scientificNameAuthorship	family	subfamily	tribe	subtribe	genus	subgenus	specificEpithet	infraspecificEpithet	verbatimTaxonRank	nomenclaturalStatus	namePublishedIn	taxonomicStatus	acceptedNameUsageID	originalNameUsageID	nameAccordingToID	taxonRemarks	created	modified	references	source	majorGroup	tplID
+wfo-t-cle			Clethra	genus		L.	Clethraceae				Clethra						Test publ. 1: 1	Accepted					2022-04-16	2026-01-01			A	
+wfo-t-1			Clethra mexicana	species		DC.	Clethraceae				Clethra						Test publ. 1: 1	Accepted					2022-04-16	2026-01-01			A	
+wfo-t-2			Clethra tomentosa	species		Lam.	Clethraceae				Clethra						Test publ. 1: 1	Accepted					2022-04-16	2026-01-01			A	
+wfo-t-3			Clethra tomentosa	species		Hort.	Clethraceae				Clethra						Test publ. 1: 1	Synonym	wfo-t-1				2022-04-16	2026-01-01			A	
+wfo-t-4			Clethra lanata	species		M.Martens & Galeotti	Clethraceae				Clethra						Test publ. 1: 1	Synonym	wfo-t-1				2022-04-16	2026-01-01			A	
+wfo-t-far			Farfugium	genus		Lindl.	Asteraceae				Farfugium						Test publ. 1: 1	Accepted					2022-04-16	2026-01-01			A	
+wfo-t-5			Farfugium japonicum	species		(L.) Kitam.	Asteraceae				Farfugium						Test publ. 1: 1	Accepted					2022-04-16	2026-01-01			A	
+wfo-t-6			Farfugium japonicum var. giganteum	variety		(Siebold & Zucc.) Kitam.	Asteraceae				Farfugium						Test publ. 1: 1	Accepted					2022-04-16	2026-01-01			A	
+wfo-t-7			Aster fooensis	species		Foo	Asteraceae				Aster						Test publ. 1: 1	Unchecked					2022-04-16	2026-01-01			A	
+wfo-t-8			Marchantia polymorpha	species		L.	Marchantiaceae				Marchantia						Test publ. 1: 1	Accepted					2022-04-16	2026-01-01			Marchantiophyta	
+wfo-t-9			Fooia	genus		Bar					Fooia						Test publ. 1: 1	Unchecked					2022-04-16	2026-01-01				
+wfo-t-10			Pteridium aquilinum	species		(L.) Kuhn	Dennstaedtiaceae				Pteridium						Test publ. 1: 1	Accepted					2022-04-16	2026-01-01			Polypodiophyta	
+t-sp-1			Callistopteris apiifolia	species		(C.Presl) Copel.	Hymenophyllaceae				Callistopteris						Test publ. 1: 1	Accepted					2022-04-16	2026-01-01			Polypodiophyta	
+t-gen-ama			Amauropelta	genus		Kunze	Rosaceae				Amauropelta						Test publ. 1: 1	Accepted					2022-04-16	2026-01-01			A	
