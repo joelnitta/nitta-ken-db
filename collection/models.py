@@ -124,6 +124,11 @@ class Taxon(TrackedModel):
         default=False,
         help_text="Set by imports when a name could not be matched to PPG with confidence.",
     )
+    non_pteridophyte = models.BooleanField(
+        default=False, verbose_name="not a pteridophyte",
+        help_text="Seed plant, bryophyte, etc. PPG covers only pteridophytes, so these names are not "
+                  "checked against it.",
+    )
     notes = models.TextField(blank=True)
     history = HistoricalRecords()
 
@@ -136,6 +141,8 @@ class Taxon(TrackedModel):
         label = self.name_with_author
         if self.accepted_id:
             label += f" [synonym of {self.accepted.name}]"
+        elif self.non_pteridophyte:
+            label += " [not a pteridophyte]"
         elif self.taxonomic_status in ("unchecked", "local"):
             label += f" [{self.taxonomic_status}]"
         return label
@@ -269,7 +276,7 @@ class Specimen(TrackedModel):
     sent_to = models.CharField(max_length=200, blank=True)
     missing = models.BooleanField(default=False, help_text="Sample could not be found.")
     no_voucher_remaining = models.BooleanField(default=False)
-    not_a_fern = models.BooleanField(default=False)
+    not_a_fern = models.BooleanField(default=False, verbose_name="not a pteridophyte")
 
     # --- Notes ---
     notes = models.TextField(blank=True)

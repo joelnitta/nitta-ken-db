@@ -46,8 +46,15 @@ Taxa) are checked against PPG, mainly to catch misspellings:
   saved with a warning;
 - a name that is not in PPG but is close to a PPG name stops the form once with
   "did you mean…" suggestions; tick "Keep this name even though it is not in PPG" to keep it;
-- other names not in PPG (unpublished, comb. ined., non-ferns) are saved as local
-  names, flagged for review, with a warning.
+- other names not in PPG (unpublished, comb. ined.) are saved as local names,
+  flagged for review, with a warning;
+- for a non-pteridophyte (seed plant, bryophyte…) tick **Not a pteridophyte**: PPG has
+  no data for these, so the name is saved without any checks. Ticking it on the current
+  determination also sets the specimen's "not a pteridophyte" flag, and when that flag is
+  set, names on the specimen are not checked either.
+
+Imports (OpenRefine, iNaturalist) cannot ask, so they assume that a name whose genus
+is not in PPG at all is a non-pteridophyte, and flag it for review.
 
 On a determination you can pick the name in *Taxon*, or leave Taxon empty and type
 it in *Name as written* (e.g. "Asplenium cf. nidus", "Hymenophyllum sp. 2").

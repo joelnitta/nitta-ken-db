@@ -71,6 +71,7 @@ def test_names_come_from_ppg(imported):
     assert det.current_taxon.family == "Hymenophyllaceae"
     newgenus = Taxon.objects.get(scientific_name="Newgenus novus")
     assert newgenus.taxonomic_status == "local" and newgenus.needs_review
+    assert newgenus.non_pteridophyte  # genus not in PPG: a guess, flagged for review
 
 
 def test_display_is_accepted_ppg_name(imported):

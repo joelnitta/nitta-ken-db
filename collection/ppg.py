@@ -381,22 +381,49 @@ def find_or_create_taxon(name, author="", entered_by=None, note_prefix="", allow
     name = re.sub(r"\s+", " ", (name or "")).strip()
     if not name:
         return None, MatchResult()
-    result = (matcher or get_matcher()).match(name, author, allow_fuzzy=allow_fuzzy)
+    matcher = matcher or get_matcher()
+    result = matcher.match(name, author, allow_fuzzy=allow_fuzzy)
     if result:
         return result.taxon, result
-    local = Taxon.objects.filter(ppg_id__isnull=True, scientific_name__iexact=name).first()
-    if local is None:
-        tokens = name.split()
-        rank = "genus" if len(tokens) == 1 else "species"
-        genus, epithet, irank, infra = split_name(name, rank)
-        if irank:
-            rank = {"var.": "variety", "subsp.": "subspecies", "f.": "form"}.get(irank, rank)
-        local = Taxon.objects.create(
-            scientific_name=name, authorship=author, rank=rank, genus=genus, specific_epithet=epithet,
-            infraspecific_rank=irank, infraspecific_epithet=infra, taxonomic_status="local",
-            needs_review=True, entered_by=entered_by,
-            notes=(note_prefix + " " if note_prefix else "") + "Not found in PPG.")
+    local = get_or_create_local(name, author, entered_by, note_prefix, matcher=matcher)
+    if local.non_pteridophyte:
+        return local, MatchResult(local, "local", f"'{name}' not in PPG and its genus is not in PPG either; "
+                                                  "assumed to be a non-pteridophyte")
     return local, MatchResult(local, "local", f"'{name}' not in PPG; kept as a local name")
+
+
+def get_or_create_local(name, author="", entered_by=None, note_prefix="", non_pteridophyte=None, matcher=None):
+    """Existing or new local (non-PPG) taxon for a name.
+
+    ``non_pteridophyte=None`` (imports) guesses: a name whose genus is not in PPG
+    at all is taken to be a non-pteridophyte. Either way the new name is flagged
+    for review, unless a person said it is a non-pteridophyte (``True``).
+    """
+    name = re.sub(r"\s+", " ", (name or "")).strip()
+    local = Taxon.objects.filter(ppg_id__isnull=True, scientific_name__iexact=name).first()
+    if local is not None:
+        if non_pteridophyte and not local.non_pteridophyte:
+            local.non_pteridophyte, local.needs_review = True, False
+            local.save(update_fields=["non_pteridophyte", "needs_review"])
+        return local
+    tokens = name.split()
+    rank = "genus" if len(tokens) == 1 else "species"
+    genus, epithet, irank, infra = split_name(name, rank)
+    if irank:
+        rank = {"var.": "variety", "subsp.": "subspecies", "f.": "form"}.get(irank, rank)
+    note, review = "Not found in PPG.", True
+    if non_pteridophyte is None:  # automatic guess: flagged so a person confirms it
+        genera = (matcher or get_matcher()).by_genus
+        non_pteridophyte = bool(genera) and genus.lower() not in genera
+        if non_pteridophyte:
+            note = "Genus not in PPG: assumed to be a non-pteridophyte (please confirm)."
+    elif non_pteridophyte:
+        note, review = "Not a pteridophyte (not checked against PPG).", False
+    return Taxon.objects.create(
+        scientific_name=name, authorship=author, rank=rank, genus=genus, specific_epithet=epithet,
+        infraspecific_rank=irank, infraspecific_epithet=infra, taxonomic_status="local",
+        non_pteridophyte=non_pteridophyte, needs_review=review, entered_by=entered_by,
+        notes=(note_prefix + " " if note_prefix else "") + note)
 
 
 # ---------------------------------------------------------------------------
@@ -416,7 +443,7 @@ def format_suggestions(taxa):
 
 def taxon_warnings(taxon, matcher=None):
     """Warnings about a chosen name: synonym, unchecked, dropped from PPG, or not in PPG at all."""
-    if taxon is None:
+    if taxon is None or taxon.non_pteridophyte:
         return []
     if not taxon.ppg_id:
         msg = (f"'{taxon.name_with_author}' {NOT_IN_PPG} (local name). It is kept, but please make sure "
@@ -527,12 +554,12 @@ def check_typed_name(text, matcher=None):
     if check.suggestions:
         msg += f" Did you mean: {format_suggestions(check.suggestions)}?"
     else:
-        msg += " It was kept as a new local name and flagged for review."
+        msg += (" It was kept as a new local name and flagged for review. If it is not a pteridophyte, "
+                "tick 'Not a pteridophyte'.")
     check.warnings.append(msg)
     return check
 
 
-def create_local_taxon(check, entered_by=None, note="Entered by hand."):
-    taxon, _ = find_or_create_taxon(check.name, check.author, entered_by=entered_by, note_prefix=note,
-                                    allow_fuzzy=False)
-    return taxon
+def create_local_taxon(check, entered_by=None, note="Entered by hand.", non_pteridophyte=False):
+    return get_or_create_local(check.name, check.author, entered_by=entered_by, note_prefix=note,
+                               non_pteridophyte=non_pteridophyte)

@@ -185,3 +185,69 @@ class TestTaxonForm:
         assert t.taxonomic_status == "local" and t.needs_review
         msgs = [str(x) for x in get_messages(resp.wsgi_request)]
         assert any(ppg.NOT_IN_PPG in x and "genus 'Clethra'" in x for x in msgs)
+
+
+@pytest.mark.usefixtures("ppg_loaded")
+class TestNonPteridophyte:
+    def post(self, client, spec, rows, **extra):
+        data = specimen_post(spec, rows)
+        data.update(extra)
+        return client.post(reverse("admin:collection_specimen_change", args=[spec.pk]), data)
+
+    def test_box_skips_checks(self, client, student, make_specimen):
+        spec = make_specimen(student)
+        client.force_login(student)
+        # Close to a PPG name, but ticked as non-pteridophyte: no confirmation, no warning.
+        resp = self.post(client, spec, [{"verbatim_name": "Callistopteris apifolia Smith",
+                                         "non_pteridophyte": "on"}])
+        assert resp.status_code == 302, resp.content[-3000:]
+        det = Determination.objects.get(specimen=spec)
+        assert det.taxon.scientific_name == "Callistopteris apifolia" and det.taxon.authorship == "Smith"
+        assert det.taxon.non_pteridophyte and not det.taxon.needs_review
+        assert Specimen.objects.get(pk=spec.pk).not_a_fern
+        assert not [m for m in get_messages(resp.wsgi_request) if "Determination" in str(m)]
+
+    def test_specimen_flag_skips_checks(self, client, student, make_specimen):
+        spec = make_specimen(student, not_a_fern=True)
+        client.force_login(student)
+        resp = self.post(client, spec, [{"verbatim_name": "Clethra mexicana"}], not_a_fern="on")
+        assert resp.status_code == 302
+        assert Determination.objects.get(specimen=spec).taxon.non_pteridophyte
+
+    def test_box_reuses_existing_local_name(self, client, student, make_specimen):
+        Taxon.objects.create(scientific_name="Clethra mexicana", taxonomic_status="local", needs_review=True)
+        spec = make_specimen(student)
+        client.force_login(student)
+        self.post(client, spec, [{"verbatim_name": "Clethra mexicana", "non_pteridophyte": "on"}])
+        t = Taxon.objects.get(scientific_name="Clethra mexicana")
+        assert t.non_pteridophyte and not t.needs_review
+
+    def test_box_ignored_for_ppg_taxon(self, client, student, make_specimen):
+        spec = make_specimen(student)
+        client.force_login(student)
+        resp = self.post(client, spec, [{"taxon": Taxon.objects.get(ppg_id="t-sp-1").pk,
+                                         "non_pteridophyte": "on"}])
+        assert resp.status_code == 302
+        assert not Specimen.objects.get(pk=spec.pk).not_a_fern
+        assert any("was ignored" in str(m) for m in get_messages(resp.wsgi_request))
+
+    def test_taxon_form_box_skips_checks(self, client, student):
+        client.force_login(student)
+        resp = client.post(reverse("admin:collection_taxon_add"), {
+            "scientific_name": "Amauropelta rudiss", "rank": "species", "taxonomic_status": "local",
+            "non_pteridophyte": "on"})
+        assert resp.status_code == 302
+        t = Taxon.objects.get(scientific_name="Amauropelta rudiss")
+        assert t.non_pteridophyte and not t.needs_review
+        assert not list(get_messages(resp.wsgi_request))[1:]  # only the 'added' message
+
+    def test_imports_treat_unknown_genus_as_non_pteridophyte(self):
+        t, r = ppg.find_or_create_taxon("Clethra mexicana")
+        assert t.non_pteridophyte and t.needs_review and "non-pteridophyte" in r.note  # a guess
+        t, r = ppg.find_or_create_taxon("Callistopteris moorea")
+        assert not t.non_pteridophyte and t.needs_review
+
+    def test_no_warnings_for_non_pteridophyte_taxon(self):
+        t = Taxon.objects.create(scientific_name="Aster", taxonomic_status="local", non_pteridophyte=True)
+        assert ppg.taxon_warnings(t) == []
+        assert str(t) == "Aster [not a pteridophyte]"

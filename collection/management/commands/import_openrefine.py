@@ -186,7 +186,8 @@ class Command(BaseCommand):
         if result.method != "exact" and key not in self.reported:
             self.reported.add(key)
             genus_only = len(key.split()) == 1
-            review = result.method in ("spelling", "ambiguous") or (result.method == "local" and not genus_only)
+            review = result.method in ("spelling", "ambiguous") or (
+                result.method == "local" and (not genus_only or taxon.non_pteridophyte))
             if result.method == "local" and taxon.needs_review != review:
                 taxon.needs_review = review
                 taxon.save(update_fields=["needs_review"])

@@ -110,7 +110,8 @@ class DeterminationInline(InlinePermissionMixin, admin.StackedInline):
     autocomplete_fields = ["taxon"]
     fields = [
         ("taxon", "identification_qualifier", "is_current"),
-        ("accepted_name", "verbatim_name", "confirm_not_in_ppg"),
+        ("accepted_name", "verbatim_name"),
+        ("non_pteridophyte", "confirm_not_in_ppg"),
         ("hybrid_formula", "morphospecies", "informal_name"),
         ("identified_by", "date_identified", "method"),
         "remarks",
@@ -389,7 +390,7 @@ class TaxonAdmin(RecordPermissionMixin, ExportMixin, SimpleHistoryAdmin):
     resource_classes = [resources.TaxonResource]
     list_display = ["scientific_name", "authorship", "rank", "taxonomic_status", "accepted_name", "family",
                     "needs_review", "n_dets"]
-    list_filter = ["taxonomic_status", "needs_review", "rank", "in_current_ppg", "family"]
+    list_filter = ["taxonomic_status", "non_pteridophyte", "needs_review", "rank", "in_current_ppg", "family"]
     search_fields = ["^scientific_name", "^genus", "authorship"]
     search_help_text = "Start of the name, e.g. 'Asplenium nid'"
     autocomplete_fields = ["accepted", "parent"]
@@ -397,7 +398,7 @@ class TaxonAdmin(RecordPermissionMixin, ExportMixin, SimpleHistoryAdmin):
     fieldsets = [
         (None, {"fields": [("scientific_name", "authorship"), ("rank", "taxonomic_status"),
                            ("genus", "specific_epithet", "infraspecific_rank", "infraspecific_epithet"),
-                           "accepted", "needs_review", "notes"]}),
+                           "accepted", ("non_pteridophyte", "needs_review"), "notes"]}),
         ("Classification and PPG", {"fields": [("family", "order_name"), "parent", "nomenclatural_status",
                                                "name_published_in", ("ppg_link", "ppg_version", "in_current_ppg")]}),
         ("Record", {"classes": ["collapse"], "fields": [("entered_by", "created_at", "updated_at")]}),
