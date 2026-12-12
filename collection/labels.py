@@ -9,6 +9,7 @@ PDF viewer's built-in Japanese or Chinese font, so no font files are needed.
 """
 
 import io
+import re
 from decimal import Decimal
 from xml.sax.saxutils import escape
 
@@ -94,6 +95,29 @@ def italic_name(name):
     return " ".join(words)
 
 
+# Photo references in notes ("Images: 2464, 2466", "pic 2288", "no field pic"): not for labels.
+_PHOTO_WORD = r"(?:images?|pics?|photos?|imgp?)"
+_NUMBERS = r"\d+(?:\s*(?:,|-|–|&|and)\s*\d+)*"
+PHOTO_REFERENCE = re.compile(rf"""(?ix)
+    (?:^|(?<=[.;,]))\s*
+    (?:
+        (?:grid\s+|field\s+|specimen\s+)?{_PHOTO_WORD}\s*[:#]?\s*{_NUMBERS}
+      | no\s+(?:field\s+)?{_PHOTO_WORD}
+      | specimen\s+{_PHOTO_WORD}\s+(?:have\s+(?:the\s+)?wrong\s+labels?|(?:are\s+)?mislabell?ed)
+    )
+    \s*(?=[.;,]|$)
+""")
+
+
+def without_photo_references(text):
+    """Drop photo numbers and photo remarks from a note, tidying the punctuation left behind."""
+    text = PHOTO_REFERENCE.sub("", text or "")
+    text = re.sub(r"[,;]\s*(?=[.;,]|$)", "", text)  # separator left dangling
+    text = re.sub(r"^\s*[.;,]\s*", "", text)        # separator left at the start
+    text = re.sub(r"\.\s*\.", ".", text)
+    return text.strip()
+
+
 def sentences(*parts):
     """Join non-empty parts into sentences: 'Tahiti', 'Mt. Aorai' -> 'Tahiti. Mt. Aorai.'"""
     out = []
@@ -169,8 +193,8 @@ def label_parts(specimen):
         "locality": sentences(place, specimen.locality, specimen.site),
         "position": position[:1].upper() + position[1:],
         "description": sentences(specimen.habit, "Gametophyte" if specimen.life_stage == "gametophyte" else "",
-                                 specimen.field_notes),
-        "notes": sentences(specimen.notes),
+                                 without_photo_references(specimen.field_notes)),
+        "notes": sentences(without_photo_references(specimen.notes)),
         "collector": collector,
         "date": format_date(specimen),
         "extra": " · ".join(extra),

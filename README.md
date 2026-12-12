@@ -100,7 +100,8 @@ makes one. In data entry, tick specimens on the specimen list and choose the act
 Labels are in English, in field-book order (collector, then number), two columns to an
 A4 page, each in a dashed box to cut along. They show the accepted name and its
 determination, locality, coordinates and elevation, habit and field notes, notes,
-collector and date, and DNA numbers and herbaria. *Internal notes* never appear.
+collector and date, and DNA numbers and herbaria. *Internal notes* never appear, and
+photo numbers in notes ("Images: 2464, 2466", "pic 2288", "no field pic") are left out.
 For a line at the foot of every label, set `LABEL_INSTITUTION` in `.env`, e.g.
 `LABEL_INSTITUTION=Herbarium of the Nitta Lab`. Japanese and Chinese text uses the
 PDF viewer's built-in fonts, so it shows in Preview and Acrobat without extra font files.

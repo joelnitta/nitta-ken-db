@@ -150,3 +150,28 @@ def test_label_institution_setting(settings, specimen):
 def test_cjk_person_name(db):
     Person.objects.create(full_name="周喜乐")
     assert labels.markup(Person.objects.get().display_name).startswith("<font")
+
+
+@pytest.mark.parametrize("text, expected", [
+    ("Some fertile. Near stream. Images: 2464, 2466, 2467", "Some fertile. Near stream."),
+    ("Leaves thick. images: 2891, 2892.", "Leaves thick."),
+    ("5 x 5 grid, rock face, 3 pines 200m, pic 2288", "5 x 5 grid, rock face, 3 pines 200m"),
+    ("5x5 grid, terrestrial, grid pic 2099", "5x5 grid, terrestrial"),
+    ("Same pop as Ebihara paper. Pics 1379-1386.", "Same pop as Ebihara paper."),
+    ("SW side of tree. No field pic.", "SW side of tree."),
+    ("Hydathodes obvious. SPECIMEN PICS MISLABELED.", "Hydathodes obvious."),
+    ("specimen pics have wrong label", ""),
+    # Observations that mention pictures are kept.
+    ("Image (MO-207472) matches well at least", "Image (MO-207472) matches well at least"),
+    ("Rhizome in my pictures looks radial.", "Rhizome in my pictures looks radial."),
+    ("Epiphytic; 3 pics taken later", "Epiphytic; 3 pics taken later"),
+])
+def test_photo_references_left_off_labels(text, expected):
+    assert labels.without_photo_references(text) == expected
+
+
+def test_label_notes_without_photo_numbers(student, make_specimen):
+    s = make_specimen(student, field_notes="Terrestrial. pic 2703", notes="Images: 2964, 2967")
+    p = labels.label_parts(s)
+    assert p["description"] == "Terrestrial."
+    assert p["notes"] == ""
