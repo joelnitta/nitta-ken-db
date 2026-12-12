@@ -288,6 +288,22 @@ def normalize_qualifier(value):
     return QUALIFIERS.get(s, s)
 
 
+PLACEHOLDER_EPITHET = re.compile(r"^(spp?\.?|species)(\s*\d+\w*|\s+\S.*)?$", re.IGNORECASE)
+
+
+def split_placeholder_epithet(value):
+    """'sp1' -> ('', 'sp1'); 'sp.' -> ('', ''); 'repens' -> ('repens', '').
+
+    Placeholder epithets mean "an unnamed species of this genus"; the code (if
+    any) is a morphospecies label, not part of a scientific name.
+    """
+    s = clean_text(value)
+    m = PLACEHOLDER_EPITHET.match(s)
+    if not m:
+        return s, ""
+    return "", s if m.group(2) else ""
+
+
 def normalize_record_number(value):
     """Keep collector numbers as text; standardise 'sine numero'."""
     s = str(value or "").strip()

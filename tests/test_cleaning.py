@@ -113,3 +113,12 @@ class TestOther:
 
     def test_parse_int(self):
         assert c.parse_int("12.0") == 12 and c.parse_int("x") is None and c.parse_int("") is None
+
+
+@pytest.mark.parametrize("raw,expected", [
+    ("sp", ("", "")), ("sp.", ("", "")), ("sp1", ("", "sp1")), ("sp. A", ("", "sp. A")),
+    ("spp.", ("", "")), ("repens", ("repens", "")), ("sphenoides", ("sphenoides", "")),
+    ("speciosa", ("speciosa", "")),
+])
+def test_placeholder_epithet(raw, expected):
+    assert c.split_placeholder_epithet(raw) == expected

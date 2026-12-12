@@ -1,0 +1,4 @@
+created,extraction_event,genomicID,herbarium_barcode,modified,notes,plate,source,specimen,specimenID,subcollection_number_lookup,tube_number,well_letter,well_number
+,,JNG0001,,,,1,silica gel sample,Collector 100,1,,,A,1
+,,JNG0002,,,,,,Collector 101B,2,,,,
+,,JNG0003,,,,,,Nobody 1,999,,,,
