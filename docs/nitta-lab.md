@@ -9,7 +9,8 @@ database" (標本データベースの使い方).
 
 ## The live site
 
-- **Server:** `nittalab`, on the Chiba University network (on campus or over the VPN).
+- **Server:** `nittalab`, on the Chiba University network. The site opens only when connected
+  to the university VPN.
 - **Address:** <https://10.19.102.39>. It has no DNS name, so Caddy uses its internal
   certificate authority (see "Trusting the certificate" in the README; get the certificate
   with `ssh nittalab`).
