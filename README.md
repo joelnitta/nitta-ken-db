@@ -4,6 +4,10 @@ Specimen collection database for the Nitta lab: Django + PostgreSQL, with a
 browser interface for entering and browsing specimens, determinations, photos,
 DNA extractions and iNaturalist observations.
 
+It was written for the Nitta Lab, but nothing in the code is specific to the lab. How the lab
+itself runs it (server, storage, the legacy OpenRefine data and the lab's photo library) is in
+[docs/nitta-lab.md](docs/nitta-lab.md).
+
 ## Quick start (local)
 
 Needs Docker and [uv](https://docs.astral.sh/uv/).
@@ -128,47 +132,32 @@ For a line at the foot of every label, set `LABEL_INSTITUTION` in `.env`, e.g.
 `LABEL_INSTITUTION=Herbarium of the Nitta Lab`. Japanese and Chinese text uses the
 PDF viewer's built-in fonts, so it shows in Preview and Acrobat without extra font files.
 
-## Loading the OpenRefine data
+## Importing legacy data
 
-```sh
-uv run python manage.py import_ppg && uv run python manage.py import_wfo   # needed first (see above)
-uv run python scripts/snapshot_openrefine.py            # OpenRefine projects -> data/raw/*.csv
-uv run python manage.py import_openrefine --owner <username> --wipe
-```
-
-Earlier determinations are recovered from the OpenRefine `edits` notes
-(e.g. "changed from Thelypteris rudis to Amauropelta rudis 3/4/19"). They are
-stored as non-current determinations, so the specimen page shows the history.
-
-The import writes `data/import_report.csv`. Rows with `needs_review = yes` need a
-person to check them. The same notes appear on each specimen ("needs review"
-filter in the admin and the browse page).
-
-`--wipe` deletes all collection data first, so the import can be repeated until
-the OpenRefine projects are retired.
+`import_openrefine` loads the Nitta Lab's former OpenRefine projects, and
+`scripts/snapshot_openrefine.py` exports them to CSV first. Both are specific to the lab's
+data; see [docs/nitta-lab.md](docs/nitta-lab.md). For other data, use the bulk import above.
 
 ## Photos
 
-The original images are in the Apple Photos library on the NAS
-(`/Volumes/joel/Nitta_Specimens.photoslibrary`), which is never modified.
+Upload photos on the specimen form (*Photos*) or under *Data entry → Photos*. Thumbnails are
+made when a photo is first shown.
+
+To attach many existing images at once, `import_photos` reads a manifest (CSV with `photoID`,
+`uuid`, `confidence` and `photo_date` columns) and a folder with one sub-folder per `uuid`, and
+attaches each file to the photo record with that OpenRefine `photoID`:
 
 ```sh
-# 1. Match photo records to library photos (dry run: writes reports, copies nothing)
-uv run python scripts/export_specimen_photos.py
-#    Review data/photo_export/manifest.csv, photo_report.csv, candidate_photos.csv
-# 2. Export the matched originals (try one genus first with --genus)
-uv run python scripts/export_specimen_photos.py --export
-# 3. Attach them to the photo records
-uv run python manage.py import_photos --manifest data/photo_export/manifest.csv \
-    --dir data/photo_export/files --dry-run
+uv run python manage.py import_photos --manifest manifest.csv --dir files --dry-run
 ```
 
-A photo record is matched to the library photo with the same file name whose title names the
-specimen, or else whose date is nearest the collection date, within `--max-gap` days (default 7;
-photos taken in the lab can be a week or more after collection). Each imported image gets a
-*photo match* status:
-- **Matched with high confidence:** the title names the specimen, or the photo was taken
-  within 2 days of collection and no other photo with that name is close.
+`scripts/export_specimen_photos.py` makes such a manifest from an Apple Photos library; how the
+Nitta Lab uses it is in [docs/nitta-lab.md](docs/nitta-lab.md).
+
+Each imported image gets a *photo match* status:
+- **Matched with high confidence:** for the lab's export, the library title names the
+  specimen, or the photo was taken within 2 days of collection and no other photo with that
+  name is close.
 - **Match not checked:** every other match. These show "match not checked" on the specimen page.
 
 To review them, open *Data entry → Photos*, filter by *photo match: Match not checked*, and
@@ -181,20 +170,7 @@ compare each thumbnail with the specimen and the days after collection. Select r
 To work specimen by specimen instead, open *Data entry → Specimens* and use the *photo match*
 filter: *Some photos not checked*, *All photos high confidence or confirmed*, *Some photos
 marked as a wrong match* (these need a photo attached by hand) or *Photo records without an
-image*. The specimen form shows each photo's thumbnail.
-
-On the server, copy the manifest and exported files to the NAS, take a backup, then run the
-import in a one-off container that can read them:
-
-```sh
-# on the Mac
-rsync -a --exclude '.osxphotos_export.db*' data/photo_export/manifest.csv data/photo_export/files \
-    nittalab:/mnt/jnitta/nkdb/photo_export/
-# on the server, in ~/nitta-ken-db
-deploy/backup.sh
-docker compose -f compose.prod.yaml run --rm -v /mnt/jnitta/nkdb/photo_export:/import:ro web \
-    python manage.py import_photos --manifest /import/manifest.csv --dir /import/files --use-edited
-```
+image*. The specimen form shows each photo's thumbnail and match status.
 
 ## iNaturalist
 
@@ -258,7 +234,7 @@ review note to take care when sharing them.
   - everything, if their user account has the permission
     *Can edit and delete all records* (on their user page in the admin).
 
-To add a student: Admin → Users → Add user, then tick **Staff status** (needed to
+To add a student: Data entry → Users → Add user, then tick **Staff status** (needed to
 use the data-entry pages) and add them to the **Lab member** group.
 
 Every change is recorded (History button on any record) and can be reverted.
@@ -296,39 +272,36 @@ To add a language, e.g. Spanish: add `("es", "Español")` to `LANGUAGES` in
 `config/settings.py`, run `makemessages -l es`, translate the new `.po` file and
 compile it. `tests/test_i18n.py` fails while any entry is untranslated or uncompiled.
 
-## Running on the server (nittalab)
+## Running on a server
 
-On the server the site runs with `compose.prod.yaml`, which has three containers:
+On a server the site runs with `compose.prod.yaml`, which has three containers:
 - **db:** Postgres 16.
 - **web:** Django with gunicorn. It applies migrations at start.
 - **caddy:** the web server on ports 80/443. It serves photos only to logged-in users.
 
 Settings and secrets are in `.env` in the repository folder on the server (template:
-`deploy/env.example`; never committed). The database files are in `NKDB_DATA`
-(`/home/jnitta/nkdb-data`, a local disk, since Postgres must not run on a network share).
-Photos (`NKDB_MEDIA`) and nightly backups (`NKDB_BACKUPS`) are on the lab NAS under
-`/mnt/jnitta/nkdb/`. Every server account can read the NAS share.
-
-The repository is at `/home/jnitta/nitta-ken-db`.
+`deploy/env.example`; never committed):
+- `NKDB_DATA`: the database files. It must be on a local disk, since Postgres must not run
+  on a network share.
+- `NKDB_MEDIA`: photos (default `NKDB_DATA/media`). It can be a network share.
+- `NKDB_BACKUPS`: nightly backups (default `NKDB_DATA/backups`).
 
 First set-up:
 
 ```sh
-git clone git@github.com:joelnitta/nitta-ken-db.git && cd nitta-ken-db
-cp deploy/env.example .env      # fill in the secrets
-docker compose -f compose.prod.yaml up -d db
+git clone https://github.com/joelnitta/nitta-ken-db.git && cd nitta-ken-db
+cp deploy/env.example .env      # fill in the secrets and paths
+docker compose -f compose.prod.yaml up -d --build
+docker compose -f compose.prod.yaml exec web python manage.py createsuperuser
 ```
 
-Moving the database from a Mac (the copy you restore becomes the master copy, so stop editing
-the old one first):
+To move an existing database onto the server instead, start only `db` first (the database
+must be empty), then restore a dump made with `pg_dump -Fc` and copy the media folder to
+`NKDB_MEDIA` (the lab's commands are in [docs/nitta-lab.md](docs/nitta-lab.md)):
 
 ```sh
-# on the Mac
-docker compose exec -T db pg_dump -U nkdb -Fc nkdb > nkdb.dump
-scp nkdb.dump nittalab:/mnt/jnitta/nkdb/backups/
-rsync -rt media/ nittalab:/mnt/jnitta/nkdb/media/
-# on the server, with only db running (the database must be empty)
-docker compose -f compose.prod.yaml exec -T db pg_restore -U nkdb -d nkdb --no-owner --exit-on-error < /mnt/jnitta/nkdb/backups/nkdb.dump
+docker compose -f compose.prod.yaml up -d db
+docker compose -f compose.prod.yaml exec -T db pg_restore -U nkdb -d nkdb --no-owner --exit-on-error < nkdb.dump
 docker compose -f compose.prod.yaml up -d --build
 ```
 
@@ -339,17 +312,20 @@ git pull && docker compose -f compose.prod.yaml up -d --build
 ```
 
 - **Logs:** `docker compose -f compose.prod.yaml logs -f web`.
-- **New users:** add them in the admin (Users), or run
+- **New users:** add them under *Data entry → Users*, or run
   `docker compose -f compose.prod.yaml exec web python manage.py createsuperuser`.
-- **Backups:** `deploy/backup.sh` dumps the database to `NKDB_BACKUPS` and keeps 30 days. It runs
-  nightly from cron.
-- **Restoring a backup:** use the `pg_restore` line above, after recreating the empty database:
-  `docker compose -f compose.prod.yaml exec -T db psql -U nkdb -d postgres -c "drop database nkdb" -c "create database nkdb owner nkdb"`.
-  Stop `web` first.
+- **Backups:** `deploy/backup.sh` dumps the database to `NKDB_BACKUPS` and keeps 30 days. Run
+  it nightly from cron, e.g. `15 2 * * * /path/to/nitta-ken-db/deploy/backup.sh >> backup.log 2>&1`.
+- **Restoring a backup:** stop `web`, recreate the empty database with
+  `docker compose -f compose.prod.yaml exec -T db psql -U nkdb -d postgres -c "drop database nkdb" -c "create database nkdb owner nkdb"`,
+  then use the `pg_restore` line above.
 
-The site is at <https://10.19.102.39>. Caddy serves HTTPS with a certificate from its own
-internal authority, because the server has no DNS name. Browsers warn about it until that
-authority is trusted (see "Trusting the certificate" below).
+### HTTPS
+
+With `SITE_ADDRESS` set to the server's address (an IP address or a host name) and
+`DJANGO_HTTPS=true`, Caddy serves HTTPS and redirects HTTP to it. For a server without a
+public DNS name, the certificate comes from Caddy's own internal authority, and browsers warn
+about it until that authority is trusted (below).
 
 For plain HTTP, set `SITE_ADDRESS=:80` and `DJANGO_HTTPS=false`, and use `http://` in
 `DJANGO_CSRF_TRUSTED_ORIGINS`.
@@ -362,7 +338,7 @@ root certificate, which then has to be trusted again.
 Get the file from the server:
 
 ```sh
-ssh nittalab 'cd nitta-ken-db && docker compose -f compose.prod.yaml exec -T caddy cat /data/caddy/pki/authorities/local/root.crt' > nittalab-root.crt
+ssh <server> 'cd nitta-ken-db && docker compose -f compose.prod.yaml exec -T caddy cat /data/caddy/pki/authorities/local/root.crt' > server-root.crt
 ```
 
 Then install it:

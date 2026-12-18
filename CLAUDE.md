@@ -22,7 +22,9 @@ Django 6 + PostgreSQL 16 specimen database for the Nitta lab. See README.md for 
   - `management/commands/` `import_ppg` then `import_wfo` (run first), `import_openrefine`,
     `import_photos`, `import_inat`
 - `compose.prod.yaml` + `deploy/` (Caddyfile, env.example, backup.sh): the server set-up; see README
-  "Running on the server"
+  "Running on a server"
+- `docs/nitta-lab.md` the lab's own installation (nittalab, NAS paths, OpenRefine history, photo
+  library); keep lab-specific details there, not in the README or `deploy/`
 - `scripts/` run on the Mac: `snapshot_openrefine.py`, `export_specimen_photos.py`
 - `locale/` translations (English source, Japanese `.po`/`.mo`; see README "Languages")
 - `data/`, `media/` are gitignored: they hold real collection data and images

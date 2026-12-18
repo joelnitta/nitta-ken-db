@@ -1,7 +1,7 @@
 #!/bin/sh
 # Nightly database dump on the server, to NKDB_BACKUPS (default NKDB_DATA/backups);
 # keeps 30 days. Run from cron, e.g.
-#   15 2 * * * /home/jnitta/nitta-ken-db/deploy/backup.sh >> /home/jnitta/nkdb-data/backup.log 2>&1
+#   15 2 * * * /path/to/nitta-ken-db/deploy/backup.sh >> /path/to/backup.log 2>&1
 set -eu
 cd "$(dirname "$0")/.."
 NKDB_DATA=$(sed -n 's/^NKDB_DATA=//p' .env)

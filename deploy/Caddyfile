@@ -1,5 +1,5 @@
-# Web server in front of Django on nittalab (compose.prod.yaml).
-# SITE_ADDRESS ":80" serves plain HTTP; an address such as "10.19.102.39" makes Caddy
+# Web server in front of Django on the server (compose.prod.yaml).
+# SITE_ADDRESS ":80" serves plain HTTP; an address such as "192.0.2.10" makes Caddy
 # serve HTTPS with a certificate from its own internal authority (browsers warn until
 # that authority is trusted) and redirect HTTP to HTTPS.
 {
