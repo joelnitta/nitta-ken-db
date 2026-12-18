@@ -5,6 +5,8 @@ description = "Specimen collection database for the Nitta lab"
 authors = [
     { name = "joelnitta", email = "joelnitta@gmail.com" }
 ]
+license = "MIT"
+license-files = ["LICENSE"]
 requires-python = ">=3.13"
 dependencies = [
     "dj-database-url>=3.1.2",
