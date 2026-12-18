@@ -156,3 +156,12 @@ html[data-bs-theme="dark"] .badge.text-bg-light {
 .nk-label-signature span { text-align: right; white-space: nowrap; }
 .nk-label-extra { font-size: .83em; color: #444; margin-top: .2em; }
 .nk-label-institution { font-size: .83em; text-align: center; margin-top: .3em; }
+
+/* ---- Previous / next on the specimen data-entry page (admin object tools) ---- */
+.object-tools li.nk-record-nav { display: inline-flex; align-items: center; gap: 4px; margin-right: 12px; vertical-align: top; }
+.object-tools .nk-record-nav .nk-nav-link { display: inline-block; }
+.object-tools .nk-record-nav span.nk-nav-link.disabled {
+  opacity: .4; padding: 3px 12px; background: var(--object-tools-bg); color: var(--object-tools-fg);
+  border-radius: 15px; font-size: .6875rem; font-weight: 400; text-transform: uppercase; letter-spacing: .5px;
+}
+.object-tools .nk-record-nav .nk-nav-position { font-size: .75rem; color: var(--body-quiet-color); padding: 0 4px; }

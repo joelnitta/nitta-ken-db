@@ -74,6 +74,12 @@ Taxon empty and type it in *Name as written* (e.g. "Asplenium cf. nidus",
 Whether a name is a pteridophyte is not asked: WFO names are non-pteridophytes, and
 for a local name it is guessed from its genus (in PPG, or in WFO).
 
+## Data entry, one specimen at a time
+
+**Previous** and **Next** on a specimen's data-entry page step through the specimen list
+you opened it from, with its filters, search and sort ("3 of 272"). If the form has
+unsaved changes, the browser asks before leaving it.
+
 ## Bulk data entry (CSV or Excel)
 
 Data entry → Specimens (or DNA extractions) → **Import**, also linked from the browse lists as

@@ -1,11 +1,14 @@
 """Data-entry interface (Django admin), with record-level permissions."""
 
+import copy
+
 from django import forms
 from django.contrib import admin, messages
+from django.contrib.admin.options import IncorrectLookupParameters
 from django.contrib.auth import get_user_model
 from django.contrib.auth.admin import UserAdmin as BaseUserAdmin
 from django.db.models import Count
-from django.http import Http404, HttpResponse
+from django.http import Http404, HttpResponse, QueryDict
 from django.shortcuts import redirect, render
 from django.urls import path, reverse
 from django.utils.html import format_html
@@ -285,6 +288,10 @@ class SpecimenAdmin(RecordPermissionMixin, BulkImportMixin, SimpleHistoryAdmin):
     actions = ["print_labels", "grant_edit_access", "revoke_edit_access", "mark_reviewed"]
     list_per_page = 50
     save_on_top = True
+
+    class Media:
+        js = ["collection/record_nav.js"]
+
     fieldsets = [
         (_("Collection"), {"fields": [
             ("recorded_by", "record_number", "subcollection"),
@@ -320,6 +327,32 @@ class SpecimenAdmin(RecordPermissionMixin, BulkImportMixin, SimpleHistoryAdmin):
             .prefetch_related("determinations__taxon__accepted")
             .annotate(photo_count=Count("photos", distinct=True), dna_count=Count("dna_extractions", distinct=True))
         )
+
+    def neighbours(self, request, object_id):
+        """Previous and next specimen in the list this page was opened from (its filters,
+        search and sort, which the admin keeps in _changelist_filters)."""
+        list_request = copy.copy(request)
+        list_request.GET = QueryDict(request.GET.get("_changelist_filters", ""))
+        try:
+            changelist = self.get_changelist_instance(list_request)
+            ids = list(changelist.get_queryset(list_request).values_list("pk", flat=True))
+        except IncorrectLookupParameters:
+            return None
+        try:
+            i = ids.index(int(object_id))
+        except ValueError:
+            return None  # not in that list (e.g. filtered out after an edit)
+
+        def url(pk):
+            return reverse("admin:collection_specimen_change", args=[pk])
+
+        return {"previous_url": url(ids[i - 1]) if i > 0 else "",
+                "next_url": url(ids[i + 1]) if i + 1 < len(ids) else "",
+                "position": i + 1, "total": len(ids)}
+
+    def change_view(self, request, object_id, form_url="", extra_context=None):
+        extra_context = {**(extra_context or {}), "nav": self.neighbours(request, object_id)}
+        return super().change_view(request, object_id, form_url, extra_context)
 
     def get_inlines(self, request, obj):
         inlines = list(self.inlines)

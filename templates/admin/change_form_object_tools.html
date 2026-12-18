@@ -1,6 +1,15 @@
 {% load i18n admin_urls %}
 {# Django's version, with "View on site" renamed: it is the way back to the browse page of this record. #}
+{# Specimens also get previous / next, in the order of the list the page was opened from. #}
 {% block object-tools-items %}
+{% if nav %}
+{% translate "You have unsaved changes on this specimen. Leave without saving them?" as t_unsaved %}
+<li class="nk-record-nav">
+  {% if nav.previous_url %}<a href="{% add_preserved_filters nav.previous_url %}" class="nk-nav-link" rel="prev" data-confirm="{{ t_unsaved }}" title="{% translate 'Previous specimen in the list' %}">‹ {% translate "Previous" %}</a>{% else %}<span class="nk-nav-link disabled">‹ {% translate "Previous" %}</span>{% endif %}
+  <span class="nk-nav-position">{% blocktranslate trimmed with position=nav.position total=nav.total %}{{ position }} of {{ total }}{% endblocktranslate %}</span>
+  {% if nav.next_url %}<a href="{% add_preserved_filters nav.next_url %}" class="nk-nav-link" rel="next" data-confirm="{{ t_unsaved }}" title="{% translate 'Next specimen in the list' %}">{% translate "Next" %} ›</a>{% else %}<span class="nk-nav-link disabled">{% translate "Next" %} ›</span>{% endif %}
+</li>
+{% endif %}
 <li>
     {% url opts|admin_urlname:'history' original.pk|admin_urlquote as history_url %}
     <a href="{% add_preserved_filters history_url %}" class="historylink">{% translate "History" %}</a>
