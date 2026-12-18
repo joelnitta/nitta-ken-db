@@ -233,8 +233,10 @@ On the server the site runs with `compose.prod.yaml`, which has three containers
 - **caddy:** the web server on ports 80/443. It serves photos only to logged-in users.
 
 Settings and secrets are in `.env` in the repository folder on the server (template:
-`deploy/env.example`; never committed). The database, photos and backups live in
-`NKDB_DATA` (`/home/jnitta/nkdb-data`), outside the repository and on the large /home disk.
+`deploy/env.example`; never committed). The database files are in `NKDB_DATA`
+(`/home/jnitta/nkdb-data`, a local disk, since Postgres must not run on a network share).
+Photos (`NKDB_MEDIA`) and nightly backups (`NKDB_BACKUPS`) are on the lab NAS under
+`/mnt/jnitta/nkdb/`. Every server account can read the NAS share.
 
 The repository is at `/home/jnitta/nitta-ken-db`.
 
@@ -252,10 +254,10 @@ the old one first):
 ```sh
 # on the Mac
 docker compose exec -T db pg_dump -U nkdb -Fc nkdb > nkdb.dump
-scp nkdb.dump nittalab:nkdb-data/backups/
-rsync -a media/ nittalab:nkdb-data/media/
+scp nkdb.dump nittalab:/mnt/jnitta/nkdb/backups/
+rsync -rt media/ nittalab:/mnt/jnitta/nkdb/media/
 # on the server, with only db running (the database must be empty)
-docker compose -f compose.prod.yaml exec -T db pg_restore -U nkdb -d nkdb --no-owner --exit-on-error < ~/nkdb-data/backups/nkdb.dump
+docker compose -f compose.prod.yaml exec -T db pg_restore -U nkdb -d nkdb --no-owner --exit-on-error < /mnt/jnitta/nkdb/backups/nkdb.dump
 docker compose -f compose.prod.yaml up -d --build
 ```
 
@@ -268,16 +270,35 @@ git pull && docker compose -f compose.prod.yaml up -d --build
 - **Logs:** `docker compose -f compose.prod.yaml logs -f web`.
 - **New users:** add them in the admin (Users), or run
   `docker compose -f compose.prod.yaml exec web python manage.py createsuperuser`.
-- **Backups:** `deploy/backup.sh` dumps the database to `NKDB_DATA/backups` and keeps 30 days. It runs
+- **Backups:** `deploy/backup.sh` dumps the database to `NKDB_BACKUPS` and keeps 30 days. It runs
   nightly from cron.
 - **Restoring a backup:** use the `pg_restore` line above, after recreating the empty database:
   `docker compose -f compose.prod.yaml exec -T db psql -U nkdb -d postgres -c "drop database nkdb" -c "create database nkdb owner nkdb"`.
   Stop `web` first.
 
-`SITE_ADDRESS=:80` serves plain HTTP. Setting it to the server's address (`10.19.102.39`)
-makes Caddy serve HTTPS with a certificate from its own internal authority. Browsers warn
-about it until that authority is trusted. With HTTPS on, also set `DJANGO_HTTPS=true` and use
-`https://` in `DJANGO_CSRF_TRUSTED_ORIGINS`.
+The site is at <https://10.19.102.39>. Caddy serves HTTPS with a certificate from its own
+internal authority, because the server has no DNS name. Browsers warn about it until that
+authority is trusted (see "Trusting the certificate" below).
+
+For plain HTTP, set `SITE_ADDRESS=:80` and `DJANGO_HTTPS=false`, and use `http://` in
+`DJANGO_CSRF_TRUSTED_ORIGINS`.
+
+### Trusting the certificate
+
+Caddy's root certificate is valid for 10 years. Each computer that trusts it opens the site without a warning.
+Get the file from the server:
+
+```sh
+ssh nittalab 'cd nitta-ken-db && docker compose -f compose.prod.yaml exec -T caddy cat /data/caddy/pki/authorities/local/root.crt' > nittalab-root.crt
+```
+
+Then install it:
+- **macOS:** double-click the file, open it in Keychain Access, and set "When using this
+  certificate" to "Always Trust".
+- **Windows:** double-click the file, choose "Install Certificate", and put it in "Trusted Root
+  Certification Authorities".
+
+Firefox keeps its own list: Settings, then Certificates, then Import.
 
 ## Tests
 

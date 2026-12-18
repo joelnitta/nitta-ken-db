@@ -1,7 +1,7 @@
 # Server (nittalab). Run from the repository folder on the server:
 #   docker compose -f compose.prod.yaml up -d --build
 # Settings and secrets come from .env next to this file (see deploy/env.example);
-# the database, photos and backups live under NKDB_DATA (outside the repository).
+# the database lives under NKDB_DATA, photos under NKDB_MEDIA (both outside the repository).
 # See README, "Running on the server".
 name: nkdb
 
@@ -33,7 +33,7 @@ services:
       DJANGO_DEBUG: "false"
       DJANGO_MEDIA_ROOT: /data/media
     volumes:
-      - ${NKDB_DATA}/media:/data/media
+      - ${NKDB_MEDIA:-${NKDB_DATA}/media}:/data/media
     depends_on:
       db:
         condition: service_healthy
@@ -48,7 +48,7 @@ services:
       - "${HTTPS_PORT:-443}:443"
     volumes:
       - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
-      - ${NKDB_DATA}/media:/srv/media:ro
+      - ${NKDB_MEDIA:-${NKDB_DATA}/media}:/srv/media:ro
       - caddy_data:/data
     depends_on:
       - web
