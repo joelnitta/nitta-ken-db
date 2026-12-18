@@ -5,6 +5,8 @@ from django.urls import reverse
 
 from collection.models import Determination, DnaExtraction, Photo, Taxon
 
+from . import js_check
+
 
 @pytest.fixture
 def data(student, other_student, make_specimen):
@@ -186,3 +188,23 @@ def test_rows_per_page_is_selectable_and_remembered(client, student, make_specim
     assert len(resp.context["table"].rows) == 30 and b'<option value="all" selected>' in resp.content
     assert b'<input type="hidden" name="country" value="">' in resp.content
     assert len(_row_labels(client.get(url, {"per_page": "junk"}))) == 30  # bad value: default 50
+
+
+@pytest.mark.skipif(not js_check.node_available(), reason="needs node")
+def test_map_page_script_runs(client, student, data):
+    # Regression: a helper used before it was defined stopped the whole map script.
+    client.force_login(student)
+    html = client.get(reverse("collection:map")).content.decode()
+    points = client.get(reverse("collection:map_points")).json()
+    ok, err = js_check.run_inline_scripts(html, points)
+    assert ok, err
+
+
+@pytest.mark.skipif(not js_check.node_available(), reason="needs node")
+@pytest.mark.parametrize("page", ["list", "detail", "preferences"])
+def test_page_scripts_run(client, student, data, page):
+    client.force_login(student)
+    url = {"list": reverse("collection:specimen_list"), "detail": data[0].get_absolute_url(),
+           "preferences": reverse("collection:preferences")}[page]
+    ok, err = js_check.run_inline_scripts(client.get(url).content.decode())
+    assert ok, err
