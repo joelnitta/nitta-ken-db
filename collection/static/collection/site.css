@@ -50,7 +50,7 @@ body { background: var(--nk-page-bg); }
 }
 
 /* ---- Admin: Django's colour variables in the same palette ---- */
-:root, html[data-theme="light"] {
+:root {
   --primary: #5aa47e;
   --secondary: var(--nk-green);
   --accent: #fff;
@@ -87,10 +87,52 @@ body:has(.breadcrumbs) #nk-topbar { margin-bottom: 0; }
 .nk-import-flagged { background: #fff8e1; border: 1px solid #f0d58a; padding: 6px 12px; margin-bottom: 12px; }
 .nk-import-flagged ul { margin: 0; padding-left: 1.2em; }
 .nk-import-flagged li { list-style: disc; }
-/* The admin is light-only; keep django-import-export's preview colours light even in OS dark mode. */
+/* django-import-export's preview colours (dark versions below). */
 #content table.import-preview tr.new { background-color: var(--nk-green-light); }
 #content table.import-preview tr.update { background-color: #fdfdcf; }
 #content table.import-preview tr.skip { background-color: #eee; }
 #content table.import-preview tr.delete { background-color: #f9bebf; }
 #content table.import-preview td ins { background-color: transparent !important; text-decoration: none; }
 #content table.import-preview td del { background-color: #ffe6e6 !important; }
+
+/* ---- Theme switch in the top bar: show the icon of the current mode ---- */
+#nk-topbar .nk-user button.nk-theme-toggle { border-color: transparent; padding: .2rem .4rem; line-height: 1; font-size: 1.1rem; }
+#nk-topbar .nk-user button.nk-theme-toggle:hover { border-color: rgba(255, 255, 255, .8); background: transparent; color: #fff; }
+.nk-theme-toggle span { display: none; }
+html:not([data-theme="light"]):not([data-theme="dark"]) .nk-theme-auto,
+html[data-theme="light"] .nk-theme-light, html[data-theme="dark"] .nk-theme-dark { display: inline; }
+
+/* ---- Dark mode (theme.js sets data-bs-theme to the theme in effect, also for "auto") ---- */
+html[data-bs-theme="dark"] {
+  --nk-green-light: #1d3328;
+  --nk-page-bg: #151816;
+  /* Browse pages */
+  --bs-body-bg: #1c201d;
+  --bs-link-color: #75b798;
+  --bs-link-color-rgb: 117, 183, 152;
+  --bs-link-hover-color: #a3cfbb;
+  --bs-link-hover-color-rgb: 163, 207, 187;
+  /* Admin */
+  --primary: #2f6b4b;
+  --secondary: var(--nk-green-dark);
+  --header-bg: var(--nk-green-dark);
+  --breadcrumbs-bg: var(--nk-green-light);
+  --breadcrumbs-fg: #c8d3cc;
+  --breadcrumbs-link-fg: #a3cfbb;
+  --link-fg: #75b798;
+  --link-hover-color: #a3cfbb;
+  --link-selected-fg: #a3cfbb;
+  --selected-row: #3d3618;
+  --body-bg: #1c201d;
+  --darkened-bg: #222723;
+}
+html[data-bs-theme="dark"] #nk-topbar { background: var(--nk-green-dark); }
+html[data-bs-theme="dark"] .breadcrumbs { border-bottom-color: #2c4337; }
+html[data-bs-theme="dark"] .nk-import-flagged { background: #3a3014; border-color: #6b5a24; }
+html[data-bs-theme="dark"] #content table.import-preview tr.update { background-color: #3a3a14; }
+html[data-bs-theme="dark"] #content table.import-preview tr.skip { background-color: #2a2a2a; }
+html[data-bs-theme="dark"] #content table.import-preview tr.delete { background-color: #4a1d1e; }
+html[data-bs-theme="dark"] #content table.import-preview td del { background-color: #5a2020 !important; }
+html[data-bs-theme="dark"] .badge.text-bg-light {
+  background-color: var(--bs-tertiary-bg) !important; color: var(--bs-body-color) !important;
+}

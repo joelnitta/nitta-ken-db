@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: nitta-ken-db\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-12 21:12+0900\n"
+"POT-Creation-Date: 2026-12-18 10:16+0900\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: Nitta lab\n"
 "Language-Team: Japanese\n"
@@ -17,329 +17,329 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=1; plural=0;\n"
 
-#: collection/admin.py:36
+#: collection/admin.py:37
 msgid "Nitta Lab Specimen Database"
 msgstr "ニッタ研究室 標本データベース"
 
-#: collection/admin.py:37 templates/base.html:6
+#: collection/admin.py:38 templates/base.html:6
 msgid "Nitta Lab DB"
 msgstr "ニッタ研 DB"
 
-#: collection/admin.py:38 templates/_topbar.html:11
+#: collection/admin.py:39 templates/_topbar.html:11
 msgid "Data entry"
 msgstr "データ入力"
 
-#: collection/admin.py:88
+#: collection/admin.py:89
 #, python-brace-format
 msgid "Determination: {warning}"
 msgstr "同定：{warning}"
 
-#: collection/admin.py:128
+#: collection/admin.py:129
 msgid "Current accepted name"
 msgstr "現在の受理名"
 
-#: collection/admin.py:141 collection/admin.py:587
+#: collection/admin.py:142 collection/admin.py:594
 msgid "Preview"
 msgstr "プレビュー"
 
-#: collection/admin.py:159
+#: collection/admin.py:160
 #: collection/templates/collection/specimen_detail.html:97
 msgid "Plot survey (legacy PhD data)"
 msgstr "プロット調査（博士研究の旧データ）"
 
-#: collection/admin.py:169 collection/models.py:631
+#: collection/admin.py:170 collection/models.py:631
 msgid "iNaturalist observations"
 msgstr "iNaturalist 観察記録"
 
-#: collection/admin.py:174 collection/admin.py:654
+#: collection/admin.py:175 collection/admin.py:661
 msgid "Observation"
 msgstr "観察記録"
 
-#: collection/admin.py:185
+#: collection/admin.py:186
 msgid "User"
 msgstr "ユーザー"
 
-#: collection/admin.py:192 collection/admin.py:219 collection/admin.py:617
+#: collection/admin.py:193 collection/admin.py:220 collection/admin.py:624
 msgid "Yes"
 msgstr "はい"
 
-#: collection/admin.py:192 collection/admin.py:617
+#: collection/admin.py:193 collection/admin.py:624
 msgid "No"
 msgstr "いいえ"
 
-#: collection/admin.py:203
+#: collection/admin.py:204
 msgid "has photos"
 msgstr "写真あり"
 
-#: collection/admin.py:209
+#: collection/admin.py:210
 msgid "has DNA"
 msgstr "DNAあり"
 
-#: collection/admin.py:215
+#: collection/admin.py:216
 msgid "editable by me"
 msgstr "自分が編集できる"
 
-#: collection/admin.py:279
+#: collection/admin.py:280
 msgid "Number, collector, locality, taxon, JNG ID or photo file name"
 msgstr "番号・採集者・産地・分類群・JNG ID・写真ファイル名"
 
-#: collection/admin.py:288
+#: collection/admin.py:289
 #: collection/templates/collection/specimen_detail.html:29
 msgid "Collection"
 msgstr "採集"
 
-#: collection/admin.py:293 collection/templates/collection/dna_detail.html:39
+#: collection/admin.py:294 collection/templates/collection/dna_detail.html:39
 #: collection/templates/collection/specimen_detail.html:38
 #: collection/templates/collection/specimen_detail.html:41
 msgid "Locality"
 msgstr "産地"
 
-#: collection/admin.py:300
+#: collection/admin.py:301
 msgid "Description"
 msgstr "形質"
 
-#: collection/admin.py:301
+#: collection/admin.py:302
 #: collection/templates/collection/specimen_detail.html:50
 msgid "Voucher"
 msgstr "証拠標本"
 
-#: collection/admin.py:307 collection/templates/collection/dna_detail.html:30
+#: collection/admin.py:308 collection/templates/collection/dna_detail.html:30
 #: collection/templates/collection/specimen_detail.html:88
 msgid "Notes"
 msgstr "備考"
 
-#: collection/admin.py:308
+#: collection/admin.py:309
 msgid "Review"
 msgstr "確認"
 
-#: collection/admin.py:309
+#: collection/admin.py:310
 msgid "Access"
 msgstr "アクセス権"
 
-#: collection/admin.py:339 collection/tables.py:45 collection/tables.py:126
+#: collection/admin.py:340 collection/tables.py:45 collection/tables.py:126
 #: collection/templates/collection/dna_detail.html:34
 #: collection/templates/collection/dna_detail.html:36
 msgid "Specimen"
 msgstr "標本"
 
-#: collection/admin.py:343
+#: collection/admin.py:344
 msgid "Current determination"
 msgstr "現在の同定"
 
-#: collection/admin.py:348 collection/tables.py:51
+#: collection/admin.py:349 collection/tables.py:51
 #: collection/templates/collection/dna_detail.html:37
 #: collection/templates/collection/specimen_detail.html:33
 #: collection/templates/collection/specimen_detail.html:72
 msgid "Date"
 msgstr "日付"
 
-#: collection/admin.py:352 collection/admin.py:658 collection/admin.py:662
+#: collection/admin.py:353 collection/admin.py:665 collection/admin.py:669
 #: collection/tables.py:52
 #: collection/templates/collection/specimen_detail.html:111
 msgid "Photos"
 msgstr "写真"
 
-#: collection/admin.py:356 collection/tables.py:53
+#: collection/admin.py:357 collection/tables.py:53
 #: collection/templates/collection/specimen_detail.html:86
 #: templates/_topbar.html:9
 msgid "DNA"
 msgstr "DNA"
 
-#: collection/admin.py:371
+#: collection/admin.py:372
 #, python-brace-format
 msgid "Granted edit access for {user} on {n} specimen."
 msgid_plural "Granted edit access for {user} on {n} specimens."
 msgstr[0] "{user} に標本 {n} 点の編集権限を与えました。"
 
-#: collection/admin.py:374
+#: collection/admin.py:375
 #, python-brace-format
 msgid "Removed edit access for {user} on {n} specimen."
 msgid_plural "Removed edit access for {user} on {n} specimens."
 msgstr[0] "{user} の標本 {n} 点の編集権限を取り消しました。"
 
-#: collection/admin.py:378
+#: collection/admin.py:379
 #, python-brace-format
 msgid "Skipped {n} you cannot edit."
 msgstr "編集権限のない {n} 点は飛ばしました。"
 
-#: collection/admin.py:385
+#: collection/admin.py:386
 msgid "Grant edit access"
 msgstr "編集権限を与える"
 
-#: collection/admin.py:385
+#: collection/admin.py:386
 msgid "Revoke edit access"
 msgstr "編集権限を取り消す"
 
-#: collection/admin.py:395
+#: collection/admin.py:396
 msgid "Grant edit access to a user…"
 msgstr "ユーザーに編集権限を与える…"
 
-#: collection/admin.py:399
+#: collection/admin.py:400
 msgid "Revoke a user's edit access…"
 msgstr "ユーザーの編集権限を取り消す…"
 
-#: collection/admin.py:403
+#: collection/admin.py:404
 msgid "Print herbarium labels (PDF)"
 msgstr "標本ラベルを印刷（PDF）"
 
-#: collection/admin.py:407
+#: collection/admin.py:408
 #, python-brace-format
 msgid ""
 "Labels can be made for at most {max} specimens at a time; you selected {n}."
-msgstr "ラベルは一度に {max} 件までしか作成できません（{n} 件選択されています）。"
+msgstr ""
+"ラベルは一度に {max} 件までしか作成できません（{n} 件選択されています）。"
 
-#: collection/admin.py:413
+#: collection/admin.py:414
 msgid "Mark as reviewed (clear 'needs review')"
 msgstr "確認済みにする（「要確認」を外す）"
 
-#: collection/admin.py:416
+#: collection/admin.py:423
 #, python-brace-format
 msgid "Marked {n} specimen as reviewed."
 msgid_plural "Marked {n} specimens as reviewed."
 msgstr[0] "標本 {n} 点を確認済みにしました。"
 
-#: collection/admin.py:433
-#: collection/templates/collection/specimen_list.html:5
+#: collection/admin.py:440 collection/templates/collection/specimen_list.html:5
 #: collection/templates/collection/taxon_list.html:16 templates/_topbar.html:7
 #: templates/base.html:6
 msgid "Specimens"
 msgstr "標本"
 
-#: collection/admin.py:439 collection/models.py:222 collection/models.py:553
+#: collection/admin.py:446 collection/models.py:222 collection/models.py:553
 msgid "source"
 msgstr "出典"
 
-#: collection/admin.py:443 collection/models.py:220
+#: collection/admin.py:450 collection/models.py:220
 msgid "PPG"
 msgstr "PPG"
 
-#: collection/admin.py:443
+#: collection/admin.py:450
 msgid "WFO"
 msgstr "WFO"
 
-#: collection/admin.py:443
+#: collection/admin.py:450
 msgid "Local (neither)"
 msgstr "ローカル（どちらにもない）"
 
-#: collection/admin.py:471
+#: collection/admin.py:478
 msgid "Start of the name, e.g. 'Asplenium nid'"
 msgstr "学名の先頭部分（例：'Asplenium nid'）"
 
-#: collection/admin.py:478
+#: collection/admin.py:485
 msgid "Classification and source"
 msgstr "分類と出典"
 
-#: collection/admin.py:481
+#: collection/admin.py:488
 msgid "Record"
 msgstr "記録"
 
-#: collection/admin.py:530
+#: collection/admin.py:537
 #: collection/templates/collection/specimen_detail.html:72
 msgid "Accepted name"
 msgstr "受理名"
 
-#: collection/admin.py:534
+#: collection/admin.py:541
 msgid "PPG / WFO record"
 msgstr "PPG／WFO の記録"
 
-#: collection/admin.py:540
+#: collection/admin.py:547
 msgid "Source"
 msgstr "出典"
 
-#: collection/admin.py:544
+#: collection/admin.py:551
 #: collection/templates/collection/specimen_detail.html:70
 msgid "Determinations"
 msgstr "同定履歴"
 
-#: collection/admin.py:591
+#: collection/admin.py:598
 msgid "File"
 msgstr "ファイル"
 
-#: collection/admin.py:613
+#: collection/admin.py:620
 msgid "linked to a specimen"
 msgstr "標本と紐づけ済み"
 
-#: collection/admin.py:620
+#: collection/admin.py:627
 msgid "no"
 msgstr "いいえ"
 
-#: collection/admin.py:626 collection/models.py:640
+#: collection/admin.py:633 collection/models.py:640
 #: collection/preferences.py:24
 msgid "iNaturalist username"
 msgstr "iNaturalist ユーザー名"
 
-#: collection/admin.py:627
+#: collection/admin.py:634
 msgid "or project (slug)"
 msgstr "またはプロジェクト（スラッグ）"
 
-#: collection/admin.py:628
+#: collection/admin.py:635
 msgid "Fetch everything (not only changes since last sync)"
 msgstr "すべて取得する（前回の同期以降の変更だけでなく）"
 
-#: collection/admin.py:669
+#: collection/admin.py:676
 msgid "Differences from specimen"
 msgstr "標本との違い"
 
-#: collection/admin.py:673
+#: collection/admin.py:680
 msgid "not linked"
 msgstr "未紐づけ"
 
-#: collection/admin.py:674
+#: collection/admin.py:681
 msgid "none"
 msgstr "なし"
 
-#: collection/admin.py:687
+#: collection/admin.py:694
 msgid "Give a username or a project."
 msgstr "ユーザー名かプロジェクトを入力してください。"
 
-#: collection/admin.py:696
+#: collection/admin.py:703
 #, python-brace-format
 msgid "iNaturalist sync failed: {error}"
 msgstr "iNaturalist との同期に失敗しました：{error}"
 
-#: collection/admin.py:698
+#: collection/admin.py:705
 #, python-brace-format
 msgid "{new} new and {updated} updated observations."
 msgstr "新規 {new} 件、更新 {updated} 件の観察記録。"
 
-#: collection/admin.py:706
+#: collection/admin.py:713
 #: collection/templates/admin/collection/inatobservation/change_list.html:4
 msgid "Sync from iNaturalist"
 msgstr "iNaturalist から同期"
 
-#: collection/admin.py:710
+#: collection/admin.py:717
 msgid "Create specimens from selected observations (downloads photos)"
 msgstr "選択した観察記録から標本を作成（写真をダウンロード）"
 
-#: collection/admin.py:713
+#: collection/admin.py:720
 msgid "You may not add specimens."
 msgstr "標本を追加する権限がありません。"
 
-#: collection/admin.py:728
+#: collection/admin.py:735
 #, python-brace-format
 msgid "Created {n} specimen."
 msgid_plural "Created {n} specimens."
 msgstr[0] "標本を {n} 点作成しました。"
 
-#: collection/admin.py:729
+#: collection/admin.py:736
 #, python-brace-format
 msgid "Linked {n} observations to existing specimens."
 msgstr "{n} 件の観察記録を既存の標本に紐づけました。"
 
-#: collection/admin.py:731
+#: collection/admin.py:738
 #, python-brace-format
 msgid "{n} already linked were skipped."
 msgstr "紐づけ済みの {n} 件は飛ばしました。"
 
-#: collection/admin.py:732
+#: collection/admin.py:739
 msgid "New specimens are marked 'needs review'."
 msgstr "新しい標本には「要確認」が付いています。"
 
-#: collection/admin.py:734
+#: collection/admin.py:741
 msgid "Link to specimens by collector number"
 msgstr "採集番号で標本に紐づける"
 
-#: collection/admin.py:739
+#: collection/admin.py:746
 #, python-brace-format
 msgid "Linked {n} observations."
 msgstr "{n} 件の観察記録を紐づけました。"
@@ -440,18 +440,20 @@ msgid ""
 "up in PPG and WFO when you save (e.g. 'Asplenium cf. nidus', 'Hymenophyllum "
 "sp. 2', 'Clethra mexicana')."
 msgstr ""
-"書かれたとおりの同定名。「分類群」が空欄の場合、保存時にこの名前を PPG と WFO で照合します（例：'Asplenium cf. "
-"nidus'、'Hymenophyllum sp. 2'、'Clethra mexicana'）。"
+"書かれたとおりの同定名。「分類群」が空欄の場合、保存時にこの名前を PPG と "
+"WFO で照合します（例：'Asplenium cf. nidus'、'Hymenophyllum sp. 2'、'Clethra "
+"mexicana'）。"
 
 #: collection/forms.py:61
 #, python-brace-format
 msgid ""
-"'{name}' is not in PPG or WFO. Did you mean: {suggestions}? Fix the spelling"
-" or pick the name in Taxon. If the name is right, tick '{confirm}' and save "
+"'{name}' is not in PPG or WFO. Did you mean: {suggestions}? Fix the spelling "
+"or pick the name in Taxon. If the name is right, tick '{confirm}' and save "
 "again."
 msgstr ""
-"'{name}' は PPG にも WFO "
-"にもありません。次の名前ではありませんか：{suggestions}。綴りを直すか、「分類群」で名前を選んでください。名前が正しい場合は「{confirm}」にチェックを入れて、もう一度保存してください。"
+"'{name}' は PPG にも WFO にもありません。次の名前ではありませんか："
+"{suggestions}。綴りを直すか、「分類群」で名前を選んでください。名前が正しい場"
+"合は「{confirm}」にチェックを入れて、もう一度保存してください。"
 
 #: collection/forms.py:117
 msgid "Give the scientific name (or at least the genus)."
@@ -462,7 +464,9 @@ msgstr "学名（少なくとも属名）を入力してください。"
 msgid ""
 "'{name}' is already in PPG as {taxon}. Use that name instead of adding a "
 "local one."
-msgstr "'{name}' は PPG に {taxon} としてすでにあります。ローカル名を追加せず、その名前を使ってください。"
+msgstr ""
+"'{name}' は PPG に {taxon} としてすでにあります。ローカル名を追加せず、その名"
+"前を使ってください。"
 
 #: collection/forms.py:132
 #, python-brace-format
@@ -471,8 +475,8 @@ msgid ""
 "'Name as written' on the determination and it is added from WFO "
 "automatically."
 msgstr ""
-"'{name}' は WFO に {wfo_name} としてすでにあります。追加は不要です。同定の「書かれたとおりの名前」に入力すれば、WFO "
-"から自動で追加されます。"
+"'{name}' は WFO に {wfo_name} としてすでにあります。追加は不要です。同定の"
+"「書かれたとおりの名前」に入力すれば、WFO から自動で追加されます。"
 
 #: collection/forms.py:138
 #, python-brace-format
@@ -480,8 +484,9 @@ msgid ""
 "'{name}' is not in PPG or WFO. Did you mean: {suggestions}? If the name is "
 "right, tick '{confirm}' and save again."
 msgstr ""
-"'{name}' は PPG にも WFO "
-"にもありません。次の名前ではありませんか：{suggestions}。名前が正しい場合は「{confirm}」にチェックを入れて、もう一度保存してください。"
+"'{name}' は PPG にも WFO にもありません。次の名前ではありませんか："
+"{suggestions}。名前が正しい場合は「{confirm}」にチェックを入れて、もう一度保"
+"存してください。"
 
 #: collection/forms.py:145
 #, python-brace-format
@@ -489,15 +494,17 @@ msgid ""
 "'{name}' is NOT in PPG or WFO. It was saved as a local name and flagged for "
 "review. Its genus '{genus}' is not in PPG or WFO either."
 msgstr ""
-"'{name}' は PPG にも WFO にもありません。ローカル名として保存し、「要確認」を付けました。属名 '{genus}' も PPG・WFO"
-" にありません。"
+"'{name}' は PPG にも WFO にもありません。ローカル名として保存し、「要確認」を"
+"付けました。属名 '{genus}' も PPG・WFO にありません。"
 
 #: collection/forms.py:148
 #, python-brace-format
 msgid ""
 "'{name}' is NOT in PPG or WFO. It was saved as a local name and flagged for "
 "review."
-msgstr "'{name}' は PPG にも WFO にもありません。ローカル名として保存し、「要確認」を付けました。"
+msgstr ""
+"'{name}' は PPG にも WFO にもありません。ローカル名として保存し、「要確認」を"
+"付けました。"
 
 #: collection/inat.py:173
 #, python-brace-format
@@ -559,9 +566,11 @@ msgstr "表示名"
 
 #: collection/models.py:48
 msgid ""
-"Display name; leave blank to use first + last name. Use for names that don't"
-" split, e.g. 'Fukien Exp.'"
-msgstr "表示名。空欄の場合は名＋姓を使います。分けられない名前に使います（例：'Fukien Exp.'）。"
+"Display name; leave blank to use first + last name. Use for names that don't "
+"split, e.g. 'Fukien Exp.'"
+msgstr ""
+"表示名。空欄の場合は名＋姓を使います。分けられない名前に使います"
+"（例：'Fukien Exp.'）。"
 
 #: collection/models.py:51 collection/models.py:146 collection/models.py:350
 #: collection/models.py:509 collection/models.py:581
@@ -1060,7 +1069,8 @@ msgid "informal name"
 msgstr "非公式名"
 
 #: collection/models.py:459
-msgid "Name for things without a scientific name, e.g. 'Liverwort', ハシゴシダ."
+msgid ""
+"Name for things without a scientific name, e.g. 'Liverwort', ハシゴシダ."
 msgstr "学名のないものの名前（例：'Liverwort'、ハシゴシダ）。"
 
 #: collection/models.py:461
@@ -1357,25 +1367,28 @@ msgstr "画面の言語。空欄：ブラウザの言語に従う。"
 #: collection/ppg.py:488
 #, python-brace-format
 msgid ""
-"'{name}' is NOT in PPG or WFO (local name). It is kept, but please make sure"
-" the spelling is right. Similar names: {suggestions}."
+"'{name}' is NOT in PPG or WFO (local name). It is kept, but please make sure "
+"the spelling is right. Similar names: {suggestions}."
 msgstr ""
-"'{name}' は PPG にも WFO "
-"にもありません（ローカル名）。そのまま使いますが、綴りが正しいか確認してください。似た名前：{suggestions}。"
+"'{name}' は PPG にも WFO にもありません（ローカル名）。そのまま使いますが、綴"
+"りが正しいか確認してください。似た名前：{suggestions}。"
 
 #: collection/ppg.py:491
 #, python-brace-format
 msgid ""
-"'{name}' is NOT in PPG or WFO (local name). It is kept, but please make sure"
-" the spelling is right."
-msgstr "'{name}' は PPG にも WFO にもありません（ローカル名）。そのまま使いますが、綴りが正しいか確認してください。"
+"'{name}' is NOT in PPG or WFO (local name). It is kept, but please make sure "
+"the spelling is right."
+msgstr ""
+"'{name}' は PPG にも WFO にもありません（ローカル名）。そのまま使いますが、綴"
+"りが正しいか確認してください。"
 
 #: collection/ppg.py:495
 #, python-brace-format
 msgid ""
 "'{name}' is a synonym in {source}; it is shown as the accepted name "
 "{accepted}."
-msgstr "'{name}' は {source} では異名です。受理名 {accepted} として表示されます。"
+msgstr ""
+"'{name}' は {source} では異名です。受理名 {accepted} として表示されます。"
 
 #: collection/ppg.py:498 collection/wfo.py:309
 #, python-brace-format
@@ -1395,11 +1408,11 @@ msgstr "'{name}' を PPG の学名 {ppg_name} と読みました。"
 #: collection/ppg.py:586
 #, python-brace-format
 msgid ""
-"PPG has {n} names '{name}' with different authors; used {used}. If you meant"
-" another, add the author or pick it in the Taxon field."
+"PPG has {n} names '{name}' with different authors; used {used}. If you meant "
+"another, add the author or pick it in the Taxon field."
 msgstr ""
-"PPG には著者の異なる '{name}' が {n} 件あります。{used} "
-"を使いました。別の学名のつもりなら、著者名を加えるか「分類群」で選んでください。"
+"PPG には著者の異なる '{name}' が {n} 件あります。{used} を使いました。別の学"
+"名のつもりなら、著者名を加えるか「分類群」で選んでください。"
 
 #: collection/ppg.py:595
 #, python-brace-format
@@ -1409,10 +1422,11 @@ msgstr "'{name}' を WFO の学名 {wfo_name} と読みました。"
 #: collection/ppg.py:600
 #, python-brace-format
 msgid ""
-"WFO has {n} names '{name}' with different authors; used {used}. If you meant"
-" another, add the author."
+"WFO has {n} names '{name}' with different authors; used {used}. If you meant "
+"another, add the author."
 msgstr ""
-"WFO には著者の異なる '{name}' が {n} 件あります。{used} を使いました。別の学名のつもりなら、著者名を加えてください。"
+"WFO には著者の異なる '{name}' が {n} 件あります。{used} を使いました。別の学"
+"名のつもりなら、著者名を加えてください。"
 
 #: collection/ppg.py:611
 #, python-brace-format
@@ -1461,9 +1475,11 @@ msgstr "{record} を編集する権限がありません（{n} 行目）。"
 #: collection/resources.py:85
 #, python-brace-format
 msgid ""
-"Unknown column: {unknown}. Check the spelling against the template (download"
-" it from this page); expected columns are: {expected}."
-msgstr "不明な列：{unknown}。テンプレート（このページからダウンロード）と綴りを確認してください。使える列：{expected}。"
+"Unknown column: {unknown}. Check the spelling against the template (download "
+"it from this page); expected columns are: {expected}."
+msgstr ""
+"不明な列：{unknown}。テンプレート（このページからダウンロード）と綴りを確認し"
+"てください。使える列：{expected}。"
 
 #: collection/resources.py:122
 #, python-brace-format
@@ -1473,7 +1489,8 @@ msgstr "'{value}' は数値ではありません。"
 #: collection/resources.py:144
 #, python-brace-format
 msgid "'{value}' matches more than one person ({names}): use the full name."
-msgstr "'{value}' は複数の人物に一致します（{names}）。フルネームで入力してください。"
+msgstr ""
+"'{value}' は複数の人物に一致します（{names}）。フルネームで入力してください。"
 
 #: collection/resources.py:156
 #, python-brace-format
@@ -1487,26 +1504,33 @@ msgstr "新しい採集者は、先に「データ入力 → 人物」で追加�
 #: collection/resources.py:185
 #, python-brace-format
 msgid ""
-"No specimen '{value}'. Use the label shown on the specimen page, e.g. 'Nitta"
-" 4466'."
-msgstr "標本 '{value}' はありません。標本ページに表示されるラベル（例：'Nitta 4466'）を使ってください。"
+"No specimen '{value}'. Use the label shown on the specimen page, e.g. 'Nitta "
+"4466'."
+msgstr ""
+"標本 '{value}' はありません。標本ページに表示されるラベル（例：'Nitta 4466'）"
+"を使ってください。"
 
 #: collection/resources.py:195
 msgid ""
 "Leave empty for new specimens. Filled in when you export specimens to "
 "correct them; keep it then."
-msgstr "新しい標本では空欄にします。修正のために標本を書き出すと入っているので、そのときは残してください。"
+msgstr ""
+"新しい標本では空欄にします。修正のために標本を書き出すと入っているので、その"
+"ときは残してください。"
 
 #: collection/resources.py:196
 msgid ""
 "Required. Main collector as listed under People: full name (Joel Nitta) or "
 "surname (Nitta)."
-msgstr "必須。「人物」に登録されている主採集者：フルネーム（Joel Nitta）または姓（Nitta）。"
+msgstr ""
+"必須。「人物」に登録されている主採集者：フルネーム（Joel Nitta）または姓"
+"（Nitta）。"
 
 #: collection/resources.py:197
 msgid ""
 "Required. Collection number, kept as written (4466, 94/059). s.n. if none."
-msgstr "必須。採集番号を書かれたとおりに（4466、94/059）。番号がなければ s.n.。"
+msgstr ""
+"必須。採集番号を書かれたとおりに（4466、94/059）。番号がなければ s.n.。"
 
 #: collection/resources.py:198
 msgid "Letter for parts of one collection: A, B…"
@@ -1594,8 +1618,8 @@ msgid ""
 "Hymenophyllum sp. 2. Checked against PPG (pteridophytes) and WFO (other "
 "plants)."
 msgstr ""
-"書かれたとおりの同定名：Asplenium nidus、Asplenium cf. nidus、Hymenophyllum sp. "
-"2。PPG（シダ植物）と WFO（その他の植物）で照合します。"
+"書かれたとおりの同定名：Asplenium nidus、Asplenium cf. nidus、Hymenophyllum "
+"sp. 2。PPG（シダ植物）と WFO（その他の植物）で照合します。"
 
 #: collection/resources.py:221
 msgid "Who identified it."
@@ -1610,7 +1634,8 @@ msgid ""
 "Put yes to keep a name that is in neither PPG nor WFO when the import "
 "suggests similar names (it is then flagged for review)."
 msgstr ""
-"PPG にも WFO にもない名前で、取り込み時に似た名前が提案されたとき、その名前を使うなら yes と入力します（「要確認」が付きます）。"
+"PPG にも WFO にもない名前で、取り込み時に似た名前が提案されたとき、その名前を"
+"使うなら yes と入力します（「要確認」が付きます）。"
 
 #: collection/resources.py:316
 msgid "Required: the main collector."
@@ -1628,9 +1653,11 @@ msgstr "{label} はこのファイルの {n} 行目にもあります。"
 #: collection/resources.py:326
 #, python-brace-format
 msgid ""
-"{label} is already in the database. To correct it, edit it in data entry, or"
-" export it and import it again with its id."
-msgstr "{label} はすでにデータベースにあります。修正するには、データ入力で編集するか、書き出して id 付きで取り込み直してください。"
+"{label} is already in the database. To correct it, edit it in data entry, or "
+"export it and import it again with its id."
+msgstr ""
+"{label} はすでにデータベースにあります。修正するには、データ入力で編集する"
+"か、書き出して id 付きで取り込み直してください。"
 
 #: collection/resources.py:334
 #, python-brace-format
@@ -1685,7 +1712,9 @@ msgstr "座標が 0, 0 です。入力漏れと思われます。"
 msgid ""
 "Coordinates {lat}, {lon} are outside {country}: check the signs (south and "
 "west are negative)."
-msgstr "座標 {lat}, {lon} は {country} の外です。符号を確認してください（南緯・西経は負の値）。"
+msgstr ""
+"座標 {lat}, {lon} は {country} の外です。符号を確認してください（南緯・西経は"
+"負の値）。"
 
 #: collection/resources.py:373
 #, python-brace-format
@@ -1698,8 +1727,9 @@ msgid ""
 "'{name}' is not in PPG or WFO. Did you mean: {suggestions}? Fix the "
 "spelling, or put yes in keep_name if the name is right."
 msgstr ""
-"'{name}' は PPG にも WFO にもありません。次の名前ではありませんか：{suggestions}。綴りを直すか、名前が正しければ "
-"keep_name に yes と入力してください。"
+"'{name}' は PPG にも WFO にもありません。次の名前ではありませんか："
+"{suggestions}。綴りを直すか、名前が正しければ keep_name に yes と入力してくだ"
+"さい。"
 
 #: collection/resources.py:396
 #, python-brace-format
@@ -1709,7 +1739,8 @@ msgstr "名前 '{name}'：{warning}"
 #: collection/resources.py:434
 msgid ""
 "Required. Unique DNA ID, e.g. JNG0001. An existing ID updates that record."
-msgstr "必須。重複しない DNA ID（例：JNG0001）。既存の ID ならその記録を更新します。"
+msgstr ""
+"必須。重複しない DNA ID（例：JNG0001）。既存の ID ならその記録を更新します。"
 
 #: collection/resources.py:435
 msgid ""
@@ -1768,10 +1799,11 @@ msgstr "入力内容"
 #: collection/spreadsheet.py:43
 msgid ""
 "Fill in one row per record on the first sheet, then use Import in data "
-"entry. Nothing is saved until you have seen a preview and confirmed it. Dark"
-" green columns are required."
+"entry. Nothing is saved until you have seen a preview and confirmed it. Dark "
+"green columns are required."
 msgstr ""
-"最初のシートに1行1件で入力し、データ入力の「インポート」で取り込みます。プレビューを確認して確定するまで何も保存されません。濃い緑の列は必須です。"
+"最初のシートに1行1件で入力し、データ入力の「インポート」で取り込みます。プレ"
+"ビューを確認して確定するまで何も保存されません。濃い緑の列は必須です。"
 
 #: collection/spreadsheet.py:54
 msgid "People"
@@ -1828,7 +1860,8 @@ msgid ""
 "Give a user permission to edit <strong>%(n)s</strong> selected specimen."
 msgid_plural ""
 "Give a user permission to edit <strong>%(n)s</strong> selected specimens."
-msgstr[0] "選択した標本 <strong>%(n)s</strong> 点の編集権限をユーザーに与えます。"
+msgstr[0] ""
+"選択した標本 <strong>%(n)s</strong> 点の編集権限をユーザーに与えます。"
 
 #: collection/templates/admin/collection/grant_edit.html:6
 #, python-format
@@ -1838,7 +1871,9 @@ msgid ""
 msgid_plural ""
 "Remove a user's extra permission to edit <strong>%(n)s</strong> selected "
 "specimens."
-msgstr[0] "選択した標本 <strong>%(n)s</strong> 点について、ユーザーに追加で与えた編集権限を取り消します。"
+msgstr[0] ""
+"選択した標本 <strong>%(n)s</strong> 点について、ユーザーに追加で与えた編集権"
+"限を取り消します。"
 
 #: collection/templates/admin/collection/grant_edit.html:7
 #, python-format
@@ -1867,8 +1902,8 @@ msgid ""
 "Fetch observations from iNaturalist's public API. Only observations changed "
 "since your last sync are fetched unless you tick \"fetch everything\"."
 msgstr ""
-"iNaturalist の公開 API "
-"から観察記録を取得します。「すべて取得する」にチェックしない限り、前回の同期以降に変更された観察記録だけを取得します。"
+"iNaturalist の公開 API から観察記録を取得します。「すべて取得する」にチェック"
+"しない限り、前回の同期以降に変更された観察記録だけを取得します。"
 
 #: collection/templates/admin/collection/inatobservation/sync.html:5
 #, python-format
@@ -1883,8 +1918,10 @@ msgid ""
 "can edit are linked automatically; for the others, select them and use "
 "\"Create specimens from selected observations\"."
 msgstr ""
-"採集番号は、採集番号の観察フィールド、または説明欄の名前と番号で始まる行（例：<code>Nitta "
-"4466</code>）から読み取ります。番号が自分の編集できる標本と一致する観察記録は自動で紐づけられます。それ以外は選択して「選択した観察記録から標本を作成」を使ってください。"
+"採集番号は、採集番号の観察フィールド、または説明欄の名前と番号で始まる行"
+"（例：<code>Nitta 4466</code>）から読み取ります。番号が自分の編集できる標本と"
+"一致する観察記録は自動で紐づけられます。それ以外は選択して「選択した観察記録"
+"から標本を作成」を使ってください。"
 
 #: collection/templates/admin/collection/inatobservation/sync.html:12
 msgid "Sync"
@@ -2034,7 +2071,9 @@ msgid ""
 "Taxa in the current map view. Zoom or pan to update. Click a name for its "
 "page, or the count to map only that taxon."
 msgstr ""
-"現在の地図の範囲にある分類群です。拡大・移動すると更新されます。名前をクリックするとその分類群のページ、件数をクリックするとその分類群だけを地図に表示します。"
+"現在の地図の範囲にある分類群です。拡大・移動すると更新されます。名前をクリッ"
+"クするとその分類群のページ、件数をクリックするとその分類群だけを地図に表示し"
+"ます。"
 
 #: collection/templates/collection/map.html:40
 msgid "Family unknown"
@@ -2089,8 +2128,7 @@ msgid "contributors"
 msgstr "の貢献者"
 
 #: collection/templates/collection/preferences.html:3
-#: collection/templates/collection/preferences.html:6
-#: templates/_topbar.html:23
+#: collection/templates/collection/preferences.html:6 templates/_topbar.html:28
 msgid "Preferences"
 msgstr "設定"
 
@@ -2266,8 +2304,7 @@ msgstr[0] "異名 %(n)s 件"
 
 #: collection/templates/collection/taxon_detail.html:17
 msgid ""
-"Specimens currently determined as its accepted name, including under "
-"synonyms"
+"Specimens currently determined as its accepted name, including under synonyms"
 msgstr "受理名で現在同定されている標本（異名での同定を含む）"
 
 #: collection/templates/collection/taxon_detail.html:17
@@ -2357,7 +2394,9 @@ msgstr "次へ"
 msgid ""
 "That is {n} specimens; labels can be made for at most {max} at a time. "
 "Narrow the filters and try again."
-msgstr "対象が {n} 件あります。ラベルは一度に {max} 件までしか作成できません。絞り込んでからもう一度お試しください。"
+msgstr ""
+"対象が {n} 件あります。ラベルは一度に {max} 件までしか作成できません。絞り込"
+"んでからもう一度お試しください。"
 
 #: collection/wfo.py:306
 #, python-brace-format
@@ -2373,11 +2412,23 @@ msgstr "（不明）"
 msgid "Nitta Lab Specimens"
 msgstr "ニッタ研 標本"
 
-#: templates/_topbar.html:19
+#: templates/_topbar.html:16
+msgid "Theme: automatic (follows your system). Click to change."
+msgstr "表示: 自動（システムの設定に合わせる）。クリックで切り替え。"
+
+#: templates/_topbar.html:17
+msgid "Theme: light. Click to change."
+msgstr "表示: ライト。クリックで切り替え。"
+
+#: templates/_topbar.html:18
+msgid "Theme: dark. Click to change."
+msgstr "表示: ダーク。クリックで切り替え。"
+
+#: templates/_topbar.html:24
 msgid "Change language"
 msgstr "言語を切り替える"
 
-#: templates/_topbar.html:24
+#: templates/_topbar.html:29
 msgid "Log out"
 msgstr "ログアウト"
 
@@ -2410,7 +2461,8 @@ msgstr "または CSV"
 msgid ""
 "The Excel file has a Help sheet describing each column and a list of People "
 "to choose collectors from."
-msgstr "Excel ファイルには各列の説明シートと、採集者を選ぶための人物一覧があります。"
+msgstr ""
+"Excel ファイルには各列の説明シートと、採集者を選ぶための人物一覧があります。"
 
 #: templates/admin/collection/_bulk_import_help.html:9
 msgid "The Excel file has a Help sheet describing each column."
@@ -2421,43 +2473,51 @@ msgstr "Excel ファイルには各列の説明シートがあります。"
 msgid ""
 "Fill in one row per %(thing)s. Required columns are dark green in the Excel "
 "template."
-msgstr "%(thing)s1件につき1行で入力します。Excel テンプレートでは必須の列が濃い緑です。"
+msgstr ""
+"%(thing)s1件につき1行で入力します。Excel テンプレートでは必須の列が濃い緑で"
+"す。"
 
 #: templates/admin/collection/_bulk_import_help.html:11
 msgid ""
 "Choose the file below and submit. You get a <strong>preview</strong>: "
 "nothing is saved until you press <em>Confirm import</em>."
 msgstr ""
-"下でファイルを選んで送信します。<strong>プレビュー</strong>が表示され、<em>インポートを確定</em>を押すまで何も保存されません。"
+"下でファイルを選んで送信します。<strong>プレビュー</strong>が表示され、<em>イ"
+"ンポートを確定</em>を押すまで何も保存されません。"
 
 #: templates/admin/collection/_bulk_import_help.html:12
 msgid ""
 "If any row has a problem, the whole file is held back and each problem is "
 "listed by row and column. Fix them in your file and upload it again."
 msgstr ""
-"問題のある行が1つでもあると、ファイル全体が取り込まれず、問題が行と列ごとに一覧表示されます。ファイルを直して、もう一度アップロードしてください。"
+"問題のある行が1つでもあると、ファイル全体が取り込まれず、問題が行と列ごとに一"
+"覧表示されます。ファイルを直して、もう一度アップロードしてください。"
 
 #: templates/admin/collection/_bulk_import_help.html:15
 msgid ""
-"Names in the <code>name</code> column are checked against PPG and WFO, as on"
-" the specimen form. A name that looks misspelt stops the import with "
-"suggestions; if it is right, put <code>yes</code> in <code>keep_name</code>."
-" Synonyms, names in neither list and coordinates outside the country are "
+"Names in the <code>name</code> column are checked against PPG and WFO, as on "
+"the specimen form. A name that looks misspelt stops the import with "
+"suggestions; if it is right, put <code>yes</code> in <code>keep_name</code>. "
+"Synonyms, names in neither list and coordinates outside the country are "
 "allowed, but the specimen is marked <em>needs review</em> with a note. To "
 "correct specimens already in the database, export them, edit the file and "
 "import it again (keep the <code>id</code> column)."
 msgstr ""
-"<code>name</code> 列の名前は、標本の入力画面と同じく PPG と WFO "
-"で照合します。綴りの誤りが疑われる名前は、候補を示して取り込みを止めます。名前が正しい場合は <code>keep_name</code> に "
-"<code>yes</code> "
-"と入力してください。異名、どちらのリストにもない名前、国の範囲外の座標は取り込めますが、標本にメモ付きで<em>要確認</em>が付きます。すでにデータベースにある標本を修正するには、書き出してファイルを編集し、取り込み直します（<code>id</code>"
-" 列は残してください）。"
+"<code>name</code> 列の名前は、標本の入力画面と同じく PPG と WFO で照合しま"
+"す。綴りの誤りが疑われる名前は、候補を示して取り込みを止めます。名前が正しい"
+"場合は <code>keep_name</code> に <code>yes</code> と入力してください。異名、"
+"どちらのリストにもない名前、国の範囲外の座標は取り込めますが、標本にメモ付き"
+"で<em>要確認</em>が付きます。すでにデータベースにある標本を修正するには、書き"
+"出してファイルを編集し、取り込み直します（<code>id</code> 列は残してくださ"
+"い）。"
 
 #: templates/admin/collection/_bulk_import_help.html:21
 msgid ""
-"Each row names its specimen by label (<code>Nitta 4466</code>). A genomic ID"
-" that already exists updates that record."
-msgstr "各行の標本はラベル（<code>Nitta 4466</code>）で指定します。既存のゲノムIDならその記録を更新します。"
+"Each row names its specimen by label (<code>Nitta 4466</code>). A genomic ID "
+"that already exists updates that record."
+msgstr ""
+"各行の標本はラベル（<code>Nitta 4466</code>）で指定します。既存のゲノムIDなら"
+"その記録を更新します。"
 
 #: templates/admin/collection/_bulk_import_help.html:23
 msgid "Column names stay in English in every language."
@@ -2479,7 +2539,9 @@ msgstr "何も取り込まれていません。次の問題を直してくださ
 msgid ""
 "Correct them in your file and upload it again. Rows are numbered from the "
 "first row under the headers."
-msgstr "ファイルを直して、もう一度アップロードしてください。行番号は見出しの次の行を 1 として数えます。"
+msgstr ""
+"ファイルを直して、もう一度アップロードしてください。行番号は見出しの次の行を "
+"1 として数えます。"
 
 #: templates/admin/collection/bulk_import.html:22
 #: templates/admin/collection/bulk_import.html:24
@@ -2501,8 +2563,7 @@ msgstr "変更なし %(n)s 件。"
 
 #: templates/admin/collection/bulk_import.html:34
 msgid ""
-"These rows can be imported, but will be marked <strong>needs "
-"review</strong>:"
+"These rows can be imported, but will be marked <strong>needs review</strong>:"
 msgstr "次の行は取り込めますが、<strong>要確認</strong>が付きます："
 
 #: templates/admin/collection/bulk_import.html:44

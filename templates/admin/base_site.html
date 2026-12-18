@@ -6,8 +6,9 @@
 
 {% block extrastyle %}{{ block.super }}<link rel="stylesheet" href="{% static 'collection/site.css' %}">{% endblock %}
 
-{# Light mode only, like the browse pages (no dark mode switch). #}
-{% block dark-mode-vars %}{% endblock %}
+{# Django's dark colours, but our theme script (shared with the browse pages) instead of the admin's. #}
+{% block dark-mode-vars %}<link rel="stylesheet" href="{% static 'admin/css/dark_mode.css' %}">
+<script src="{% static 'collection/theme.js' %}"></script>{% endblock %}
 
 {% block header %}{% include "_topbar.html" %}{% endblock %}
 

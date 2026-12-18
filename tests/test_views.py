@@ -128,7 +128,10 @@ def test_same_top_bar_everywhere(client, student, url, active):
     assert 'class="nk-topbar"' in html and "collection/site.css" in html
     assert f'class="active">{active}</a>' in html
     assert html.count('class="active"') == 1
-    assert "View site" not in html and "dark_mode.css" not in html
+    assert "View site" not in html
+    # One light/dark switch, with the same script on browse and data-entry pages.
+    assert html.count('class="nk-theme-toggle"') == 1 and "collection/theme.js" in html
+    assert "admin/js/theme.js" not in html
 
 
 def test_edit_links_only_where_allowed(client, student, data):
@@ -208,3 +211,33 @@ def test_page_scripts_run(client, student, data, page):
            "preferences": reverse("collection:preferences")}[page]
     ok, err = js_check.run_inline_scripts(client.get(url).content.decode())
     assert ok, err
+
+
+THEME_CYCLE = r"""
+let store = {}, listeners = {};
+const dark = process.argv[1] === 'dark';
+globalThis.localStorage = {getItem: k => store[k] ?? null, setItem: (k, v) => { store[k] = v; }};
+globalThis.window = {matchMedia: () => ({matches: dark, addEventListener() {}})};
+const root = {dataset: {}};
+globalThis.document = {documentElement: root, addEventListener: (t, f) => { listeners[t] = f; }};
+require(process.argv[2]);
+const seq = [root.dataset.theme + '/' + root.dataset.bsTheme];
+for (let i = 0; i < 3; i++) {
+  listeners.click({target: {closest: () => true}});
+  seq.push(root.dataset.theme + '/' + root.dataset.bsTheme);
+}
+console.log(seq.join(' '));
+"""
+
+
+@pytest.mark.skipif(not js_check.node_available(), reason="needs node")
+@pytest.mark.parametrize("system, expected", [
+    ("light", "auto/light dark/dark light/light auto/light"),
+    ("dark", "auto/dark light/light dark/dark auto/dark"),
+])
+def test_theme_switch_cycles(system, expected):
+    import subprocess
+    from pathlib import Path
+    script = Path(__file__).resolve().parent.parent / "collection/static/collection/theme.js"
+    out = subprocess.run(["node", "-e", THEME_CYCLE, system, str(script)], capture_output=True, text=True)
+    assert out.stdout.strip() == expected, out.stderr

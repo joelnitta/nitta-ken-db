@@ -172,6 +172,12 @@ use the data-entry pages) and add them to the **Lab member** group.
 
 Every change is recorded (History button on any record) and can be reverted.
 
+## Light and dark mode
+
+The ◐ / ☀ / ☾ button in the top bar cycles automatic (follows the computer's setting), light
+and dark. The choice is kept in the browser and covers both the browse pages and data entry
+(`collection/static/collection/theme.js`).
+
 ## Languages
 
 The site is in English and Japanese. The button in the top bar switches language, and

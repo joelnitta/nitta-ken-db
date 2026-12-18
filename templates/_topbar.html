@@ -12,6 +12,11 @@
   </ul>
   {% endif %}
   <div class="nk-user">
+    <button type="button" class="nk-theme-toggle">
+      <span class="nk-theme-auto" title="{% translate 'Theme: automatic (follows your system). Click to change.' %}" aria-label="{% translate 'Theme: automatic (follows your system). Click to change.' %}">◐</span>
+      <span class="nk-theme-light" title="{% translate 'Theme: light. Click to change.' %}" aria-label="{% translate 'Theme: light. Click to change.' %}">☀</span>
+      <span class="nk-theme-dark" title="{% translate 'Theme: dark. Click to change.' %}" aria-label="{% translate 'Theme: dark. Click to change.' %}">☾</span>
+    </button>
     {% get_current_language as LANG %}{% get_available_languages as LANGUAGES %}{% get_language_info_list for LANGUAGES as languages %}
     <form method="post" action="{% url 'collection:set_language' %}" class="nk-lang">{% csrf_token %}
       <input type="hidden" name="next" value="{{ request.get_full_path }}">
