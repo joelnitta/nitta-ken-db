@@ -14,6 +14,33 @@ def family_choices():
     return [(f, f) for f in values]
 
 
+PHOTO_MATCH_CHOICES = [
+    ("unchecked", _("Some photos not checked")),
+    ("checked", _("All photos high confidence or confirmed")),
+    ("rejected", _("Some photos marked as a wrong match")),
+    ("no_image", _("Photo records without an image")),
+]
+
+
+def filter_photo_match(qs, value):
+    """Specimens by how their photos were matched to the Photos library (Photo.match_status)."""
+    from .models import Photo
+
+    def having(**kw):
+        return Photo.objects.filter(**kw).values("specimen_id")
+
+    if value == "unchecked":
+        return qs.filter(pk__in=having(match_status="unchecked"))
+    if value == "checked":
+        return (qs.filter(pk__in=having(match_status__in=["high", "confirmed"]))
+                .exclude(pk__in=having(match_status__in=["unchecked", "rejected"])))
+    if value == "rejected":
+        return qs.filter(pk__in=having(match_status="rejected"))
+    if value == "no_image":
+        return qs.filter(pk__in=having(image=""))
+    return qs
+
+
 def country_choices():
     values = Specimen.objects.exclude(country="").order_by("country").values_list("country", flat=True).distinct()
     return [(c, c) for c in values]
@@ -31,6 +58,8 @@ class SpecimenFilter(df.FilterSet):
     year_max = df.NumberFilter(field_name="year", lookup_expr="lte", label=_("Year to"))
     life_stage = df.ChoiceFilter(label=_("Life stage"), choices=Specimen.LIFE_STAGES)
     has_photo = df.BooleanFilter(method="filter_has", label=_("Has photos"))
+    photo_match = df.ChoiceFilter(label=_("Photo match"), choices=PHOTO_MATCH_CHOICES,
+                                  method="filter_photo_match")
     has_dna = df.BooleanFilter(method="filter_has", label=_("Has DNA"))
     needs_review = df.BooleanFilter(label=_("Needs review"))
     bbox = df.CharFilter(method="filter_bbox", widget=forms.HiddenInput,
@@ -87,6 +116,9 @@ class SpecimenFilter(df.FilterSet):
         if west <= east:
             return qs.filter(decimal_longitude__gte=west, decimal_longitude__lte=east)
         return qs.filter(Q(decimal_longitude__gte=west) | Q(decimal_longitude__lte=east))
+
+    def filter_photo_match(self, qs, name, value):
+        return filter_photo_match(qs, value)
 
     def filter_has(self, qs, name, value):
         related = {"has_photo": "photos", "has_dna": "dna_extractions"}[name]

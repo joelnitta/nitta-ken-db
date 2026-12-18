@@ -216,3 +216,18 @@ def test_specimen_photo_match_filter(client, student, make_specimen):
     assert numbers("checked") == ["2"]
     assert numbers("rejected") == ["3"]
     assert numbers("no_image") == ["3", "4"]
+
+
+def test_browse_photo_match_filter(client, student, make_specimen):
+    a = make_specimen(student, number="1")
+    Photo.objects.create(specimen=a, original_filename="A", match_status="unchecked", image="photos/1/a.jpg")
+    b = make_specimen(student, number="2")
+    Photo.objects.create(specimen=b, original_filename="B", match_status="high", image="photos/2/b.jpg")
+    Photo.objects.create(specimen=b, original_filename="C", match_status="high", image="photos/2/c.jpg")
+    client.force_login(student)
+    r = client.get("/", {"photo_match": "unchecked"})
+    assert [row.record.record_number for row in r.context["table"].page.object_list] == ["1"]
+    r = client.get("/", {"photo_match": "checked"})
+    rows = r.context["table"].page.object_list
+    assert [row.record.record_number for row in rows] == ["2"] and rows[0].record.photo_count == 2
+    assert "Photo match" in r.content.decode()

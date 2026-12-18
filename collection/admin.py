@@ -38,6 +38,7 @@ from .models import (
     TaxonomyRelease,
     UserProfile,
 )
+from .filters import PHOTO_MATCH_CHOICES, filter_photo_match
 from .permissions import can_edit, can_edit_all, editable_specimens
 
 admin.site.site_header = _("Nitta Lab Specimen Database")
@@ -217,25 +218,10 @@ class PhotoMatchFilter(admin.SimpleListFilter):
     parameter_name = "photo_match"
 
     def lookups(self, request, model_admin):
-        return [
-            ("unchecked", _("Some photos not checked")),
-            ("checked", _("All photos high confidence or confirmed")),
-            ("rejected", _("Some photos marked as a wrong match")),
-            ("no_image", _("Photo records without an image")),
-        ]
+        return PHOTO_MATCH_CHOICES
 
     def queryset(self, request, queryset):
-        v = self.value()
-        if v == "unchecked":
-            return queryset.filter(photos__match_status="unchecked").distinct()
-        if v == "checked":
-            return (queryset.filter(photos__match_status__in=["high", "confirmed"]).distinct()
-                    .exclude(photos__match_status__in=["unchecked", "rejected"]))
-        if v == "rejected":
-            return queryset.filter(photos__match_status="rejected").distinct()
-        if v == "no_image":
-            return queryset.filter(photos__image="").distinct()
-        return queryset
+        return filter_photo_match(queryset, self.value())
 
 
 class HasDnaFilter(HasRelatedFilter):
