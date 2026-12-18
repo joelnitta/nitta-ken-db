@@ -1,11 +1,14 @@
 """Read-only browse pages for logged-in users."""
 
+import copy
+from urllib.parse import urlencode
+
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.db.models import Case, Count, F, OuterRef, Prefetch, Q, Subquery, Value, When
 from django.db.models.functions import Coalesce, NullIf
-from django.http import JsonResponse
+from django.http import JsonResponse, QueryDict
 from django.shortcuts import get_object_or_404, redirect
 from django.urls import reverse
 from django.utils import translation
@@ -76,6 +79,9 @@ def specimen_queryset():
         .prefetch_related(Prefetch("determinations", queryset=Determination.objects.select_related("taxon__accepted")))
         .annotate(photo_count=Count("photos", distinct=True), dna_count=Count("dna_extractions", distinct=True),
                   **current_name_annotations())
+        # Explicit: Django drops Meta.ordering from GROUP BY queries, which left the unsorted
+        # list (and its pages) in no fixed order. pk last makes ties stable.
+        .order_by(*Specimen._meta.ordering, "pk")
     )
 
 
@@ -114,7 +120,8 @@ class SpecimenListView(LoginRequiredMixin, PerPageMixin, SingleTableMixin, Filte
         return specimen_queryset()
 
     def get_table_kwargs(self):
-        return {"can_edit": edit_checker(self.request.user)}
+        return {"can_edit": edit_checker(self.request.user),
+                "list_query": querystring_without(self.request, "page", "per_page", "_export")}
 
     def get(self, request, *args, **kwargs):
         if request.GET.get("_export") == "csv":
@@ -132,6 +139,32 @@ class SpecimenListView(LoginRequiredMixin, PerPageMixin, SingleTableMixin, Filte
         return ctx
 
 
+def browse_neighbours(request, specimen):
+    """Previous and next specimen in the browse list this page was opened from: its filters and
+    sort come in ?list=..., and are applied exactly as the list applies them (SpecimenTable).
+    Without ?list=, the whole collection in the list's default order."""
+    list_query = request.GET.get("list", "")
+    list_request = copy.copy(request)
+    list_request.GET = QueryDict(list_query)
+    filterset = SpecimenFilter(list_request.GET, queryset=specimen_queryset(), request=list_request)
+    table = SpecimenTable(filterset.qs)
+    RequestConfig(list_request, paginate=False).configure(table)
+    ids = list(table.data.data.values_list("pk", flat=True))
+    try:
+        i = ids.index(specimen.pk)
+    except ValueError:
+        return None  # not in that list (e.g. edited since, so no longer matches the filters)
+    suffix = "?" + urlencode({"list": list_query}) if list_query else ""
+
+    def url(pk):
+        return reverse("collection:specimen_detail", args=[pk]) + suffix
+
+    return {"previous_url": url(ids[i - 1]) if i > 0 else "",
+            "next_url": url(ids[i + 1]) if i + 1 < len(ids) else "",
+            "position": i + 1, "total": len(ids),
+            "list_url": reverse("collection:specimen_list") + ("?" + list_query if list_query else "")}
+
+
 class SpecimenDetailView(LoginRequiredMixin, DetailView):
     model = Specimen
     template_name = "collection/specimen_detail.html"
@@ -147,6 +180,7 @@ class SpecimenDetailView(LoginRequiredMixin, DetailView):
         ctx["plot_survey"] = getattr(spec, "plot_survey", None) if hasattr(spec, "plot_survey") else None
         ctx["history"] = spec.history.select_related("history_user")[:20]
         ctx["label"] = label_preview(spec)
+        ctx["nav"] = browse_neighbours(self.request, spec)
         return ctx
 
 

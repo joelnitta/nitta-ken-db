@@ -1,3 +1,5 @@
+from urllib.parse import urlencode
+
 import django_tables2 as tables
 from django.urls import reverse
 from django.utils.html import format_html
@@ -42,7 +44,9 @@ def current_family(specimen):
 
 class SpecimenTable(BrowseTable):
     edit_url_name = "admin:collection_specimen_change"
-    label = tables.Column(verbose_name=gettext_lazy("Specimen"), linkify=True, order_by=("recorded_by__last_name", "record_number_sort", "record_number", "subcollection"),
+    # Links carry the list's filters and sort (?list=...), for previous / next on the specimen page.
+    label = tables.Column(verbose_name=gettext_lazy("Specimen"),
+                          linkify=lambda record, table: table.detail_url(record), order_by=("recorded_by__last_name", "record_number_sort", "record_number", "subcollection"),
                           accessor="pk")
     # sort_name / sort_family are annotated by views.specimen_queryset().
     determination = tables.Column(verbose_name=gettext_lazy("Determination"), empty_values=(), order_by=("sort_name",),
@@ -58,6 +62,14 @@ class SpecimenTable(BrowseTable):
                   "life_stage", "photo_count", "dna_count", "edit"]
         attrs = {"class": "table table-sm table-striped table-hover"}
         per_page = 50
+
+    def __init__(self, data=None, *args, list_query="", **kwargs):
+        self.list_query = list_query
+        super().__init__(data, *args, **kwargs)
+
+    def detail_url(self, record):
+        url = record.get_absolute_url()
+        return f"{url}?{urlencode({'list': self.list_query})}" if self.list_query else url
 
     def render_label(self, record):
         return record.label or f"#{record.pk}"

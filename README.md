@@ -74,6 +74,12 @@ Taxon empty and type it in *Name as written* (e.g. "Asplenium cf. nidus",
 Whether a name is a pteridophyte is not asked: WFO names are non-pteridophytes, and
 for a local name it is guessed from its genus (in PPG, or in WFO).
 
+## Previous / next in browse mode
+
+A specimen's page has **Previous** and **Next** buttons and **Back to list**. They follow
+the specimen list (or map) you opened it from, with its filters and sort, as `?list=...` in
+the page address. Opened any other way, they step through the whole collection.
+
 ## Data entry, one specimen at a time
 
 **Previous** and **Next** on a specimen's data-entry page step through the specimen list

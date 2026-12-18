@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: nitta-ken-db\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-18 10:35+0900\n"
+"POT-Creation-Date: 2026-12-18 10:44+0900\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: Nitta lab\n"
 "Language-Team: Japanese\n"
@@ -43,7 +43,7 @@ msgid "Preview"
 msgstr "プレビュー"
 
 #: collection/admin.py:164
-#: collection/templates/collection/specimen_detail.html:97
+#: collection/templates/collection/specimen_detail.html:109
 msgid "Plot survey (legacy PhD data)"
 msgstr "プロット調査（博士研究の旧データ）"
 
@@ -84,13 +84,13 @@ msgid "Number, collector, locality, taxon, JNG ID or photo file name"
 msgstr "番号・採集者・産地・分類群・JNG ID・写真ファイル名"
 
 #: collection/admin.py:317
-#: collection/templates/collection/specimen_detail.html:29
+#: collection/templates/collection/specimen_detail.html:41
 msgid "Collection"
 msgstr "採集"
 
 #: collection/admin.py:322 collection/templates/collection/dna_detail.html:39
-#: collection/templates/collection/specimen_detail.html:38
-#: collection/templates/collection/specimen_detail.html:41
+#: collection/templates/collection/specimen_detail.html:50
+#: collection/templates/collection/specimen_detail.html:53
 msgid "Locality"
 msgstr "産地"
 
@@ -99,12 +99,12 @@ msgid "Description"
 msgstr "形質"
 
 #: collection/admin.py:330
-#: collection/templates/collection/specimen_detail.html:50
+#: collection/templates/collection/specimen_detail.html:62
 msgid "Voucher"
 msgstr "証拠標本"
 
 #: collection/admin.py:336 collection/templates/collection/dna_detail.html:30
-#: collection/templates/collection/specimen_detail.html:88
+#: collection/templates/collection/specimen_detail.html:100
 msgid "Notes"
 msgstr "備考"
 
@@ -133,7 +133,7 @@ msgstr ""
 "{specimen} を保存しました。次の標本のフォームに共通の項目をコピーしました。内"
 "容を確認してください。"
 
-#: collection/admin.py:458 collection/tables.py:45 collection/tables.py:126
+#: collection/admin.py:458 collection/tables.py:48 collection/tables.py:138
 #: collection/templates/collection/dna_detail.html:34
 #: collection/templates/collection/dna_detail.html:36
 msgid "Specimen"
@@ -143,21 +143,21 @@ msgstr "標本"
 msgid "Current determination"
 msgstr "現在の同定"
 
-#: collection/admin.py:467 collection/tables.py:51
+#: collection/admin.py:467 collection/tables.py:55
 #: collection/templates/collection/dna_detail.html:37
-#: collection/templates/collection/specimen_detail.html:33
-#: collection/templates/collection/specimen_detail.html:72
+#: collection/templates/collection/specimen_detail.html:45
+#: collection/templates/collection/specimen_detail.html:84
 msgid "Date"
 msgstr "日付"
 
 #: collection/admin.py:471 collection/admin.py:819 collection/admin.py:823
-#: collection/tables.py:52
-#: collection/templates/collection/specimen_detail.html:112
+#: collection/tables.py:56
+#: collection/templates/collection/specimen_detail.html:124
 msgid "Photos"
 msgstr "写真"
 
-#: collection/admin.py:475 collection/tables.py:53
-#: collection/templates/collection/specimen_detail.html:86
+#: collection/admin.py:475 collection/tables.py:57
+#: collection/templates/collection/specimen_detail.html:98
 #: templates/_topbar.html:9
 msgid "DNA"
 msgstr "DNA"
@@ -276,7 +276,7 @@ msgid "Record"
 msgstr "記録"
 
 #: collection/admin.py:691
-#: collection/templates/collection/specimen_detail.html:72
+#: collection/templates/collection/specimen_detail.html:84
 msgid "Accepted name"
 msgstr "受理名"
 
@@ -289,7 +289,7 @@ msgid "Source"
 msgstr "出典"
 
 #: collection/admin.py:705
-#: collection/templates/collection/specimen_detail.html:70
+#: collection/templates/collection/specimen_detail.html:82
 msgid "Determinations"
 msgstr "同定履歴"
 
@@ -408,17 +408,17 @@ msgstr "分類群（受理名）"
 msgid "e.g. Hymenophyllum"
 msgstr "例：Hymenophyllum"
 
-#: collection/filters.py:27 collection/filters.py:111 collection/tables.py:50
-#: collection/tables.py:132 collection/templates/collection/taxon_list.html:16
+#: collection/filters.py:27 collection/filters.py:111 collection/tables.py:54
+#: collection/tables.py:144 collection/templates/collection/taxon_list.html:16
 msgid "Family"
 msgstr "科"
 
-#: collection/filters.py:28 collection/filters.py:112 collection/tables.py:133
+#: collection/filters.py:28 collection/filters.py:112 collection/tables.py:145
 msgid "Country"
 msgstr "国"
 
 #: collection/filters.py:29
-#: collection/templates/collection/specimen_detail.html:31
+#: collection/templates/collection/specimen_detail.html:43
 msgid "Collector"
 msgstr "採集者"
 
@@ -431,7 +431,7 @@ msgid "Year to"
 msgstr "年（まで）"
 
 #: collection/filters.py:32
-#: collection/templates/collection/specimen_detail.html:34
+#: collection/templates/collection/specimen_detail.html:46
 msgid "Life stage"
 msgstr "世代"
 
@@ -455,16 +455,16 @@ msgstr "地図の範囲（西,南,東,北）"
 msgid "JNG ID, specimen number, taxon, barcode…"
 msgstr "JNG ID・標本番号・分類群・バーコード…"
 
-#: collection/filters.py:113 collection/tables.py:135
+#: collection/filters.py:113 collection/tables.py:147
 #: collection/templates/collection/dna_detail.html:25
-#: collection/templates/collection/specimen_detail.html:88
+#: collection/templates/collection/specimen_detail.html:100
 msgid "Tissue"
 msgstr "組織"
 
-#: collection/filters.py:114 collection/tables.py:136
+#: collection/filters.py:114 collection/tables.py:148
 #: collection/templates/collection/dna_detail.html:23
 #: collection/templates/collection/dna_detail.html:26
-#: collection/templates/collection/specimen_detail.html:88
+#: collection/templates/collection/specimen_detail.html:100
 msgid "Extraction"
 msgstr "抽出"
 
@@ -774,7 +774,7 @@ msgid "Present in the most recently imported WFO release."
 msgstr "最後に取り込んだ WFO リリースにある。"
 
 #: collection/models.py:145 collection/models.py:368
-#: collection/templates/collection/specimen_detail.html:20
+#: collection/templates/collection/specimen_detail.html:32
 #: collection/templates/collection/taxon_detail.html:9
 #: collection/templates/collection/taxon_list.html:20
 msgid "needs review"
@@ -787,7 +787,7 @@ msgid ""
 msgstr "取り込み時に PPG・WFO と確実に照合できなかった名前に付きます。"
 
 #: collection/models.py:150 collection/models.py:354
-#: collection/templates/collection/specimen_detail.html:61
+#: collection/templates/collection/specimen_detail.html:73
 msgid "not a pteridophyte"
 msgstr "シダ植物以外"
 
@@ -996,7 +996,7 @@ msgid "e.g. 'packet with DNA', '70% EtOH', 'slide'"
 msgstr "例：'packet with DNA'、'70% EtOH'、'slide'"
 
 #: collection/models.py:349
-#: collection/templates/collection/specimen_detail.html:62
+#: collection/templates/collection/specimen_detail.html:74
 msgid "spore voucher"
 msgstr "胞子証拠標本"
 
@@ -1009,7 +1009,7 @@ msgid "sent to"
 msgstr "送付先"
 
 #: collection/models.py:352
-#: collection/templates/collection/specimen_detail.html:59
+#: collection/templates/collection/specimen_detail.html:71
 msgid "missing"
 msgstr "所在不明"
 
@@ -1018,7 +1018,7 @@ msgid "Sample could not be found."
 msgstr "試料が見つからない。"
 
 #: collection/models.py:353
-#: collection/templates/collection/specimen_detail.html:60
+#: collection/templates/collection/specimen_detail.html:72
 msgid "no voucher remaining"
 msgstr "証拠標本なし"
 
@@ -1186,7 +1186,7 @@ msgid "in plot"
 msgstr "プロット内"
 
 #: collection/models.py:533
-#: collection/templates/collection/specimen_detail.html:100
+#: collection/templates/collection/specimen_detail.html:112
 msgid "square"
 msgstr "方形区"
 
@@ -1869,44 +1869,44 @@ msgstr "人物"
 msgid "People (use one of these names as collector)"
 msgstr "人物（採集者にはこの中の名前を使ってください）"
 
-#: collection/tables.py:30 collection/templates/collection/dna_detail.html:16
+#: collection/tables.py:32 collection/templates/collection/dna_detail.html:16
 #: collection/templates/collection/map.html:44
-#: collection/templates/collection/specimen_detail.html:18
+#: collection/templates/collection/specimen_detail.html:30
 #: collection/templates/collection/taxon_detail.html:16
 msgid "Edit in data entry"
 msgstr "データ入力で編集"
 
-#: collection/tables.py:30
+#: collection/tables.py:32
 msgid "Edit"
 msgstr "編集"
 
-#: collection/tables.py:48 collection/tables.py:130
+#: collection/tables.py:52 collection/tables.py:142
 msgid "Determination"
 msgstr "同定"
 
-#: collection/tables.py:95 collection/templates/collection/dna_detail.html:40
-#: collection/templates/collection/specimen_detail.html:72
+#: collection/tables.py:107 collection/templates/collection/dna_detail.html:40
+#: collection/templates/collection/specimen_detail.html:84
 msgid "Identified as"
 msgstr "同定時の名前"
 
-#: collection/tables.py:96 collection/tables.py:165
+#: collection/tables.py:108 collection/tables.py:177
 msgid "Accepted name authorship"
 msgstr "受理名の著者名"
 
-#: collection/tables.py:125
-#: collection/templates/collection/specimen_detail.html:88
+#: collection/tables.py:137
+#: collection/templates/collection/specimen_detail.html:100
 msgid "Genomic ID"
 msgstr "ゲノムID"
 
-#: collection/tables.py:134
+#: collection/tables.py:146
 msgid "Collected"
 msgstr "採集年"
 
-#: collection/tables.py:137 collection/templates/collection/dna_detail.html:28
+#: collection/tables.py:149 collection/templates/collection/dna_detail.html:28
 msgid "Tube"
 msgstr "チューブ"
 
-#: collection/tables.py:138
+#: collection/tables.py:150
 msgid "Barcode"
 msgstr "バーコード"
 
@@ -2083,12 +2083,12 @@ msgid "You can edit DNA records you entered, or of specimens you may edit."
 msgstr "自分が入力したDNA記録、または編集できる標本のDNA記録を編集できます。"
 
 #: collection/templates/collection/dna_detail.html:17
-#: collection/templates/collection/specimen_detail.html:19
+#: collection/templates/collection/specimen_detail.html:31
 msgid "read-only for you"
 msgstr "閲覧のみ"
 
 #: collection/templates/collection/dna_detail.html:27
-#: collection/templates/collection/specimen_detail.html:88
+#: collection/templates/collection/specimen_detail.html:100
 msgid "Plate / well"
 msgstr "プレート／ウェル"
 
@@ -2097,7 +2097,7 @@ msgid "Herbarium barcode"
 msgstr "標本バーコード"
 
 #: collection/templates/collection/dna_detail.html:38
-#: collection/templates/collection/specimen_detail.html:40
+#: collection/templates/collection/specimen_detail.html:52
 msgid "Place"
 msgstr "地域"
 
@@ -2106,39 +2106,39 @@ msgid "Other DNA"
 msgstr "他のDNA"
 
 #: collection/templates/collection/dna_detail.html:47
-#: collection/templates/collection/specimen_detail.html:130
+#: collection/templates/collection/specimen_detail.html:142
 #: templates/admin/change_form_object_tools.html:15
 msgid "History"
 msgstr "履歴"
 
 #: collection/templates/collection/dna_detail.html:50
-#: collection/templates/collection/specimen_detail.html:133
+#: collection/templates/collection/specimen_detail.html:145
 msgid "Created"
 msgstr "作成"
 
 #: collection/templates/collection/dna_detail.html:50
-#: collection/templates/collection/specimen_detail.html:133
+#: collection/templates/collection/specimen_detail.html:145
 msgid "Deleted"
 msgstr "削除"
 
 #: collection/templates/collection/dna_detail.html:50
-#: collection/templates/collection/specimen_detail.html:133
+#: collection/templates/collection/specimen_detail.html:145
 msgid "Changed"
 msgstr "変更"
 
 #: collection/templates/collection/dna_detail.html:50
-#: collection/templates/collection/specimen_detail.html:133
+#: collection/templates/collection/specimen_detail.html:145
 msgid "system"
 msgstr "システム"
 
 #: collection/templates/collection/dna_detail.html:50
-#: collection/templates/collection/specimen_detail.html:133
+#: collection/templates/collection/specimen_detail.html:145
 #, python-format
 msgid "%(action)s by %(who)s"
 msgstr "%(who)s が%(action)s"
 
 #: collection/templates/collection/dna_detail.html:53
-#: collection/templates/collection/specimen_detail.html:136
+#: collection/templates/collection/specimen_detail.html:148
 msgid "Entered by"
 msgstr "入力者："
 
@@ -2238,7 +2238,7 @@ msgid "{n} specimens with coordinates"
 msgstr "座標のある標本 {n} 点"
 
 #: collection/templates/collection/map.html:45
-#: collection/templates/collection/specimen_detail.html:157
+#: collection/templates/collection/specimen_detail.html:169
 msgid "contributors"
 msgstr "の貢献者"
 
@@ -2263,118 +2263,154 @@ msgstr "PPG・WFO にない名前"
 msgid "identified as"
 msgstr "同定時の名前："
 
-#: collection/templates/collection/specimen_detail.html:17
+#: collection/templates/collection/specimen_detail.html:19
+msgid "Back to the list this specimen was opened from"
+msgstr "この標本を開いた一覧に戻る"
+
+#: collection/templates/collection/specimen_detail.html:19
+msgid "Back to list"
+msgstr "一覧に戻る"
+
+#: collection/templates/collection/specimen_detail.html:21
+#: templates/admin/change_form_object_tools.html:8
+msgid "Previous specimen in the list"
+msgstr "一覧の前の標本"
+
+#: collection/templates/collection/specimen_detail.html:21
+#: collection/templates/collection/specimen_detail.html:22
+#: templates/admin/change_form_object_tools.html:8
+msgid "Previous"
+msgstr "前へ"
+
+#: collection/templates/collection/specimen_detail.html:23
+#: templates/admin/change_form_object_tools.html:9
+#, python-format
+msgid "%(position)s of %(total)s"
+msgstr "%(position)s / %(total)s"
+
+#: collection/templates/collection/specimen_detail.html:24
+#: templates/admin/change_form_object_tools.html:10
+msgid "Next specimen in the list"
+msgstr "一覧の次の標本"
+
+#: collection/templates/collection/specimen_detail.html:24
+#: collection/templates/collection/specimen_detail.html:25
+#: templates/admin/change_form_object_tools.html:10
+msgid "Next"
+msgstr "次へ"
+
+#: collection/templates/collection/specimen_detail.html:29
 msgid "Print label"
 msgstr "ラベルを印刷"
 
-#: collection/templates/collection/specimen_detail.html:19
+#: collection/templates/collection/specimen_detail.html:31
 msgid ""
 "You can edit specimens you entered, or ones you have been given access to."
 msgstr "自分が入力した標本、または編集権限を与えられた標本を編集できます。"
 
-#: collection/templates/collection/specimen_detail.html:32
+#: collection/templates/collection/specimen_detail.html:44
 msgid "Number"
 msgstr "番号"
 
-#: collection/templates/collection/specimen_detail.html:42
+#: collection/templates/collection/specimen_detail.html:54
 msgid "Verbatim"
 msgstr "原記載"
 
-#: collection/templates/collection/specimen_detail.html:43
+#: collection/templates/collection/specimen_detail.html:55
 msgid "Coordinates"
 msgstr "座標"
 
-#: collection/templates/collection/specimen_detail.html:44
+#: collection/templates/collection/specimen_detail.html:56
 msgid "original:"
 msgstr "元の値："
 
-#: collection/templates/collection/specimen_detail.html:45
+#: collection/templates/collection/specimen_detail.html:57
 msgid "Elevation"
 msgstr "標高"
 
-#: collection/templates/collection/specimen_detail.html:46
+#: collection/templates/collection/specimen_detail.html:58
 msgid "Field notes"
 msgstr "野外記録"
 
-#: collection/templates/collection/specimen_detail.html:52
+#: collection/templates/collection/specimen_detail.html:64
 msgid "Herbaria"
 msgstr "標本庫"
 
-#: collection/templates/collection/specimen_detail.html:53
+#: collection/templates/collection/specimen_detail.html:65
 msgid "Duplicates"
 msgstr "重複標本"
 
-#: collection/templates/collection/specimen_detail.html:54
+#: collection/templates/collection/specimen_detail.html:66
 msgid "Sheets"
 msgstr "台紙"
 
-#: collection/templates/collection/specimen_detail.html:55
+#: collection/templates/collection/specimen_detail.html:67
 msgid "Preparations"
 msgstr "保存形態"
 
-#: collection/templates/collection/specimen_detail.html:56
+#: collection/templates/collection/specimen_detail.html:68
 msgid "Sent to"
 msgstr "送付先"
 
-#: collection/templates/collection/specimen_detail.html:58
+#: collection/templates/collection/specimen_detail.html:70
 msgid "Flags"
 msgstr "フラグ"
 
-#: collection/templates/collection/specimen_detail.html:64
+#: collection/templates/collection/specimen_detail.html:76
 msgid "Notes:"
 msgstr "備考："
 
-#: collection/templates/collection/specimen_detail.html:65
+#: collection/templates/collection/specimen_detail.html:77
 msgid "Internal:"
 msgstr "内部メモ："
 
-#: collection/templates/collection/specimen_detail.html:66
+#: collection/templates/collection/specimen_detail.html:78
 msgid "Legacy edits:"
 msgstr "旧データの変更記録："
 
-#: collection/templates/collection/specimen_detail.html:72
+#: collection/templates/collection/specimen_detail.html:84
 msgid "By"
 msgstr "同定者"
 
-#: collection/templates/collection/specimen_detail.html:72
+#: collection/templates/collection/specimen_detail.html:84
 msgid "Method"
 msgstr "方法"
 
-#: collection/templates/collection/specimen_detail.html:79
+#: collection/templates/collection/specimen_detail.html:91
 msgid "current"
 msgstr "現在"
 
-#: collection/templates/collection/specimen_detail.html:79
+#: collection/templates/collection/specimen_detail.html:91
 msgid "earlier"
 msgstr "以前"
 
-#: collection/templates/collection/specimen_detail.html:81
-#: collection/templates/collection/specimen_detail.html:92
-#: collection/templates/collection/specimen_detail.html:120
+#: collection/templates/collection/specimen_detail.html:93
+#: collection/templates/collection/specimen_detail.html:104
+#: collection/templates/collection/specimen_detail.html:132
 msgid "None"
 msgstr "なし"
 
-#: collection/templates/collection/specimen_detail.html:91
+#: collection/templates/collection/specimen_detail.html:103
 msgid "tube"
 msgstr "チューブ"
 
-#: collection/templates/collection/specimen_detail.html:99
+#: collection/templates/collection/specimen_detail.html:111
 msgid "Plot:"
 msgstr "プロット："
 
-#: collection/templates/collection/specimen_detail.html:99
+#: collection/templates/collection/specimen_detail.html:111
 msgid "in plot:"
 msgstr "プロット内："
 
-#: collection/templates/collection/specimen_detail.html:117
+#: collection/templates/collection/specimen_detail.html:129
 msgid "Image file not imported yet"
 msgstr "画像ファイルはまだ取り込まれていません"
 
-#: collection/templates/collection/specimen_detail.html:117
+#: collection/templates/collection/specimen_detail.html:129
 msgid "no file"
 msgstr "ファイルなし"
 
-#: collection/templates/collection/specimen_detail.html:126
+#: collection/templates/collection/specimen_detail.html:138
 msgid "observation"
 msgstr "観察記録"
 
@@ -2500,7 +2536,7 @@ msgstr "%(n)s／%(total)s ページ"
 msgid "next"
 msgstr "次へ"
 
-#: collection/views.py:163
+#: collection/views.py:194
 #, python-brace-format
 msgid ""
 "That is {n} specimens; labels can be made for at most {max} at a time. "
@@ -2542,27 +2578,6 @@ msgstr "Django サイト管理"
 #: templates/admin/change_form_object_tools.html:6
 msgid "You have unsaved changes on this specimen. Leave without saving them?"
 msgstr "この標本に保存していない変更があります。保存せずに移動しますか？"
-
-#: templates/admin/change_form_object_tools.html:8
-msgid "Previous specimen in the list"
-msgstr "一覧の前の標本"
-
-#: templates/admin/change_form_object_tools.html:8
-msgid "Previous"
-msgstr "前へ"
-
-#: templates/admin/change_form_object_tools.html:9
-#, python-format
-msgid "%(position)s of %(total)s"
-msgstr "%(position)s / %(total)s"
-
-#: templates/admin/change_form_object_tools.html:10
-msgid "Next specimen in the list"
-msgstr "一覧の次の標本"
-
-#: templates/admin/change_form_object_tools.html:10
-msgid "Next"
-msgstr "次へ"
 
 #: templates/admin/change_form_object_tools.html:17
 msgid "View in browse mode"

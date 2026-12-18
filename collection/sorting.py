@@ -39,6 +39,10 @@ def blanks_last(queryset):
         if isinstance(_output_field(queryset, path), (CharField, TextField)):
             expr = NullIf(expr, Value(""))
         terms.append(expr.desc(nulls_last=True) if descending else expr.asc(nulls_last=True))
+    # Ties (e.g. many specimens from one country) in a fixed order, so pages never overlap
+    # and previous / next on a record follows the list exactly.
+    if terms and not any(isinstance(t, str) and t.lstrip("-") in ("pk", "id") for t in queryset.query.order_by):
+        terms.append(F("pk").asc())
     return queryset.order_by(*terms) if terms else queryset
 
 

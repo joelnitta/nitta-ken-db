@@ -14,6 +14,18 @@
     {% if det.identified_as %}<div class="small text-muted">{% translate "identified as" %} <i>{{ det.identified_as }}</i></div>{% endif %}
   </div>
   <div class="text-end">
+    {% if nav %}
+    <div class="d-flex justify-content-end align-items-center gap-2 mb-2 small" id="record-nav">
+      <a href="{{ nav.list_url }}" title="{% translate 'Back to the list this specimen was opened from' %}">{% translate "Back to list" %}</a>
+      <div class="btn-group btn-group-sm">
+        {% if nav.previous_url %}<a class="btn btn-outline-secondary" rel="prev" href="{{ nav.previous_url }}" title="{% translate 'Previous specimen in the list' %}">‹ {% translate "Previous" %}</a>
+        {% else %}<span class="btn btn-outline-secondary disabled">‹ {% translate "Previous" %}</span>{% endif %}
+        <span class="btn btn-outline-secondary disabled text-body">{% blocktranslate trimmed with position=nav.position total=nav.total %}{{ position }} of {{ total }}{% endblocktranslate %}</span>
+        {% if nav.next_url %}<a class="btn btn-outline-secondary" rel="next" href="{{ nav.next_url }}" title="{% translate 'Next specimen in the list' %}">{% translate "Next" %} ›</a>
+        {% else %}<span class="btn btn-outline-secondary disabled">{% translate "Next" %} ›</span>{% endif %}
+      </div>
+    </div>
+    {% endif %}
     <a class="btn btn-outline-secondary" href="{% url 'collection:specimen_labels' %}?ids={{ object.pk }}" target="_blank">{% translate "Print label" %}</a>
     {% if can_edit %}<a class="btn btn-success" href="{% url 'admin:collection_specimen_change' object.pk %}">✎ {% translate "Edit in data entry" %}</a>
     {% else %}<span class="badge text-bg-light border fw-normal" title="{% translate 'You can edit specimens you entered, or ones you have been given access to.' %}">{% translate "read-only for you" %}</span>{% endif %}

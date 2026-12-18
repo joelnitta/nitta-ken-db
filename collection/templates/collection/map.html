@@ -58,6 +58,8 @@
   const cluster = L.markerClusterGroup();
   const listUrl = "{% url 'collection:specimen_list' %}";
   const baseQuery = "{{ querystring|escapejs }}";
+  // Specimen links carry the map's filters, for previous / next on the specimen page.
+  const detailSuffix = baseQuery ? '?list=' + encodeURIComponent(baseQuery) : '';
   let points = [];
 
   function inBounds(b, p) {
@@ -112,7 +114,7 @@
     points = data.points;
     points.forEach(p => {
       cluster.addLayer(L.marker([p.lat, p.lon]).bindPopup(
-        `<a href="${p.url}">${esc(p.label)}</a><br><i>${esc(p.name)}</i>${p.family ? '<br><span class="text-muted">' + esc(p.family) + '</span>' : ''}`
+        `<a href="${p.url}${detailSuffix}">${esc(p.label)}</a><br><i>${esc(p.name)}</i>${p.family ? '<br><span class="text-muted">' + esc(p.family) + '</span>' : ''}`
         + (p.edit_url ? `<br><a href="${p.edit_url}">✎ ${esc(T.edit)}</a>` : '')));
     });
     map.addLayer(cluster);

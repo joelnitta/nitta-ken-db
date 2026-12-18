@@ -250,3 +250,45 @@ def test_static_urls_carry_a_version_in_development(client, student, settings):
     client.force_login(student)
     html = client.get("/").content.decode()
     assert re.search(r"collection/site\.css\?v=\d+", html) and re.search(r"collection/theme\.js\?v=\d+", html)
+
+
+@pytest.fixture
+def numbered(student, make_specimen):
+    # Specimen numbers sort numerically: 2, 10, 30 (Japan); 20 (Fiji).
+    return {n: make_specimen(student, number=str(n), country=c)
+            for n, c in [(10, "Japan"), (2, "Japan"), (30, "Japan"), (20, "Fiji")]}
+
+
+def test_list_links_carry_filters_and_sort(client, student, numbered):
+    client.force_login(student)
+    html = client.get(reverse("collection:specimen_list"), {"country": "Japan", "sort": "label", "page": "1"}).content.decode()
+    assert f'{numbered[10].get_absolute_url()}?list=country%3DJapan%26sort%3Dlabel"' in html  # no page number
+
+
+def test_detail_previous_next_follow_the_list(client, student, numbered):
+    client.force_login(student)
+    url = numbered[10].get_absolute_url() + "?list=country%3DJapan%26sort%3Dlabel"
+    nav = client.get(url).context["nav"]
+    assert nav["position"] == 2 and nav["total"] == 3
+    assert nav["previous_url"] == numbered[2].get_absolute_url() + "?list=country%3DJapan%26sort%3Dlabel"
+    assert nav["next_url"].startswith(numbered[30].get_absolute_url())
+    assert nav["list_url"] == reverse("collection:specimen_list") + "?country=Japan&sort=label"
+    # Reverse sort turns the order round.
+    nav = client.get(numbered[10].get_absolute_url() + "?list=country%3DJapan%26sort%3D-label").context["nav"]
+    assert nav["previous_url"].startswith(numbered[30].get_absolute_url())
+
+
+def test_detail_nav_ends_and_whole_collection(client, student, numbered):
+    client.force_login(student)
+    nav = client.get(numbered[2].get_absolute_url() + "?list=country%3DJapan").context["nav"]
+    assert nav["previous_url"] == "" and nav["position"] == 1
+    nav = client.get(numbered[20].get_absolute_url()).context["nav"]  # opened directly
+    assert nav["total"] == 4 and nav["list_url"] == reverse("collection:specimen_list")
+    assert client.get(numbered[20].get_absolute_url() + "?list=country%3DJapan").context["nav"] is None
+
+
+def test_unsorted_list_is_in_field_book_order(client, student, numbered):
+    client.force_login(student)
+    html = client.get(reverse("collection:specimen_list")).content.decode()
+    positions = [html.index(f">Tester {n}<") for n in (2, 10, 20, 30)]
+    assert positions == sorted(positions)
