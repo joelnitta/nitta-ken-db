@@ -66,3 +66,35 @@ def test_lab_members_cannot_merge(client, student, ebiharas):
     client.force_login(student)
     resp = client.get(reverse("admin:collection_person_changelist"))
     assert b"merge_people" not in resp.content
+
+
+@pytest.mark.parametrize("entry, first, others", [
+    ("吴磊 欧阳海波", "吴磊", ["欧阳海波"]),
+    ("严岳鸿 席建明 秦林川", "严岳鸿", ["席建明", "秦林川"]),
+    ("张代贵等", "张代贵", ["等"]),
+    ("简焯坡 马成功 张清其等", "简焯坡", ["马成功", "张清其", "等"]),
+    ("金方张华", "金方", ["张华"]),
+    ("周喜乐", "周喜乐", []),
+])
+def test_split_names(entry, first, others):
+    assert people.split_names(entry, {"金方张华": ["金方", "张华"]}) == (first, others)
+
+
+def test_split_person_uses_existing_person(admin_user, student):
+    alone = Person.objects.create(full_name="吴磊")
+    Specimen.objects.create(recorded_by=alone, record_number="1", entered_by=student)
+    pair = Person.objects.create(full_name="吴磊 欧阳海波")
+    spec = Specimen.objects.create(recorded_by=pair, record_number="2", entered_by=student)
+    assert people.split_person(pair, admin_user) == alone
+    spec.refresh_from_db()
+    assert spec.recorded_by == alone and spec.other_collectors == "欧阳海波"
+    assert spec.history.first().history_change_reason == "Split collector '吴磊 欧阳海波' into '吴磊' and other collectors"
+    assert not Person.objects.filter(pk=pair.pk).exists()
+
+
+def test_split_person_creates_new_person(admin_user, student):
+    trio = Person.objects.create(full_name="张代贵等")
+    spec = Specimen.objects.create(recorded_by=trio, record_number="5", entered_by=student)
+    new = people.split_person(trio, admin_user)
+    spec.refresh_from_db()
+    assert new.full_name == "张代贵" and spec.recorded_by == new and spec.other_collectors == "等"
