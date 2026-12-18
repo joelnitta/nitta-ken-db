@@ -142,8 +142,8 @@ class DeterminationInline(InlinePermissionMixin, admin.StackedInline):
 class PhotoInline(InlinePermissionMixin, admin.TabularInline):
     model = Photo
     extra = 0
-    fields = ["preview", "image", "original_filename", "zoom", "comments"]
-    readonly_fields = ["preview"]
+    fields = ["preview", "image", "original_filename", "zoom", "comments", "match_status"]
+    readonly_fields = ["preview", "match_status"]
 
     @admin.display(description=_("Preview"))
     def preview(self, obj):
