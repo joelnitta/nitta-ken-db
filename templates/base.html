@@ -23,6 +23,7 @@
   {% if messages %}{% for message in messages %}<div class="alert alert-{% if message.tags == 'error' %}danger{% else %}{{ message.tags|default:'info' }}{% endif %} py-2">{{ message }}</div>{% endfor %}{% endif %}
   {% block content %}{% endblock %}
 </main>
+{% include "_footer.html" %}
 {% block scripts %}{% endblock %}
 </body>
 </html>

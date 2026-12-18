@@ -49,8 +49,9 @@ body { background: var(--nk-page-bg); }
   --bs-link-hover-color-rgb: 15, 81, 50;
 }
 
-/* ---- Admin: Django's colour variables in the same palette ---- */
-:root {
+/* ---- Admin: Django's colour variables in the same palette ----
+   Also on html[data-theme="light"], which theme.js sets and Django's base.css styles. */
+:root, html[data-theme="light"] {
   --primary: #5aa47e;
   --secondary: var(--nk-green);
   --accent: #fff;
@@ -175,3 +176,8 @@ html[data-bs-theme="dark"] .badge.text-bg-light {
 .nk-copied-number { outline: 3px solid #d9480f; }
 html[data-bs-theme="dark"] .nk-carried { background: #3a3014; border-color: #b38600; color: #f5e6b8; }
 html[data-bs-theme="dark"] .nk-copied, html[data-bs-theme="dark"] .nk-copied .select2-selection { background-color: #3a3014 !important; }
+
+/* ---- Footer: report-a-problem link, small and out of the way ---- */
+.nk-footer { text-align: center; font-size: .8rem; color: #888; padding: 2rem 1rem 1rem; font-family: var(--nk-font); }
+.nk-footer a, .nk-footer a:link, .nk-footer a:visited { color: #888; text-decoration: underline; }
+.nk-footer a:hover { color: var(--nk-green); }

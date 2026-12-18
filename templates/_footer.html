@@ -1,0 +1,3 @@
+{% load i18n %}
+{# Small footer on browse pages and in the admin: where to report problems. #}
+{% if issues_url %}<div class="nk-footer"><a href="{{ issues_url }}" target="_blank" rel="noopener">{% translate "Report a problem or suggest a change" %}</a> <span>(GitHub)</span></div>{% endif %}

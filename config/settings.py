@@ -70,6 +70,7 @@ TEMPLATES = [
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
                 "collection.context_processors.navigation",
+                "collection.context_processors.issues_link",
             ],
         },
     },
@@ -159,3 +160,5 @@ IMPORT_EXPORT_IMPORT_PERMISSION_CODE = "add"
 
 # Herbarium labels: an optional line at the foot of every label, e.g. "Herbarium of the Nitta Lab".
 LABEL_INSTITUTION = os.environ.get("LABEL_INSTITUTION", "")
+# Footer link for reporting problems and suggesting changes; empty hides it.
+ISSUES_URL = os.environ.get("ISSUES_URL", "https://github.com/joelnitta/nitta-ken-db/issues/new")

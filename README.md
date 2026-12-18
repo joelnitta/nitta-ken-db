@@ -198,6 +198,12 @@ The sun / moon button in the top bar switches between light and dark. Until it i
 clicked, the site follows the computer's setting. The choice is kept in the browser and
 covers both the browse pages and data entry (`collection/static/collection/theme.js`).
 
+## Reporting problems
+
+Every page has a small link at the bottom, *Report a problem or suggest a change*, that
+opens a new GitHub issue with the page's address filled in. Set `ISSUES_URL` in `.env` to
+send it elsewhere, or to an empty value to hide it.
+
 ## Languages
 
 The site is in English and Japanese. The button in the top bar switches language, and

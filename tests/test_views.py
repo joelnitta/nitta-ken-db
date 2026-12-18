@@ -292,3 +292,24 @@ def test_unsorted_list_is_in_field_book_order(client, student, numbered):
     html = client.get(reverse("collection:specimen_list")).content.decode()
     positions = [html.index(f">Tester {n}<") for n in (2, 10, 20, 30)]
     assert positions == sorted(positions)
+
+
+@pytest.mark.parametrize("url", ["/", "/admin/", "/admin/collection/specimen/"])
+def test_footer_links_to_issues(client, student, url):
+    client.force_login(student)
+    html = client.get(url).content.decode()
+    assert 'class="nk-footer"' in html and "github.com/joelnitta/nitta-ken-db/issues/new?body=Page%3A+http" in html
+
+
+def test_footer_hidden_without_issues_url(client, student, settings):
+    settings.ISSUES_URL = ""
+    client.force_login(student)
+    assert 'class="nk-footer"' not in client.get("/").content.decode()
+
+
+def test_admin_palette_wins_over_django_light_theme():
+    # theme.js sets html[data-theme="light"], which Django's base.css styles in blue; the lab
+    # palette must use the same selector (site.css loads later, so it wins).
+    from pathlib import Path
+    css = (Path(__file__).resolve().parent.parent / "collection/static/collection/site.css").read_text()
+    assert ':root, html[data-theme="light"] {\n  --primary' in css

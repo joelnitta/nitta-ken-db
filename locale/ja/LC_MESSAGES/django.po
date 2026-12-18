@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: nitta-ken-db\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-18 10:44+0900\n"
+"POT-Creation-Date: 2026-12-18 11:11+0900\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: Nitta lab\n"
 "Language-Team: Japanese\n"
@@ -2536,7 +2536,7 @@ msgstr "%(n)s／%(total)s ページ"
 msgid "next"
 msgstr "次へ"
 
-#: collection/views.py:194
+#: collection/views.py:197
 #, python-brace-format
 msgid ""
 "That is {n} specimens; labels can be made for at most {max} at a time. "
@@ -2554,6 +2554,10 @@ msgstr "'{name}' は WFO では異名です。受理名 {accepted} として表�
 #: collection/wfo.py:307
 msgid "(unknown)"
 msgstr "（不明）"
+
+#: templates/_footer.html:3
+msgid "Report a problem or suggest a change"
+msgstr "不具合の報告・改善の提案"
 
 #: templates/_topbar.html:4
 msgid "Nitta Lab Specimens"

@@ -24,6 +24,7 @@ services:
       DJANGO_DEBUG: "true"
       DJANGO_ALLOWED_HOSTS: localhost,127.0.0.1
       LABEL_INSTITUTION: ${LABEL_INSTITUTION:-}
+      ISSUES_URL: ${ISSUES_URL:-https://github.com/joelnitta/nitta-ken-db/issues/new}
     volumes:
       - .:/app
     ports:
