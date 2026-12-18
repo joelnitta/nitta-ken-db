@@ -4,6 +4,8 @@
 # that authority is trusted) and redirect HTTP to HTTPS.
 {
 	admin off
+	# Browsers send no server name when the address is an IP; use the site's certificate.
+	default_sni {$SITE_ADDRESS::80}
 }
 
 {$SITE_ADDRESS::80} {
