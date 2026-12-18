@@ -94,7 +94,7 @@ again with the `id` column kept. The checks live in `collection/resources.py`.
 
 **Print labels** on the specimen list makes a PDF of labels for every specimen the
 current filters match (all pages, up to 5,000). **Print label** on a specimen's page
-makes one. In data entry, tick specimens on the specimen list and choose the action
+makes one; the page also shows a preview of that label, made from the same text. In data entry, tick specimens on the specimen list and choose the action
 *Print herbarium labels (PDF)*.
 
 Labels are in English, in field-book order (collector, then number), eight to an A4

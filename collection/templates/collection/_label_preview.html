@@ -1,0 +1,26 @@
+{% load i18n %}
+{# One herbarium label as printed (collection/labels.py), from the same label_parts text. #}
+<div class="card mb-3"><div class="card-body">
+  <div class="d-flex justify-content-between align-items-center mb-2">
+    <h2 class="h6 text-uppercase text-muted mb-0">{% translate "Label" %}</h2>
+    <a class="small" href="{% url 'collection:specimen_labels' %}?ids={{ object.pk }}" target="_blank">{% translate "Open as PDF" %}</a>
+  </div>
+  <div class="nk-label" style="aspect-ratio: {{ label.width_mm|stringformat:'s' }} / {{ label.height_mm|stringformat:'s' }}"
+       title="{% blocktranslate trimmed with width=label.width_mm|floatformat:0 height=label.height_mm|floatformat:0 %}Preview of the printed label ({{ width }} × {{ height }} mm, eight per A4 page){% endblocktranslate %}">
+    <div class="nk-label-text">
+      <div class="nk-label-title">{{ label.title }}</div>
+      {% if label.family %}<div class="nk-label-family">{{ label.family }}</div>{% endif %}
+      {% if label.name %}<div class="nk-label-name"><b>{{ label.name_html }}{% if label.authorship %} {{ label.authorship }}{% endif %}</b></div>{% endif %}
+      {% if label.determiner %}<div class="nk-label-small">{{ label.determiner }}</div>{% endif %}
+      <div class="nk-label-gap"></div>
+      {% if label.locality %}<div class="nk-label-body">{{ label.locality }}</div>{% endif %}
+      {% if label.position %}<div class="nk-label-body">{{ label.position }}</div>{% endif %}
+      {% if label.description %}<div class="nk-label-body">{{ label.description }}</div>{% endif %}
+      {% if label.notes %}<div class="nk-label-body">{{ label.notes }}</div>{% endif %}
+      <div class="nk-label-gap"></div>
+      <div class="nk-label-signature"><b>{{ label.collector }}</b><span>{{ label.date }}</span></div>
+      {% if label.extra %}<div class="nk-label-extra">{{ label.extra }}</div>{% endif %}
+      {% if label.institution %}<div class="nk-label-institution">{{ label.institution }}</div>{% endif %}
+    </div>
+  </div>
+</div></div>

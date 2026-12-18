@@ -136,3 +136,23 @@ html[data-bs-theme="dark"] #content table.import-preview td del { background-col
 html[data-bs-theme="dark"] .badge.text-bg-light {
   background-color: var(--bs-tertiary-bg) !important; color: var(--bs-body-color) !important;
 }
+
+/* ---- Label preview on the specimen page: one label cell, sizes as in collection/labels.py ----
+   Sizes are in cqw (1% of the label's width), so the preview scales with the column; the PDF
+   uses 9 pt text on a 97 mm label, i.e. 3.27 % of its width. --nk-fit shrinks a long label. */
+.nk-label {
+  container-type: inline-size; width: 100%; overflow: hidden;
+  background: #fff; color: #000; border: 1px dashed #999; border-radius: 2px;
+  font-family: "Times New Roman", Times, "Hiragino Mincho ProN", "Yu Mincho", serif;
+}
+.nk-label-text { --nk-fit: 1; padding: 4.12cqw; font-size: calc(3.27cqw * var(--nk-fit)); line-height: 1.22; }
+.nk-label-title { font-weight: bold; text-align: center; font-size: 1.11em; }
+.nk-label-family { text-align: right; margin-top: .2em; }
+.nk-label-name { font-size: 1.22em; }
+.nk-label-small { font-size: .89em; }
+.nk-label-body { margin-top: .2em; }
+.nk-label-gap { height: 2.06cqw; }
+.nk-label-signature { display: flex; justify-content: space-between; align-items: flex-end; gap: 1em; }
+.nk-label-signature span { text-align: right; white-space: nowrap; }
+.nk-label-extra { font-size: .83em; color: #444; margin-top: .2em; }
+.nk-label-institution { font-size: .83em; text-align: center; margin-top: .3em; }

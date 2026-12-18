@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: nitta-ken-db\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-18 10:16+0900\n"
+"POT-Creation-Date: 2026-12-18 10:19+0900\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: Nitta lab\n"
 "Language-Team: Japanese\n"
@@ -135,7 +135,7 @@ msgstr "日付"
 
 #: collection/admin.py:353 collection/admin.py:665 collection/admin.py:669
 #: collection/tables.py:52
-#: collection/templates/collection/specimen_detail.html:111
+#: collection/templates/collection/specimen_detail.html:112
 msgid "Photos"
 msgstr "写真"
 
@@ -1943,6 +1943,20 @@ msgstr "地図で選んだ範囲に限定しています。"
 msgid "Remove the area limit"
 msgstr "範囲の限定を解除"
 
+#: collection/templates/collection/_label_preview.html:5
+msgid "Label"
+msgstr "ラベル"
+
+#: collection/templates/collection/_label_preview.html:6
+msgid "Open as PDF"
+msgstr "PDF で開く"
+
+#: collection/templates/collection/_label_preview.html:9
+#, python-format
+msgid ""
+"Preview of the printed label (%(width)s × %(height)s mm, eight per A4 page)"
+msgstr "印刷されるラベルのプレビュー（%(width)s × %(height)s mm、A4 1 枚に 8 枚）"
+
 #: collection/templates/collection/_per_page.html:4
 msgid "Show"
 msgstr "表示"
@@ -1991,39 +2005,39 @@ msgid "Other DNA"
 msgstr "他のDNA"
 
 #: collection/templates/collection/dna_detail.html:47
-#: collection/templates/collection/specimen_detail.html:129
+#: collection/templates/collection/specimen_detail.html:130
 #: templates/admin/change_form_object_tools.html:6
 msgid "History"
 msgstr "履歴"
 
 #: collection/templates/collection/dna_detail.html:50
-#: collection/templates/collection/specimen_detail.html:132
+#: collection/templates/collection/specimen_detail.html:133
 msgid "Created"
 msgstr "作成"
 
 #: collection/templates/collection/dna_detail.html:50
-#: collection/templates/collection/specimen_detail.html:132
+#: collection/templates/collection/specimen_detail.html:133
 msgid "Deleted"
 msgstr "削除"
 
 #: collection/templates/collection/dna_detail.html:50
-#: collection/templates/collection/specimen_detail.html:132
+#: collection/templates/collection/specimen_detail.html:133
 msgid "Changed"
 msgstr "変更"
 
 #: collection/templates/collection/dna_detail.html:50
-#: collection/templates/collection/specimen_detail.html:132
+#: collection/templates/collection/specimen_detail.html:133
 msgid "system"
 msgstr "システム"
 
 #: collection/templates/collection/dna_detail.html:50
-#: collection/templates/collection/specimen_detail.html:132
+#: collection/templates/collection/specimen_detail.html:133
 #, python-format
 msgid "%(action)s by %(who)s"
 msgstr "%(who)s が%(action)s"
 
 #: collection/templates/collection/dna_detail.html:53
-#: collection/templates/collection/specimen_detail.html:135
+#: collection/templates/collection/specimen_detail.html:136
 msgid "Entered by"
 msgstr "入力者："
 
@@ -2123,7 +2137,7 @@ msgid "{n} specimens with coordinates"
 msgstr "座標のある標本 {n} 点"
 
 #: collection/templates/collection/map.html:45
-#: collection/templates/collection/specimen_detail.html:147
+#: collection/templates/collection/specimen_detail.html:157
 msgid "contributors"
 msgstr "の貢献者"
 
@@ -2235,7 +2249,7 @@ msgstr "以前"
 
 #: collection/templates/collection/specimen_detail.html:81
 #: collection/templates/collection/specimen_detail.html:92
-#: collection/templates/collection/specimen_detail.html:119
+#: collection/templates/collection/specimen_detail.html:120
 msgid "None"
 msgstr "なし"
 
@@ -2251,15 +2265,15 @@ msgstr "プロット："
 msgid "in plot:"
 msgstr "プロット内："
 
-#: collection/templates/collection/specimen_detail.html:116
+#: collection/templates/collection/specimen_detail.html:117
 msgid "Image file not imported yet"
 msgstr "画像ファイルはまだ取り込まれていません"
 
-#: collection/templates/collection/specimen_detail.html:116
+#: collection/templates/collection/specimen_detail.html:117
 msgid "no file"
 msgstr "ファイルなし"
 
-#: collection/templates/collection/specimen_detail.html:125
+#: collection/templates/collection/specimen_detail.html:126
 msgid "observation"
 msgstr "観察記録"
 
@@ -2389,7 +2403,7 @@ msgstr "%(n)s／%(total)s ページ"
 msgid "next"
 msgstr "次へ"
 
-#: collection/views.py:162
+#: collection/views.py:163
 #, python-brace-format
 msgid ""
 "That is {n} specimens; labels can be made for at most {max} at a time. "

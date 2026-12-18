@@ -179,3 +179,23 @@ def test_label_notes_without_photo_numbers(student, make_specimen):
     assert p["description"] == "Terrestrial."
     assert p["notes"] == ""
 
+
+
+def test_label_preview_on_specimen_page(client, student, specimen):
+    client.force_login(student)
+    html = client.get(specimen.get_absolute_url()).content.decode()
+    assert 'class="nk-label"' in html
+    assert "PLANTS OF FRENCH POLYNESIA" in html
+    assert "<b><i>Hymenophyllum</i> <i>polyanthos</i> (Sw.) Sw.</b>" in html
+    assert "Tester 4145A, with J.-Y. Meyer" in html and "22 Jul 2014" in html
+    assert "Check with JYM</p>" in html  # internal note shown in its own section, not in the label
+    label = html.split('class="nk-label"', 1)[1].split("</div></div>", 1)[0]
+    assert "JYM" not in label
+
+
+def test_label_preview_escapes_names(student, make_specimen):
+    taxon = Taxon.objects.create(genus="<script>", specific_epithet="x&y")
+    s = make_specimen(student, number="1")
+    Determination.objects.create(specimen=s, taxon=taxon)
+    name = labels.label_preview(s)["name_html"]
+    assert "<script>" not in name and "&lt;script&gt;" in name and "&amp;" in name

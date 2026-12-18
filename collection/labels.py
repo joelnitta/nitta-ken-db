@@ -16,6 +16,8 @@ from xml.sax.saxutils import escape
 from django.conf import settings
 from django.db.models import Prefetch
 from django.http import HttpResponse
+from django.utils import html
+from django.utils.safestring import mark_safe
 from reportlab.lib import colors
 from reportlab.lib.enums import TA_CENTER, TA_RIGHT
 from reportlab.lib.pagesizes import A4
@@ -209,6 +211,18 @@ def label_parts(specimen):
         "extra": " · ".join(extra),
         "institution": getattr(settings, "LABEL_INSTITUTION", ""),
     }
+
+
+def label_preview(specimen):
+    """label_parts for the label preview on the specimen page (HTML), with the name as safe HTML."""
+    parts = label_parts(specimen)
+    if parts["scientific"]:
+        parts["name_html"] = mark_safe(" ".join(
+            html.escape(w) if w in ROMAN_WORDS else f"<i>{html.escape(w)}</i>" for w in parts["name"].split()))
+    else:
+        parts["name_html"] = html.escape(parts["name"])
+    parts["width_mm"], parts["height_mm"] = round(CELL_WIDTH / mm, 2), round(CELL_HEIGHT / mm, 2)
+    return parts
 
 
 def _styles():

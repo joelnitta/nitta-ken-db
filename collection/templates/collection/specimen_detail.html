@@ -107,6 +107,7 @@
 
   <div class="col-lg-5">
     {% if object.decimal_latitude is not None %}<div id="mini-map" class="mb-3"></div>{% endif %}
+    {% include "collection/_label_preview.html" %}
     <div class="card mb-3"><div class="card-body">
       <h2 class="h6 text-uppercase text-muted">{% translate "Photos" %} ({{ object.photos.all|length }})</h2>
       <div class="d-flex flex-wrap gap-2">
@@ -139,6 +140,15 @@
 {% endwith %}
 {% endblock %}
 {% block scripts %}
+<script>
+  // Shrink a long label preview to fit, as the PDF does.
+  document.querySelectorAll('.nk-label').forEach(box => {
+    const text = box.querySelector('.nk-label-text');
+    for (let fit = 1; fit > 0.4 && text.scrollHeight > box.clientHeight + 1; fit -= 0.03) {
+      text.style.setProperty('--nk-fit', fit.toFixed(2));
+    }
+  });
+</script>
 {% if object.decimal_latitude is not None %}
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>

@@ -16,7 +16,7 @@ from django_tables2 import RequestConfig, SingleTableMixin
 from django_tables2.export import TableExport
 
 from .filters import DnaFilter, SpecimenFilter
-from .labels import MAX_LABELS, labels_response
+from .labels import MAX_LABELS, label_preview, labels_response
 from .models import Determination, DnaExtraction, Specimen, Taxon, TaxonomyRelease
 from .permissions import can_edit, edit_checker
 from .tables import DnaExportTable, DnaTable, SpecimenExportTable, SpecimenTable
@@ -146,6 +146,7 @@ class SpecimenDetailView(LoginRequiredMixin, DetailView):
         ctx["can_edit"] = can_edit(self.request.user, spec)
         ctx["plot_survey"] = getattr(spec, "plot_survey", None) if hasattr(spec, "plot_survey") else None
         ctx["history"] = spec.history.select_related("history_user")[:20]
+        ctx["label"] = label_preview(spec)
         return ctx
 
 
