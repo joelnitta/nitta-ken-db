@@ -287,11 +287,20 @@ def test_detail_nav_ends_and_whole_collection(client, student, numbered):
     assert client.get(numbered[20].get_absolute_url() + "?list=country%3DJapan").context["nav"] is None
 
 
-def test_unsorted_list_is_in_field_book_order(client, student, numbered):
+def test_undated_specimens_are_in_field_book_order(client, student, numbered):
     client.force_login(student)
     html = client.get(reverse("collection:specimen_list")).content.decode()
     positions = [html.index(f">Tester {n}<") for n in (2, 10, 20, 30)]
     assert positions == sorted(positions)
+
+
+def test_unsorted_list_is_newest_first(client, student, make_specimen):
+    for n, (y, m, d) in enumerate([(2019, 5, 2), (None, None, None), (2024, 3, None), (2019, 5, 20), (2024, 11, 1)]):
+        make_specimen(student, number=str(n + 1), year=y, month=m, day=d)
+    client.force_login(student)
+    labels = _row_labels(client.get(reverse("collection:specimen_list")))
+    # 2024-11-01, 2024-03, 2019-05-20, 2019-05-02, then undated (in field-book order).
+    assert labels == ["Tester 5", "Tester 3", "Tester 4", "Tester 1", "Tester 2"]
 
 
 @pytest.mark.parametrize("url", ["/", "/admin/", "/admin/collection/specimen/"])

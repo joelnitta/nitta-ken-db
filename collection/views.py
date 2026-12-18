@@ -74,15 +74,19 @@ def current_name_annotations(specimen_ref="pk"):
     }
 
 
+NEWEST_FIRST = [F(f).desc(nulls_last=True) for f in ("year", "month", "day")]
+
+
 def specimen_queryset():
     return (
         Specimen.objects.select_related("recorded_by")
         .prefetch_related(Prefetch("determinations", queryset=Determination.objects.select_related("taxon__accepted")))
         .annotate(photo_count=Count("photos", distinct=True), dna_count=Count("dna_extractions", distinct=True),
                   **current_name_annotations())
-        # Explicit: Django drops Meta.ordering from GROUP BY queries, which left the unsorted
-        # list (and its pages) in no fixed order. pk last makes ties stable.
-        .order_by(*Specimen._meta.ordering, "pk")
+        # Newest first; undated specimens last. Explicit, because Django drops Meta.ordering from
+        # GROUP BY queries, which left the list (and its pages) in no fixed order. pk last makes
+        # ties stable.
+        .order_by(*NEWEST_FIRST, *Specimen._meta.ordering, "pk")
     )
 
 
