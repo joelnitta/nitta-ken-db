@@ -50,7 +50,7 @@ class Person(TrackedModel):
         "Use for names that don't split, e.g. 'Fukien Exp.'"),
     )
     other_names = models.TextField(_("other names"), blank=True, help_text=_(
-        "Other ways this name is written, one per line (e.g. 'A. Ebihara', '海老原 淳'). "
+        "Other ways this name is written, one per line (e.g. 'T. Yamada', '山田 太郎'). "
         "Bulk imports match these too. Merging people adds the merged names here."))
     notes = models.TextField(_("notes"), blank=True)
     history = HistoricalRecords()

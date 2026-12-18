@@ -1,4 +1,4 @@
-"""Merging duplicate people (collectors written several ways, e.g. 'Ebihara', 'A. Ebihara')."""
+"""Merging duplicate people (collectors written several ways, e.g. 'Yamada', 'T. Yamada')."""
 
 from django.db import transaction
 

@@ -31,7 +31,7 @@ def test_specimen_fields(imported):
     assert s.label == "Collector 100"
     assert s.event_date == "2006-11-06"
     assert s.verbatim_event_date == ""
-    assert abs(s.decimal_latitude - Decimal("-17.540278")) < Decimal("0.00001")
+    assert abs(s.decimal_latitude - Decimal("-17.336111")) < Decimal("0.00001")
     assert s.decimal_longitude < 0
     assert s.elevation_uncertainty_m == 6
     assert s.entered_by.username == "boss"

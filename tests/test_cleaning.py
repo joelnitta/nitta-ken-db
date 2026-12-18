@@ -13,36 +13,36 @@ def approx(d, x, tol=0.0001):
 
 class TestCoordinates:
     def test_tahiti_packed_dms_gets_south_west(self):
-        r = c.parse_coordinates("173225", "1494936", "French Polynesia")
-        assert approx(r.latitude, -(17 + 32 / 60 + 25 / 3600))
-        assert approx(r.longitude, -(149 + 49 / 60 + 36 / 3600))
-        assert r.verbatim == "173225, 1494936"
+        r = c.parse_coordinates("172010", "1492510", "French Polynesia")
+        assert approx(r.latitude, -(17 + 20 / 60 + 10 / 3600))
+        assert approx(r.longitude, -(149 + 25 / 60 + 10 / 3600))
+        assert r.verbatim == "172010, 1492510"
         assert not r.needs_review
 
     def test_costa_rica_packed_dms_north_west(self):
-        r = c.parse_coordinates("102747", "840025", "Costa Rica")
-        assert approx(r.latitude, 10 + 27 / 60 + 47 / 3600)
-        assert approx(r.longitude, -(84 + 0 / 60 + 25 / 3600))
+        r = c.parse_coordinates("102215", "840512", "Costa Rica")
+        assert approx(r.latitude, 10 + 22 / 60 + 15 / 3600)
+        assert approx(r.longitude, -(84 + 5 / 60 + 12 / 3600))
         assert not r.needs_review
 
     def test_missing_zero_in_minutes_is_repaired_and_flagged(self):
-        # 10930 read plainly is 1°09'30" (outside Costa Rica); 10°09'30" is meant.
-        r = c.parse_coordinates("10930", "841336", "Costa Rica")
-        assert approx(r.latitude, 10 + 9 / 60 + 30 / 3600)
+        # 10945 read plainly is 1°09'45" (outside Costa Rica); 10°09'45" is meant.
+        r = c.parse_coordinates("10945", "841122", "Costa Rica")
+        assert approx(r.latitude, 10 + 9 / 60 + 45 / 3600)
         assert r.needs_review
         assert "missing zero" in r.notes[0]
 
     def test_invalid_seconds_repaired(self):
-        # 82571: '71' seconds is impossible; 82°57'01" fits Las Cruces.
-        r = c.parse_coordinates("84714", "82571", "Costa Rica")
-        assert approx(r.latitude, 8 + 47 / 60 + 14 / 3600)
-        assert approx(r.longitude, -82.95, tol=0.01)
+        # 83271: '71' seconds is impossible; 83°27'01" fits Costa Rica.
+        r = c.parse_coordinates("85230", "83271", "Costa Rica")
+        assert approx(r.latitude, 8 + 52 / 60 + 30 / 3600)
+        assert approx(r.longitude, -83.45, tol=0.01)
         assert r.needs_review
 
     def test_decimal_is_kept(self):
-        r = c.parse_coordinates("35.63045120239258", "139.26303100585938", "Japan")
-        assert r.latitude == Decimal("35.630451")
-        assert r.longitude == Decimal("139.263031")
+        r = c.parse_coordinates("35.12345678901234", "138.98765432109876", "Japan")
+        assert r.latitude == Decimal("35.123457")
+        assert r.longitude == Decimal("138.987654")
         assert r.verbatim == ""
         assert not r.needs_review
 
@@ -51,7 +51,7 @@ class TestCoordinates:
         assert r.needs_review
 
     def test_packed_without_known_country_flagged_and_blank(self):
-        r = c.parse_coordinates("173225", "1494936", "")
+        r = c.parse_coordinates("172010", "1492510", "")
         assert r.latitude is None and r.needs_review
 
     def test_blank(self):
@@ -141,19 +141,19 @@ class TestRedeterminations:
         assert self.names(edits, "Polyphlebium diaphanum") == ["Polyphlebium hymenophylloides"]
 
     def test_reverse_order_phrase(self):
-        edits = "2019-11-11: change to galeottii from trichopodium per Alan Smith email 2019-04-29"
+        edits = "2019-11-11: change to galeottii from trichopodium per Dr. Example's email 2019-04-29"
         assert self.names(edits, "Trichomanes galeottii") == ["Trichomanes trichopodium"]
 
     def test_chain_in_date_order(self):
         edits = ("2017-05-29: change from M. atrogriseum to M. sp2\n"
-                 "2019-09-03: change species to glabrum from sp2 per Alan Smith email 2018-05-07")
+                 "2019-09-03: change species to glabrum from sp2 per Dr. Example's email 2018-05-07")
         out = c.parse_redeterminations(edits, "Megalastrum glabrum")
         assert [d["name"] for d in out] == ["Megalastrum atrogriseum", "Megalastrum sp2"]
         assert out[1]["identified_on"] == "2017-05-29" and out[1]["superseded_on"] == "2019-09-03"
 
     def test_authors_dropped(self):
         edits = ("9/24/16: change from Pachypleuria vestita (Blume) C. Presl to Humata repens (L.f.) Diels "
-                 "based on Alan Smith email.")
+                 "based on Dr. Example's email.")
         assert self.names(edits, "Davallia repens") == ["Pachypleuria vestita"]
 
     def test_taxonomy_update_is_a_name_change(self):

@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: nitta-ken-db\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-18 15:04+0900\n"
+"POT-Creation-Date: 2026-12-18 15:46+0900\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: Nitta lab\n"
 "Language-Team: Japanese\n"
@@ -839,13 +839,10 @@ msgstr "別名"
 
 #: collection/models.py:53
 msgid ""
-"Other ways this name is written, one per line (e.g. 'A. Ebihara', '海老原 "
-"淳'). Bulk imports match these too. Merging people adds the merged names "
+"Other ways this name is written, one per line (e.g. 'T. Yamada', '山田 太"
+"郎'). Bulk imports match these too. Merging people adds the merged names "
 "here."
-msgstr ""
-"この名前の別の書き方（1 行に 1 つ。例：'A. Ebihara'、'海老原 淳'）。一括イン"
-"ポートでもこれらの名前で照合します。人物を統合すると、統合された名前がここに"
-"追加されます。"
+msgstr "この名前の別の書き方（1 行に 1 つ。例：'T. Yamada'、'山田 太郎'）。一括インポートでもこれらの名前で照合します。人物を統合すると、統合された名前がここに追加されます。"
 
 #: collection/models.py:55 collection/models.py:154 collection/models.py:358
 #: collection/models.py:517 collection/models.py:613
@@ -1886,12 +1883,12 @@ msgid "Finer site description."
 msgstr "より細かい地点の説明。"
 
 #: collection/resources.py:209
-msgid "Decimal degrees; south is negative (-17.5402)."
-msgstr "10進の度。南緯は負の値（-17.5402）。"
+msgid "Decimal degrees; south is negative (-17.3361)."
+msgstr "10進の度。南緯は負の値（-17.3361）。"
 
 #: collection/resources.py:210
-msgid "Decimal degrees; west is negative (-149.8270)."
-msgstr "10進の度。西経は負の値（-149.8270）。"
+msgid "Decimal degrees; west is negative (-149.4194)."
+msgstr "10進の度。西経は負の値（-149.4194）。"
 
 #: collection/resources.py:211
 msgid "Elevation in metres."
@@ -2881,7 +2878,7 @@ msgstr "%(n)s／%(total)s ページ"
 msgid "next"
 msgstr "次へ"
 
-#: collection/views.py:198
+#: collection/views.py:202
 #, python-brace-format
 msgid ""
 "That is {n} specimens; labels can be made for at most {max} at a time. "

@@ -90,7 +90,7 @@ def _q6(x):
 
 
 def _dms_digits_to_decimal(digits):
-    """'173225' -> 17.540278 (DDMMSS or DDDMMSS). None if minutes/seconds invalid."""
+    """'172010' -> 17.336111 (DDMMSS or DDDMMSS). None if minutes/seconds invalid."""
     if not digits.isdigit() or len(digits) < 5:
         return None
     deg, mins, secs = int(digits[:-4]), int(digits[-4:-2]), int(digits[-2:])
@@ -101,7 +101,7 @@ def _dms_digits_to_decimal(digits):
 
 def _packed_candidates(digits, is_lat):
     """Possible readings of a packed DMS integer, including a lost leading zero
-    in minutes or seconds (e.g. '10930' = 10°09'30", '82571' = 82°57'01")."""
+    in minutes or seconds (e.g. '10945' = 10°09'45", '83271' = 83°27'01")."""
     out = []
     plain = _dms_digits_to_decimal(digits)
     if plain is not None:
@@ -128,7 +128,7 @@ def parse_coordinates(lat_raw, lon_raw, country):
     """Convert legacy latitude/longitude to signed decimal degrees.
 
     Handles signed decimal degrees, and packed degrees-minutes-seconds integers
-    without a hemisphere (e.g. 173225 / 1494936 for 17°32'25"S 149°49'36"W),
+    without a hemisphere (e.g. 172010 / 1492510 for 17°20'10"S 149°25'10"W),
     taking the hemisphere from the country. Anything not certain is flagged.
     """
     lat_s, lon_s = str(lat_raw or "").strip(), str(lon_raw or "").strip()

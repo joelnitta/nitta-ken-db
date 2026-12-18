@@ -10,9 +10,9 @@ from collection.resources import CollectorWidget
 
 @pytest.fixture
 def ebiharas(student):
-    full = Person.objects.create(first_name="Atsushi", last_name="Ebihara", notes="Kahaku")
-    bare = Person.objects.create(last_name="Ebihara")
-    initial = Person.objects.create(first_name="A.", last_name="Ebihara", other_names="海老原 淳")
+    full = Person.objects.create(first_name="Taro", last_name="Yamada", notes="Museum")
+    bare = Person.objects.create(last_name="Yamada")
+    initial = Person.objects.create(first_name="A.", last_name="Yamada", other_names="山田 太郎")
     for person, number in [(full, "1"), (full, "2"), (bare, "3"), (initial, "4")]:
         Specimen.objects.create(recorded_by=person, record_number=number, entered_by=student)
     return full, bare, initial
@@ -25,11 +25,11 @@ def test_merge_moves_specimens_and_keeps_names(admin_user, ebiharas):
     assert set(Specimen.objects.values_list("recorded_by", flat=True)) == {full.pk}
     assert not Person.objects.filter(pk__in=[bare.pk, initial.pk]).exists()
     full.refresh_from_db()
-    assert full.other_names_list == ["Ebihara", "A. Ebihara", "海老原 淳"]
+    assert full.other_names_list == ["Yamada", "A. Yamada", "山田 太郎"]
     spec = Specimen.objects.get(record_number="3")
     last = spec.history.first()
-    assert last.history_user == admin_user and last.history_change_reason == "Merged collector 'Ebihara' into 'Atsushi Ebihara'"
-    assert spec.label == "Ebihara 3"
+    assert last.history_user == admin_user and last.history_change_reason == "Merged collector 'Yamada' into 'Taro Yamada'"
+    assert spec.label == "Yamada 3"
 
 
 def test_merge_refused_when_numbers_clash(admin_user, student, ebiharas):
@@ -45,7 +45,7 @@ def test_bulk_import_matches_other_names(admin_user, ebiharas):
     full, bare, initial = ebiharas
     people.merge_people(full, [bare, initial], admin_user)
     widget = CollectorWidget()
-    for written in ("海老原 淳", "A. Ebihara", "Ebihara", "Atsushi Ebihara"):
+    for written in ("山田 太郎", "A. Yamada", "Yamada", "Taro Yamada"):
         assert widget.clean(written) == full
 
 
@@ -59,7 +59,7 @@ def test_admin_merge_action(client, admin_user, ebiharas):
     assert resp.context["keep"] == full  # most specimens first
     resp = client.post(url, {**data, "keep": str(full.pk), "apply": "1"})
     assert resp.status_code == 302
-    assert Person.objects.filter(last_name="Ebihara").count() == 1
+    assert Person.objects.filter(last_name="Yamada").count() == 1
 
 
 def test_lab_members_cannot_merge(client, student, ebiharas):
@@ -74,7 +74,7 @@ def test_lab_members_cannot_merge(client, student, ebiharas):
     ("张代贵等", "张代贵", ["等"]),
     ("简焯坡 马成功 张清其等", "简焯坡", ["马成功", "张清其", "等"]),
     ("金方张华", "金方", ["张华"]),
-    ("周喜乐", "周喜乐", []),
+    ("王小乐", "王小乐", []),
 ])
 def test_split_names(entry, first, others):
     assert people.split_names(entry, {"金方张华": ["金方", "张华"]}) == (first, others)

@@ -181,7 +181,7 @@ def test_admin_pages(client, student, monkeypatch):
 @pytest.mark.parametrize("description,expected", [
     ("Nitta 4466", ("Nitta", "4466", "")),
     ("Nitta 4466A sterile", ("Nitta", "4466", "A")),
-    ("ノコギリヘラシダ?\nMaehashi 2", ("Maehashi", "2", "")),
+    ("ノコギリヘラシダ?\nTanaka 2", ("Tanaka", "2", "")),
     ("var. ryukyuensis", None),
     ("Dryopteris x mayebarae \nイワヘゴモドキ", None),
     ("", None),
@@ -197,7 +197,7 @@ def test_create_from_description_number_credits_named_collector(settings, tmp_pa
     settings.MEDIA_ROOT = tmp_path
     nitta = Person.objects.create(first_name="Joel", last_name="Nitta")
     raw = [obs_json(1, description="Nitta 4466", place_ids=[6737, 13082, 34568]),
-           obs_json(2, description="Maehashi 1")]
+           obs_json(2, description="Tanaka 1")]
     inat.sync("tester", user=student, session=FakeSession(raw), sleep=lambda _: None)
     spec = inat.create_specimen(INatObservation.objects.get(inat_id=1), student, download_photos=False,
                                 session=FakeSession([]), sleep=lambda _: None)
@@ -207,7 +207,7 @@ def test_create_from_description_number_credits_named_collector(settings, tmp_pa
     assert "inaturalist.org/observations/1" in spec.notes
     spec2 = inat.create_specimen(INatObservation.objects.get(inat_id=2), student, download_photos=False,
                                  session=FakeSession([]), sleep=lambda _: None)
-    assert spec2.recorded_by.last_name == "Maehashi" and "New collector" in spec2.review_notes
+    assert spec2.recorded_by.last_name == "Tanaka" and "New collector" in spec2.review_notes
 
 
 def test_second_observation_of_same_number_links_not_duplicates(settings, tmp_path, student):
@@ -224,7 +224,7 @@ def test_second_observation_of_same_number_links_not_duplicates(settings, tmp_pa
 @pytest.mark.parametrize("description,expected", [
     ("Nitta 4466", ""),
     ("Nitta 4466A sterile", "sterile"),
-    ("ノコギリヘラシダ?\nMaehashi 2", "ノコギリヘラシダ?"),
+    ("ノコギリヘラシダ?\nTanaka 2", "ノコギリヘラシダ?"),
     ("On a mossy trunk.", "On a mossy trunk."),
 ])
 def test_description_without_number(description, expected):
@@ -236,7 +236,7 @@ def test_description_without_number(description, expected):
 # ---------------------------------------------------------------------------
 
 TOKEN = "eyJhbGciOiJIUzUxMiJ9.eyJ1c2VyX2lkIjoxfQ.c2lnbmF0dXJl"  # synthetic, not a real token
-TRUE_LOCATION = "26.718412,128.217659"
+TRUE_LOCATION = "26.512345,128.012345"
 OBSCURED_LOCATION = "26.7,128.2"
 
 
@@ -283,7 +283,7 @@ def test_clean_token_accepts_what_people_paste(pasted):
 
 def test_parse_uses_private_location_when_given():
     v = inat.parse_observation(private_obs(1))
-    assert (v["latitude"], v["longitude"]) == (Decimal("26.718412"), Decimal("128.217659"))
+    assert (v["latitude"], v["longitude"]) == (Decimal("26.512345"), Decimal("128.012345"))
     assert v["true_coordinates"] and v["obscured"]
     assert v["place_guess"] == "Yona, Kunigami, Okinawa, Japan"
 
@@ -299,7 +299,7 @@ def test_token_sync_gets_true_location_for_token_owner(student):
     result = inat.sync(user=student, token=f'{{"api_token":"{TOKEN}"}}', session=s, sleep=lambda _: None)
     assert result["located"] == 1
     obs = INatObservation.objects.get(inat_id=1)
-    assert obs.true_coordinates and obs.latitude == Decimal("26.718412")
+    assert obs.true_coordinates and obs.latitude == Decimal("26.512345")
     assert s.headers["Authorization"] == f"Bearer {TOKEN}"
     api_calls = [p for url, p in s.calls if url == inat.API]
     assert api_calls[0]["user_login"] == "tester"  # defaults to the token's owner
@@ -326,7 +326,7 @@ def test_later_public_sync_keeps_true_location(student):
     inat.sync(user=student, token=TOKEN, session=AuthSession([private_obs(1)]), sleep=lambda _: None)
     inat.sync("tester", user=student, full=True, session=AuthSession([private_obs(1)]), sleep=lambda _: None)
     obs = INatObservation.objects.get(inat_id=1)
-    assert obs.true_coordinates and obs.latitude == Decimal("26.718412")
+    assert obs.true_coordinates and obs.latitude == Decimal("26.512345")
     assert obs.place_guess == "Yona, Kunigami, Okinawa, Japan"
 
 
@@ -334,7 +334,7 @@ def test_specimen_from_true_location_gets_coordinates(settings, tmp_path, studen
     settings.MEDIA_ROOT = tmp_path
     inat.sync(user=student, token=TOKEN, session=AuthSession([private_obs(1)]), sleep=lambda _: None)
     spec = inat.create_specimen(INatObservation.objects.get(inat_id=1), student, download_photos=False)
-    assert spec.decimal_latitude == Decimal("26.718412")
+    assert spec.decimal_latitude == Decimal("26.512345")
     assert "take care when sharing" in spec.review_notes
 
 

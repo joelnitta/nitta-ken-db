@@ -16,10 +16,10 @@ def specimen(student, make_specimen):
                                 family="Hymenophyllaceae")
     syn = Taxon.objects.create(genus="Mecodium", specific_epithet="polyanthos", accepted=fern)
     s = make_specimen(student, number="4145", subcollection="A", country="French Polynesia",
-                      state_province="Society Islands", county="Tahiti", locality="Mt. Aorai", site="1000 m site",
-                      decimal_latitude=Decimal("-17.578870"), decimal_longitude=Decimal("-149.519040"),
+                      state_province="Society Islands", county="Tahiti", locality="Mt. Example", site="1000 m site",
+                      decimal_latitude=Decimal("-17.601234"), decimal_longitude=Decimal("-149.456789"),
                       elevation_m=970, habit="Epiphytic", field_notes="On tree trunk",
-                      notes="Sori abundant", internal_notes="Check with JYM", other_collectors="J.-Y. Meyer",
+                      notes="Sori abundant", internal_notes="Check with the curator", other_collectors="P. Sample",
                       year=2014, month=7, day=22, herbaria="UC, GH")
     Determination.objects.create(specimen=s, taxon=syn, identified_by="J. Nitta", date_identified="2014",
                                  method="morphology")
@@ -38,14 +38,14 @@ def test_label_text(specimen):
     assert p["name"] == "Hymenophyllum polyanthos"  # accepted name, not the synonym as determined
     assert p["authorship"] == "(Sw.) Sw."
     assert p["determiner"] == "Det. J. Nitta, 2014 (morphology)"
-    assert p["locality"] == "Society Islands, Tahiti. Mt. Aorai. 1000 m site."
-    assert p["position"] == "17.57887° S, 149.51904° W; elev. 970 m"
+    assert p["locality"] == "Society Islands, Tahiti. Mt. Example. 1000 m site."
+    assert p["position"] == "17.601234° S, 149.456789° W; elev. 970 m"
     assert p["description"] == "Epiphytic. On tree trunk."
     assert p["notes"] == "Sori abundant."
-    assert p["collector"] == "Tester 4145A, with J.-Y. Meyer"
+    assert p["collector"] == "Tester 4145A, with P. Sample"
     assert p["date"] == "22 Jul 2014"
     assert p["extra"] == "DNA: JNG0557 · Herbaria: UC, GH"
-    assert "JYM" not in " ".join(str(v) for v in p.values())  # internal notes never go on labels
+    assert "curator" not in " ".join(str(v) for v in p.values())  # internal notes never go on labels
 
 
 def test_label_text_when_little_is_known(student, make_specimen):
@@ -71,9 +71,9 @@ def test_format_date(student, make_specimen, year, month, day, expected):
 def test_markup_escapes_and_switches_fonts():
     assert labels.markup("A & B <c>") == "A &amp; B &lt;c&gt;"
     assert labels.markup("Mo‘orea é") == "Mo‘orea é"
-    assert labels.markup("Nitta 前橋") == f'Nitta <font name="{labels.JAPANESE_FONT}">前橋</font>'
+    assert labels.markup("Tester 田中") == f'Tester <font name="{labels.JAPANESE_FONT}">田中</font>'
     # A Chinese name keeps one font even though some of its characters are also Japanese.
-    assert labels.markup("周喜乐") == f'<font name="{labels.CHINESE_FONT}">周喜乐</font>'
+    assert labels.markup("王小乐") == f'<font name="{labels.CHINESE_FONT}">王小乐</font>'
     assert labels.markup("ʻokina") == "‘okina"
 
 
@@ -151,7 +151,7 @@ def test_label_institution_setting(settings, specimen):
 
 
 def test_cjk_person_name(db):
-    Person.objects.create(full_name="周喜乐")
+    Person.objects.create(full_name="王小乐")
     assert labels.markup(Person.objects.get().display_name).startswith("<font")
 
 
@@ -160,7 +160,7 @@ def test_cjk_person_name(db):
     ("Leaves thick. images: 2891, 2892.", "Leaves thick."),
     ("5 x 5 grid, rock face, 3 pines 200m, pic 2288", "5 x 5 grid, rock face, 3 pines 200m"),
     ("5x5 grid, terrestrial, grid pic 2099", "5x5 grid, terrestrial"),
-    ("Same pop as Ebihara paper. Pics 1379-1386.", "Same pop as Ebihara paper."),
+    ("Same pop as Yamada paper. Pics 1379-1386.", "Same pop as Yamada paper."),
     ("SW side of tree. No field pic.", "SW side of tree."),
     ("Hydathodes obvious. SPECIMEN PICS MISLABELED.", "Hydathodes obvious."),
     ("specimen pics have wrong label", ""),
@@ -187,10 +187,10 @@ def test_label_preview_on_specimen_page(client, student, specimen):
     assert 'class="nk-label"' in html
     assert "PLANTS OF FRENCH POLYNESIA" in html
     assert "<b><i>Hymenophyllum</i> <i>polyanthos</i> (Sw.) Sw.</b>" in html
-    assert "Tester 4145A, with J.-Y. Meyer" in html and "22 Jul 2014" in html
-    assert "Check with JYM</p>" in html  # internal note shown in its own section, not in the label
+    assert "Tester 4145A, with P. Sample" in html and "22 Jul 2014" in html
+    assert "Check with the curator</p>" in html  # internal note shown in its own section, not in the label
     label = html.split('class="nk-label"', 1)[1].split("</div></div>", 1)[0]
-    assert "JYM" not in label
+    assert "curator" not in label
 
 
 def test_label_preview_escapes_names(student, make_specimen):

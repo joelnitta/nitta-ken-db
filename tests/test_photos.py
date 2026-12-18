@@ -43,7 +43,7 @@ class TestMatching:
     def test_title_label(self):
         assert exporter.title_label("Nitta 189 Microsorum commutatum - 01") == "nitta 189"
         assert exporter.title_label("Nitta_3290_Prosaptia_contigua") == "nitta 3290"
-        assert exporter.title_label("Game 94/059") == "game 94/059"
+        assert exporter.title_label("Sato 94/059") == "sato 94/059"
         assert exporter.title_label("Herbarium Specimens UC") == ""
 
     def test_too_far(self):
