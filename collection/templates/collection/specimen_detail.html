@@ -127,7 +127,7 @@
         <figure class="figure mb-1">
           {% if p.image %}<a href="{{ p.image.url }}" target="_blank"><img class="photo-thumb" src="{{ p.image|thumbnail_url:'thumb' }}" alt="{{ p }}"></a>
           {% else %}<div class="border rounded text-muted small p-3" title="{% translate 'Image file not imported yet' %}">{% translate "no file" %}</div>{% endif %}
-          <figcaption class="figure-caption small">{{ p.original_filename }}{% if p.zoom %} ×{{ p.zoom|floatformat:"-2" }}{% endif %}{% if p.comments %}<br>{{ p.comments }}{% endif %}</figcaption>
+          <figcaption class="figure-caption small">{{ p.original_filename }}{% if p.zoom %} ×{{ p.zoom|floatformat:"-2" }}{% endif %}{% if p.comments %}<br>{{ p.comments }}{% endif %}{% if p.image and p.match_status == "unchecked" %}<br><span class="text-warning-emphasis" title="{% translate 'This image was matched to the photo record automatically, by file name and date, and nobody has checked it yet.' %}">{% translate "match not checked" %}</span>{% endif %}</figcaption>
         </figure>
       {% empty %}<span class="text-muted">{% translate "None" %}</span>{% endfor %}
       </div>

@@ -736,12 +736,53 @@ class PlotSurveyAdmin(RecordPermissionMixin, SimpleHistoryAdmin):
 
 @admin.register(Photo)
 class PhotoAdmin(RecordPermissionMixin, SimpleHistoryAdmin):
-    list_display = ["preview", "original_filename", "specimen", "zoom", "source", "has_file"]
-    list_filter = ["source"]
+    list_display = ["preview", "original_filename", "specimen", "collection_date", "photo_date",
+                    "days_after", "match_status", "source", "has_file"]
+    list_filter = ["match_status", "source"]
     search_fields = ["original_filename", "specimen__record_number", "comments"]
     autocomplete_fields = ["specimen"]
-    readonly_fields = ["preview_large", "library_uuid", "inat_photo_id", "entered_by", "created_at"]
+    readonly_fields = ["preview_large", "match_status", "photo_date", "library_uuid", "inat_photo_id",
+                       "entered_by", "created_at"]
     list_select_related = ["specimen__recorded_by"]
+    actions = ["confirm_match", "reject_match"]
+
+    @admin.display(description=_("Collection date"))
+    def collection_date(self, obj):
+        s = obj.specimen
+        return "-".join(f"{v:02d}" if i else str(v) for i, v in enumerate((s.year, s.month, s.day)) if v) or "—"
+
+    @admin.display(description=_("Days after collection"))
+    def days_after(self, obj):
+        days = obj.days_after_collection
+        return "—" if days is None else days
+
+    def _editable(self, request, queryset):
+        return [p for p in queryset.select_related("specimen") if can_edit(request.user, p)]
+
+    @admin.action(description=_("Confirm the photo match (the image shows this specimen)"))
+    def confirm_match(self, request, queryset):
+        photos = [p for p in self._editable(request, queryset) if p.match_status in ("high", "unchecked")]
+        for p in photos:
+            p.match_status = "confirmed"
+        bulk_update_with_history(photos, Photo, ["match_status"], default_user=request.user,
+                                 default_change_reason="Photo match confirmed")
+        n = len(photos)
+        self.message_user(request, ngettext("Confirmed the match of {n} photo.",
+                                            "Confirmed the match of {n} photos.", n).format(n=n))
+
+    @admin.action(description=_("Wrong match: remove the image from the photo record"))
+    def reject_match(self, request, queryset):
+        # The file stays in the media folder, so History can still show and restore it;
+        # the "rejected" status stops import_photos from attaching it again.
+        photos = [p for p in self._editable(request, queryset) if p.match_status in ("high", "unchecked", "confirmed")]
+        for p in photos:
+            p.match_status = "rejected"
+            p.image = ""
+        bulk_update_with_history(photos, Photo, ["match_status", "image"], default_user=request.user,
+                                 default_change_reason="Image removed: wrong match with the Photos library")
+        n = len(photos)
+        self.message_user(request, ngettext("Removed the image from {n} photo record.",
+                                            "Removed the images from {n} photo records.", n).format(n=n))
 
     @admin.display(description="")
     def preview(self, obj):

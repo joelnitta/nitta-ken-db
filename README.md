@@ -163,6 +163,34 @@ uv run python manage.py import_photos --manifest data/photo_export/manifest.csv 
     --dir data/photo_export/files --dry-run
 ```
 
+A photo record is matched to the library photo with the same file name whose title names the
+specimen, or else whose date is nearest the collection date, within `--max-gap` days (default 7;
+photos taken in the lab can be a week or more after collection). Each imported image gets a
+*photo match* status:
+- **Matched with high confidence:** the title names the specimen, or the photo was taken
+  within 2 days of collection and no other photo with that name is close.
+- **Match not checked:** every other match. These show "match not checked" on the specimen page.
+
+To review them, open *Data entry → Photos*, filter by *photo match: Match not checked*, and
+compare each thumbnail with the specimen and the days after collection. Select rows and use the
+*Action:* menu:
+- **Confirm the photo match** if the image shows that specimen.
+- **Wrong match: remove the image** if it does not. The image file stays in the media folder,
+  History keeps it, and later imports never attach it to that record again.
+
+On the server, copy the manifest and exported files to the NAS, take a backup, then run the
+import in a one-off container that can read them:
+
+```sh
+# on the Mac
+rsync -a --exclude '.osxphotos_export.db*' data/photo_export/manifest.csv data/photo_export/files \
+    nittalab:/mnt/jnitta/nkdb/photo_export/
+# on the server, in ~/nitta-ken-db
+deploy/backup.sh
+docker compose -f compose.prod.yaml run --rm -v /mnt/jnitta/nkdb/photo_export:/import:ro web \
+    python manage.py import_photos --manifest /import/manifest.csv --dir /import/files --use-edited
+```
+
 ## iNaturalist
 
 Open *Data entry → iNaturalist observations → Sync from iNaturalist*, or:

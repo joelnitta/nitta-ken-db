@@ -4,6 +4,7 @@ Field names follow Darwin Core (https://dwc.tdwg.org/terms/) where a term fits,
 so that a Darwin Core / GBIF export can be added later without renaming.
 """
 
+import datetime
 import re
 
 from django.conf import settings
@@ -549,6 +550,12 @@ def photo_upload_to(instance, filename):
 
 class Photo(TrackedModel):
     SOURCES = [("camera", _("Camera / upload")), ("inaturalist", _("iNaturalist"))]
+    MATCH_STATUSES = [
+        ("high", _("Matched with high confidence")),
+        ("unchecked", _("Match not checked")),
+        ("confirmed", _("Match confirmed")),
+        ("rejected", _("Wrong match: image removed")),
+    ]
 
     specimen = models.ForeignKey(Specimen, on_delete=models.CASCADE, related_name="photos", verbose_name=_("specimen"))
     image = models.ImageField(_("image"), upload_to=photo_upload_to, blank=True)
@@ -562,6 +569,13 @@ class Photo(TrackedModel):
         max_length=64, blank=True, help_text=_("Apple Photos asset UUID, for photos imported from the library.")
     )
     inat_photo_id = models.BigIntegerField(_("iNaturalist photo ID"), null=True, blank=True)
+    match_status = models.CharField(_("photo match"),
+        max_length=12, choices=MATCH_STATUSES, blank=True,
+        help_text=_("How the image was matched to this photo record when it was imported from the Photos "
+                    "library. Empty for photos added by hand or from iNaturalist."),
+    )
+    photo_date = models.DateField(_("photo date"), null=True, blank=True,
+        help_text=_("Date the photo was taken, from the Photos library."))
     openrefine_id = models.PositiveIntegerField(_("OpenRefine ID"), null=True, blank=True, unique=True, editable=False)
     history = HistoricalRecords()
 
@@ -572,6 +586,17 @@ class Photo(TrackedModel):
 
     def __str__(self):
         return self.original_filename or (self.image.name if self.image else f"Photo #{self.pk}")
+
+    @property
+    def days_after_collection(self):
+        """Days from the specimen's collection date to the photo date, or None if either is unknown."""
+        spec = self.specimen
+        if not (self.photo_date and spec.year and spec.month and spec.day):
+            return None
+        try:
+            return (self.photo_date - datetime.date(spec.year, spec.month, spec.day)).days
+        except ValueError:
+            return None
 
 
 class DnaExtraction(TrackedModel):

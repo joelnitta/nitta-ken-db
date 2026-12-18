@@ -92,3 +92,103 @@ def test_import_photos_attaches_files(media, tmp_path, student, make_specimen):
     assert p1.library_uuid == "uuid-1"
     assert not p2.image  # low confidence skipped
     assert p1.history.first().history_change_reason == "Image imported from Photos library"
+
+
+def write_manifest(path, rows):
+    with open(path, "w", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=["photoID", "uuid", "confidence", "photo_date"])
+        w.writeheader()
+        w.writerows(rows)
+
+
+@pytest.fixture
+def library_files(tmp_path):
+    files = tmp_path / "files"
+    for n in (1, 2, 3):
+        (files / f"uuid-{n}").mkdir(parents=True)
+        Image.new("RGB", (40, 30), "green").save(files / f"uuid-{n}" / f"IMGP000{n}.JPG")
+    return files
+
+
+def test_import_records_match_status(media, tmp_path, library_files, student, make_specimen):
+    spec_obj = make_specimen(student, year=2012, month=7, day=21)
+    photos = [Photo.objects.create(specimen=spec_obj, original_filename=f"IMGP000{n}", openrefine_id=n)
+              for n in (1, 2, 3)]
+    photos[2].match_status = "rejected"
+    photos[2].save()
+    manifest = tmp_path / "manifest.csv"
+    write_manifest(manifest, [
+        {"photoID": 1, "uuid": "uuid-1", "confidence": "high", "photo_date": "2012-07-22"},
+        {"photoID": 2, "uuid": "uuid-2", "confidence": "medium", "photo_date": "2012-07-26"},
+        {"photoID": 3, "uuid": "uuid-3", "confidence": "high", "photo_date": "2012-07-21"},
+    ])
+    call_command("import_photos", manifest=manifest, dir=library_files)
+    for p in photos:
+        p.refresh_from_db()
+    assert p_values(photos[0]) == ("high", "2012-07-22", 1)
+    assert p_values(photos[1]) == ("unchecked", "2012-07-26", 5)
+    assert not photos[2].image and photos[2].match_status == "rejected"  # never attached again
+
+
+def p_values(p):
+    return p.match_status, str(p.photo_date), p.days_after_collection
+
+
+def test_import_fills_status_of_earlier_imports(media, tmp_path, library_files, student, make_specimen):
+    spec_obj = make_specimen(student)
+    p = Photo.objects.create(specimen=spec_obj, original_filename="IMGP0001", openrefine_id=1,
+                             image="photos/x/IMGP0001.JPG", library_uuid="uuid-1")
+    manifest = tmp_path / "manifest.csv"
+    write_manifest(manifest, [{"photoID": 1, "uuid": "uuid-1", "confidence": "medium", "photo_date": "2012-07-25"}])
+    call_command("import_photos", manifest=manifest, dir=library_files)
+    p.refresh_from_db()
+    assert p.match_status == "unchecked" and str(p.photo_date) == "2012-07-25"
+    assert p.image.name == "photos/x/IMGP0001.JPG"  # file not replaced
+
+
+@pytest.fixture
+def unchecked_photo(student, make_specimen):
+    spec_obj = make_specimen(student)
+    return Photo.objects.create(specimen=spec_obj, original_filename="IMGP0001", image="photos/1/IMGP0001.JPG",
+                                match_status="unchecked", entered_by=student)
+
+
+def run_action(client, user, action, photo):
+    client.force_login(user)
+    return client.post("/admin/collection/photo/", {"action": action, "_selected_action": [photo.pk]}, follow=True)
+
+
+def test_confirm_match_action(client, student, unchecked_photo):
+    run_action(client, student, "confirm_match", unchecked_photo)
+    unchecked_photo.refresh_from_db()
+    assert unchecked_photo.match_status == "confirmed"
+    h = unchecked_photo.history.first()
+    assert h.history_user == student and h.history_change_reason == "Photo match confirmed"
+
+
+def test_reject_match_action_removes_image(client, student, unchecked_photo):
+    run_action(client, student, "reject_match", unchecked_photo)
+    unchecked_photo.refresh_from_db()
+    assert unchecked_photo.match_status == "rejected" and not unchecked_photo.image
+    old = unchecked_photo.history.all()[1]
+    assert old.image == "photos/1/IMGP0001.JPG"  # History keeps the old image
+
+
+def test_actions_respect_edit_rights(client, other_student, unchecked_photo):
+    other_student.is_staff = True
+    other_student.save()
+    run_action(client, other_student, "reject_match", unchecked_photo)
+    unchecked_photo.refresh_from_db()
+    assert unchecked_photo.match_status == "unchecked" and unchecked_photo.image
+
+
+def test_photo_match_filter_and_columns(client, student, unchecked_photo):
+    client.force_login(student)
+    html = client.get("/admin/collection/photo/?match_status__exact=unchecked").content.decode()
+    assert "Match not checked" in html and "Days after collection" in html and "IMGP0001" in html
+
+
+def test_specimen_page_marks_unchecked_match(client, student, unchecked_photo):
+    client.force_login(student)
+    html = client.get(unchecked_photo.specimen.get_absolute_url()).content.decode()
+    assert "match not checked" in html
