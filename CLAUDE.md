@@ -35,7 +35,9 @@ Django 6 + PostgreSQL 16 specimen database for the Nitta lab. See README.md for 
 ## Rules
 - The Apple Photos library on the NAS is read-only: never write to it. Don't batch-copy photos
   without Joel's go-ahead.
-- Nothing runs on the lab server (nittalab) yet; deployment is a later phase.
+- The live site runs on nittalab (https://10.19.102.39, `~/nitta-ken-db`, `compose.prod.yaml`); its
+  database is the master copy. The local database is for development only. Ask before changing
+  anything on the server, other than deploying pushed commits (`git pull` + `up -d --build`).
 - Re-syncing iNaturalist must never overwrite specimen fields.
 - PPG and WFO taxa (`ppg_id` / `wfo_id` set) are read-only; PPG is the standard for pteridophytes,
   WFO (pteridophytes excluded) for other plants; display the accepted name (`Determination.current_taxon`),

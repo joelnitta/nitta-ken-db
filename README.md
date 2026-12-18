@@ -286,6 +286,8 @@ For plain HTTP, set `SITE_ADDRESS=:80` and `DJANGO_HTTPS=false`, and use `http:/
 ### Trusting the certificate
 
 Caddy's root certificate is valid for 10 years. Each computer that trusts it opens the site without a warning.
+The certificate is kept in the `caddy_data` Docker volume. Removing that volume (`down -v`) makes a new
+root certificate, which then has to be trusted again.
 Get the file from the server:
 
 ```sh
