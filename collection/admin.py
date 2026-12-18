@@ -212,6 +212,32 @@ class HasPhotoFilter(HasRelatedFilter):
     related = "photos"
 
 
+class PhotoMatchFilter(admin.SimpleListFilter):
+    title = _("photo match")
+    parameter_name = "photo_match"
+
+    def lookups(self, request, model_admin):
+        return [
+            ("unchecked", _("Some photos not checked")),
+            ("checked", _("All photos high confidence or confirmed")),
+            ("rejected", _("Some photos marked as a wrong match")),
+            ("no_image", _("Photo records without an image")),
+        ]
+
+    def queryset(self, request, queryset):
+        v = self.value()
+        if v == "unchecked":
+            return queryset.filter(photos__match_status="unchecked").distinct()
+        if v == "checked":
+            return (queryset.filter(photos__match_status__in=["high", "confirmed"]).distinct()
+                    .exclude(photos__match_status__in=["unchecked", "rejected"]))
+        if v == "rejected":
+            return queryset.filter(photos__match_status="rejected").distinct()
+        if v == "no_image":
+            return queryset.filter(photos__image="").distinct()
+        return queryset
+
+
 class HasDnaFilter(HasRelatedFilter):
     title = _("has DNA")
     parameter_name = "has_dna"
@@ -294,7 +320,7 @@ class SpecimenAdmin(RecordPermissionMixin, BulkImportMixin, SimpleHistoryAdmin):
     ]
     list_display_links = ["label_display"]
     list_filter = [
-        EditableFilter, "needs_review", "life_stage", HasPhotoFilter, HasDnaFilter,
+        EditableFilter, "needs_review", "life_stage", HasPhotoFilter, PhotoMatchFilter, HasDnaFilter,
         "country", "recorded_by",
     ]
     search_fields = [

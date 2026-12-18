@@ -192,3 +192,27 @@ def test_specimen_page_marks_unchecked_match(client, student, unchecked_photo):
     client.force_login(student)
     html = client.get(unchecked_photo.specimen.get_absolute_url()).content.decode()
     assert "match not checked" in html
+
+
+def test_specimen_photo_match_filter(client, student, make_specimen):
+    def spec(number, *statuses):
+        s = make_specimen(student, number=number)
+        for i, st in enumerate(statuses):
+            Photo.objects.create(specimen=s, original_filename=f"P{number}-{i}", match_status=st,
+                                 image="" if st in ("", "rejected") else f"photos/{number}/{i}.jpg")
+        return s
+
+    spec("1", "high", "unchecked")
+    spec("2", "high", "confirmed")
+    spec("3", "rejected")
+    spec("4", "")  # photo record without an image
+    client.force_login(student)
+
+    def numbers(value):
+        r = client.get(f"/admin/collection/specimen/?photo_match={value}")
+        return sorted(s.record_number for s in r.context["cl"].result_list)
+
+    assert numbers("unchecked") == ["1"]
+    assert numbers("checked") == ["2"]
+    assert numbers("rejected") == ["3"]
+    assert numbers("no_image") == ["3", "4"]

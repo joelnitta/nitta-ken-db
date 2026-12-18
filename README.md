@@ -178,6 +178,11 @@ compare each thumbnail with the specimen and the days after collection. Select r
 - **Wrong match: remove the image** if it does not. The image file stays in the media folder,
   History keeps it, and later imports never attach it to that record again.
 
+To work specimen by specimen instead, open *Data entry → Specimens* and use the *photo match*
+filter: *Some photos not checked*, *All photos high confidence or confirmed*, *Some photos
+marked as a wrong match* (these need a photo attached by hand) or *Photo records without an
+image*. The specimen form shows each photo's thumbnail.
+
 On the server, copy the manifest and exported files to the NAS, take a backup, then run the
 import in a one-off container that can read them:
 
