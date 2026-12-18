@@ -34,6 +34,7 @@ from import_export import fields, resources, widgets
 
 from . import cleaning, ppg
 from .models import Determination, DnaExtraction, Person, Specimen, Taxon
+from .people import find_person
 from .permissions import can_edit
 
 
@@ -133,7 +134,7 @@ class CollectorWidget(widgets.ForeignKeyWidget):
         if not value:
             return None
         people = list(Person.objects.all())
-        exact = [p for p in people if value.lower() in {p.display_name.lower(), (p.full_name or "").lower()}]
+        exact = find_person(value, people)
         if len(exact) == 1:
             return exact[0]
         by_surname = [p for p in people if (p.last_name or "").lower() == value.lower()]
@@ -145,7 +146,7 @@ class CollectorWidget(widgets.ForeignKeyWidget):
                 value=value, names=names))
         keys = {}
         for p in people:
-            for key in (p.display_name, p.full_name, p.last_name):
+            for key in (p.display_name, p.full_name, p.last_name, *p.other_names_list):
                 if key:
                     keys.setdefault(key.lower(), set()).add(p.display_name)
         close = difflib.get_close_matches(value.lower(), keys, n=3, cutoff=0.6)

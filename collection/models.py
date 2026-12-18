@@ -48,6 +48,9 @@ class Person(TrackedModel):
         help_text=_("Display name; leave blank to use first + last name. "
         "Use for names that don't split, e.g. 'Fukien Exp.'"),
     )
+    other_names = models.TextField(_("other names"), blank=True, help_text=_(
+        "Other ways this name is written, one per line (e.g. 'A. Ebihara', '海老原 淳'). "
+        "Bulk imports match these too. Merging people adds the merged names here."))
     notes = models.TextField(_("notes"), blank=True)
     history = HistoricalRecords()
 
@@ -64,6 +67,10 @@ class Person(TrackedModel):
         if self.full_name:
             return self.full_name
         return " ".join(p for p in [self.first_name, self.last_name] if p) or "(unnamed)"
+
+    @property
+    def other_names_list(self):
+        return [n.strip() for n in self.other_names.splitlines() if n.strip()]
 
     @property
     def label_name(self):

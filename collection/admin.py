@@ -21,7 +21,7 @@ from import_export.admin import ExportMixin, ImportExportMixin
 from simple_history.admin import SimpleHistoryAdmin
 from simple_history.utils import bulk_update_with_history
 
-from . import inat, labels, resources, spreadsheet
+from . import inat, labels, people, resources, spreadsheet
 from .forms import DeterminationForm, TaxonForm
 from .models import (
     Determination,
@@ -36,7 +36,7 @@ from .models import (
     TaxonomyRelease,
     UserProfile,
 )
-from .permissions import can_edit, editable_specimens
+from .permissions import can_edit, can_edit_all, editable_specimens
 
 admin.site.site_header = _("Nitta Lab Specimen Database")
 admin.site.site_title = _("Nitta Lab DB")
@@ -548,9 +548,45 @@ class SpecimenAdmin(RecordPermissionMixin, BulkImportMixin, SimpleHistoryAdmin):
 
 @admin.register(Person)
 class PersonAdmin(RecordPermissionMixin, SimpleHistoryAdmin):
-    list_display = ["display_name", "last_name", "first_name", "n_specimens"]
-    search_fields = ["last_name", "first_name", "full_name"]
+    list_display = ["display_name", "last_name", "first_name", "other_names_display", "n_specimens"]
+    search_fields = ["last_name", "first_name", "full_name", "other_names"]
     readonly_fields = ["entered_by", "created_at", "updated_at"]
+    actions = ["merge_people"]
+
+    @admin.display(description=_("Other names"))
+    def other_names_display(self, obj):
+        return "; ".join(obj.other_names_list)
+
+    def has_merge_permission(self, request):
+        # Merging changes other people's specimens, so it needs edit rights on everything.
+        return can_edit_all(request.user)
+
+    @admin.action(description=_("Merge selected people into one…"), permissions=["merge"])
+    def merge_people(self, request, queryset):
+        chosen = list(queryset.annotate(n=Count("specimens")).order_by("-n", "pk"))
+        if len(chosen) < 2:
+            self.message_user(request, gettext("Select at least two people to merge."), messages.WARNING)
+            return None
+        keep_pk = request.POST.get("keep", "")
+        keep = next((p for p in chosen if str(p.pk) == keep_pk), chosen[0])
+        others = [p for p in chosen if p.pk != keep.pk]
+        clashes = people.number_clashes(keep, others)
+        if "apply" in request.POST and not clashes:
+            moved = people.merge_people(keep, others, request.user)
+            self.message_user(request, ngettext(
+                "Merged {n} person into {keep}; moved {moved} specimens.",
+                "Merged {n} people into {keep}; moved {moved} specimens.", len(others)).format(
+                    n=len(others), keep=keep, moved=moved), messages.SUCCESS)
+            return None
+        return render(request, "admin/collection/merge_people.html", {
+            **self.admin_site.each_context(request),
+            "title": gettext("Merge people"),
+            "people": chosen,
+            "keep": keep,
+            "clashes": sorted(clashes.items()),
+            "action": request.POST.get("action"),
+            "opts": self.model._meta,
+        })
 
     def get_queryset(self, request):
         return super().get_queryset(request).annotate(spec_count=Count("specimens"))

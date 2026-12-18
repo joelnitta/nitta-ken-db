@@ -1,0 +1,27 @@
+{% extends "admin/base_site.html" %}
+{% load i18n %}
+{% block content %}
+<p>{% blocktranslate trimmed %}Choose the person to keep. The specimens of the others move to that
+person, their names are kept under its <em>Other names</em> (so imports still recognise them), and
+the others are deleted. Each specimen's history records the change.{% endblocktranslate %}</p>
+<form method="post">
+  {% csrf_token %}
+  <table>
+    <thead><tr><th>{% translate "Keep" %}</th><th>{% translate "Name" %}</th><th>{% translate "Other names" %}</th><th>{% translate "Specimens" %}</th></tr></thead>
+    {% for p in people %}
+    <tr><td><input type="radio" name="keep" value="{{ p.pk }}" id="keep-{{ p.pk }}"{% if p.pk == keep.pk %} checked{% endif %}></td>
+      <td><label for="keep-{{ p.pk }}">{{ p }}</label></td><td>{{ p.other_names_list|join:"; " }}</td><td>{{ p.n }}</td></tr>
+    {% endfor %}
+  </table>
+  <p>{% translate "To change how the kept name is written, edit that person after merging." %}</p>
+  {% if clashes %}
+  <div class="errornote">{% translate "These collection numbers belong to more than one of the selected people, so the merge would give one collector the same number twice. Fix the numbers first (they may be duplicates of one specimen)." %}</div>
+  <ul>{% for key, specs in clashes %}<li>{% for s in specs %}<a href="{% url 'admin:collection_specimen_change' s.pk %}">{{ s.recorded_by }} {{ s.record_number }}{{ s.subcollection }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}</li>{% endfor %}</ul>
+  {% endif %}
+  {% for p in people %}<input type="hidden" name="_selected_action" value="{{ p.pk }}">{% endfor %}
+  <input type="hidden" name="action" value="{{ action }}">
+  <input type="submit" name="preview" value="{% translate 'Check again' %}">
+  {% if not clashes %}<input type="submit" name="apply" value="{% translate 'Merge' %}" class="default">{% endif %}
+  <a href="." class="button cancel-link">{% translate "Cancel" %}</a>
+</form>
+{% endblock %}
