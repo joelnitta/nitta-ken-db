@@ -19,11 +19,11 @@ msgstr ""
 
 #: collection/admin.py:36
 msgid "Nitta Lab Specimen Database"
-msgstr "新田研究室 標本データベース"
+msgstr "ニッタ研究室 標本データベース"
 
 #: collection/admin.py:37 templates/base.html:6
 msgid "Nitta Lab DB"
-msgstr "新田研 DB"
+msgstr "ニッタ研 DB"
 
 #: collection/admin.py:38 templates/_topbar.html:11
 msgid "Data entry"
@@ -2371,7 +2371,7 @@ msgstr "（不明）"
 
 #: templates/_topbar.html:4
 msgid "Nitta Lab Specimens"
-msgstr "新田研 標本"
+msgstr "ニッタ研 標本"
 
 #: templates/_topbar.html:19
 msgid "Change language"
