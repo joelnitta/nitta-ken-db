@@ -613,12 +613,12 @@ class INatObservation(models.Model):
     positional_accuracy = models.IntegerField(_("positional accuracy"), null=True, blank=True, help_text=_("metres"))
     geoprivacy = models.CharField(_("geoprivacy"), max_length=20, blank=True)
     obscured = models.BooleanField(_("obscured"),
-        default=False, help_text=_("Coordinates are obscured: true location not available publicly.")
+        default=False, help_text=_("Ticked if iNaturalist shows only an obscured location publicly.")
     )
     true_coordinates = models.BooleanField(_("true coordinates"),
         default=False,
-        help_text=_("The coordinates are the observer's true location, fetched while logged in to iNaturalist, "
-                    "although the public ones are obscured."),
+        help_text=_("Ticked if the coordinates here are the observer's true location, fetched while logged in "
+                    "to iNaturalist, although iNaturalist shows only an obscured location publicly."),
     )
     taxon_name = models.CharField(_("taxon name"), max_length=200, blank=True)
     taxon_rank = models.CharField(_("taxon rank"), max_length=30, blank=True)

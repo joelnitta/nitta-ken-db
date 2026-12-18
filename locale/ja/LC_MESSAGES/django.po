@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: nitta-ken-db\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-18 13:52+0900\n"
+"POT-Creation-Date: 2026-12-18 14:08+0900\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: Nitta lab\n"
 "Language-Team: Japanese\n"
@@ -51,7 +51,7 @@ msgstr "プロット調査（博士研究の旧データ）"
 msgid "iNaturalist observations"
 msgstr "iNaturalist 観察記録"
 
-#: collection/admin.py:181 collection/admin.py:826
+#: collection/admin.py:181 collection/admin.py:827
 msgid "Observation"
 msgstr "観察記録"
 
@@ -150,7 +150,7 @@ msgstr "現在の同定"
 msgid "Date"
 msgstr "日付"
 
-#: collection/admin.py:473 collection/admin.py:830 collection/admin.py:834
+#: collection/admin.py:473 collection/admin.py:831 collection/admin.py:835
 #: collection/tables.py:56
 #: collection/templates/collection/specimen_detail.html:124
 msgid "Photos"
@@ -329,7 +329,11 @@ msgid ""
 "obscured: log in to iNaturalist, open {url} and paste what it shows here. "
 "The token is valid for 24 hours, is used for this sync only and is not "
 "stored. With a token, everything is fetched."
-msgstr "座標がぼかされている自分の観察記録の本当の位置を取得するには、iNaturalist にログインして {url} を開き、表示された内容をここに貼り付けてください。トークンは24時間有効で、今回の同期にだけ使われ、保存されません。トークンを入力すると、すべての観察記録を取得します。"
+msgstr ""
+"座標がぼかされている自分の観察記録の本当の位置を取得するには、iNaturalist に"
+"ログインして {url} を開き、表示された内容をここに貼り付けてください。トークン"
+"は24時間有効で、今回の同期にだけ使われ、保存されません。トークンを入力する"
+"と、すべての観察記録を取得します。"
 
 #: collection/admin.py:841
 msgid "Differences from specimen"
@@ -574,7 +578,9 @@ msgstr ""
 msgid ""
 "iNaturalist refused the API token. Tokens expire after 24 hours: get a new "
 "one."
-msgstr "iNaturalist が API トークンを受け付けませんでした。トークンの有効期限は24時間です。新しいトークンを取得してください。"
+msgstr ""
+"iNaturalist が API トークンを受け付けませんでした。トークンの有効期限は24時間"
+"です。新しいトークンを取得してください。"
 
 #: collection/inat.py:68
 msgid "iNaturalist did not say whose API token this is."
@@ -600,7 +606,9 @@ msgstr "iNat {id}：{specimen} と一致しますが、編集権限がありま�
 msgid ""
 "iNat {id}: true coordinates now known, but {specimen} has none; copy them by "
 "hand if they are right"
-msgstr "iNat {id}：本当の座標が分かりましたが、{specimen} には座標がありません。正しければ手作業でコピーしてください"
+msgstr ""
+"iNat {id}：本当の座標が分かりましたが、{specimen} には座標がありません。正し"
+"ければ手作業でコピーしてください"
 
 #: collection/inat.py:443
 #, python-brace-format
@@ -1397,8 +1405,8 @@ msgid "obscured"
 msgstr "位置をぼかしている"
 
 #: collection/models.py:616
-msgid "Coordinates are obscured: true location not available publicly."
-msgstr "座標はぼかされています。正確な位置は公開されていません。"
+msgid "Ticked if iNaturalist shows only an obscured location publicly."
+msgstr "iNaturalist が公開しているのがぼかした位置だけの場合にチェックが入ります。"
 
 #: collection/models.py:618
 msgid "true coordinates"
@@ -1406,9 +1414,10 @@ msgstr "本当の座標"
 
 #: collection/models.py:620
 msgid ""
-"The coordinates are the observer's true location, fetched while logged in to "
-"iNaturalist, although the public ones are obscured."
-msgstr "公開座標はぼかされていますが、この座標は iNaturalist にログインして取得した観察者の本当の位置です。"
+"Ticked if the coordinates here are the observer's true location, fetched "
+"while logged in to iNaturalist, although iNaturalist shows only an obscured "
+"location publicly."
+msgstr "iNaturalist の公開位置はぼかされているものの、ここにある座標が iNaturalist にログインして取得した観察者の本当の位置である場合にチェックが入ります。"
 
 #: collection/models.py:623
 msgid "taxon name"
@@ -2013,7 +2022,10 @@ msgid ""
 "Fetch observations from iNaturalist. Only observations changed since your "
 "last sync are fetched unless you tick \"fetch everything\" or give an API "
 "token."
-msgstr "iNaturalist から観察記録を取得します。「すべて取得する」にチェックするか API トークンを入力しない限り、前回の同期以降に変更された観察記録だけを取得します。"
+msgstr ""
+"iNaturalist から観察記録を取得します。「すべて取得する」にチェックするか API "
+"トークンを入力しない限り、前回の同期以降に変更された観察記録だけを取得しま"
+"す。"
 
 #: collection/templates/admin/collection/inatobservation/sync.html:5
 #, python-format

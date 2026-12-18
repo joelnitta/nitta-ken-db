@@ -12,7 +12,7 @@ from django.db.models import Count
 from django.http import Http404, HttpResponse, QueryDict
 from django.shortcuts import redirect, render
 from django.urls import path, reverse
-from django.utils.html import format_html
+from django.utils.html import format_html, format_html_join
 from django.utils.text import format_lazy
 from django.utils.translation import gettext
 from django.utils.translation import gettext_lazy as _
@@ -834,10 +834,9 @@ class INatObservationAdmin(admin.ModelAdmin):
 
     @admin.display(description=_("Photos"))
     def photo_previews(self, obj):
-        imgs = "".join(
-            format_html('<img src="{}" style="height:100px;margin-right:4px">', p["url"].replace("/original.", "/small."))
-            for p in obj.photos if p.get("url"))
-        return format_html("{}", imgs) if imgs else "—"
+        return format_html_join(
+            "", '<img src="{}" style="height:100px;margin-right:4px">',
+            ((p["url"].replace("/original.", "/small."),) for p in obj.photos if p.get("url"))) or "—"
 
     @admin.display(description=_("Differences from specimen"))
     def differences_display(self, obj):

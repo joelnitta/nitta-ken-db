@@ -374,3 +374,12 @@ def test_admin_sync_shows_rejected_token(client, student, monkeypatch):
     r = client.post(reverse("admin:collection_inat_sync"), {"api_token": "eyJ.bad.token"})
     assert r.status_code == 200 and "refused the API token" in r.content.decode()
     assert "eyJ.bad.token" not in r.content.decode()  # never echoed back
+
+
+def test_observation_page_shows_photo_thumbnails(client, student):
+    inat.sync("tester", user=student, session=FakeSession([obs_json(1)]), sleep=lambda _: None)
+    client.force_login(student)
+    obs = INatObservation.objects.get(inat_id=1)
+    html = client.get(reverse("admin:collection_inatobservation_change", args=[obs.pk])).content.decode()
+    assert '<img src="https://example.org/photos/23783/small.jpg"' in html
+    assert "&lt;img" not in html
