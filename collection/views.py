@@ -6,9 +6,10 @@ from urllib.parse import urlencode
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.mixins import LoginRequiredMixin
+from django.contrib.auth.views import redirect_to_login
 from django.db.models import Case, Count, F, OuterRef, Prefetch, Q, Subquery, Value, When
 from django.db.models.functions import Coalesce, NullIf
-from django.http import JsonResponse, QueryDict
+from django.http import HttpResponse, JsonResponse, QueryDict
 from django.shortcuts import get_object_or_404, redirect
 from django.urls import reverse
 from django.utils import translation
@@ -334,3 +335,15 @@ class TaxonDetailView(LoginRequiredMixin, DetailView):
         ctx["table"] = table
         ctx.update(per_page_context(self.request, n))
         return ctx
+
+
+def media_auth(request):
+    """Answer the web server's check before it serves an uploaded file (photos).
+
+    On the server, Caddy serves /media/ itself but first asks this view (see
+    deploy/Caddyfile): logged-in users get 204 and the file; anyone else is sent
+    to the login page, then back to the file.
+    """
+    if request.user.is_authenticated:
+        return HttpResponse(status=204)
+    return redirect_to_login(request.headers.get("X-Forwarded-Uri") or "/")

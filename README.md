@@ -225,6 +225,60 @@ To add a language, e.g. Spanish: add `("es", "Español")` to `LANGUAGES` in
 `config/settings.py`, run `makemessages -l es`, translate the new `.po` file and
 compile it. `tests/test_i18n.py` fails while any entry is untranslated or uncompiled.
 
+## Running on the server (nittalab)
+
+On the server the site runs with `compose.prod.yaml`, which has three containers:
+- **db:** Postgres 16.
+- **web:** Django with gunicorn. It applies migrations at start.
+- **caddy:** the web server on ports 80/443. It serves photos only to logged-in users.
+
+Settings and secrets are in `.env` in the repository folder on the server (template:
+`deploy/env.example`; never committed). The database, photos and backups live in
+`NKDB_DATA` (`/home/jnitta/nkdb-data`), outside the repository and on the large /home disk.
+
+The repository is at `/home/jnitta/nitta-ken-db`.
+
+First set-up:
+
+```sh
+git clone git@github.com:joelnitta/nitta-ken-db.git && cd nitta-ken-db
+cp deploy/env.example .env      # fill in the secrets
+docker compose -f compose.prod.yaml up -d db
+```
+
+Moving the database from a Mac (the copy you restore becomes the master copy, so stop editing
+the old one first):
+
+```sh
+# on the Mac
+docker compose exec -T db pg_dump -U nkdb -Fc nkdb > nkdb.dump
+scp nkdb.dump nittalab:nkdb-data/backups/
+rsync -a media/ nittalab:nkdb-data/media/
+# on the server, with only db running (the database must be empty)
+docker compose -f compose.prod.yaml exec -T db pg_restore -U nkdb -d nkdb --no-owner --exit-on-error < ~/nkdb-data/backups/nkdb.dump
+docker compose -f compose.prod.yaml up -d --build
+```
+
+Updating after new commits:
+
+```sh
+git pull && docker compose -f compose.prod.yaml up -d --build
+```
+
+- **Logs:** `docker compose -f compose.prod.yaml logs -f web`.
+- **New users:** add them in the admin (Users), or run
+  `docker compose -f compose.prod.yaml exec web python manage.py createsuperuser`.
+- **Backups:** `deploy/backup.sh` dumps the database to `NKDB_DATA/backups` and keeps 30 days. It runs
+  nightly from cron.
+- **Restoring a backup:** use the `pg_restore` line above, after recreating the empty database:
+  `docker compose -f compose.prod.yaml exec -T db psql -U nkdb -d postgres -c "drop database nkdb" -c "create database nkdb owner nkdb"`.
+  Stop `web` first.
+
+`SITE_ADDRESS=:80` serves plain HTTP. Setting it to the server's address (`10.19.102.39`)
+makes Caddy serve HTTPS with a certificate from its own internal authority. Browsers warn
+about it until that authority is trusted. With HTTPS on, also set `DJANGO_HTTPS=true` and use
+`https://` in `DJANGO_CSRF_TRUSTED_ORIGINS`.
+
 ## Tests
 
 ```sh

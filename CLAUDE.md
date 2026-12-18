@@ -21,6 +21,8 @@ Django 6 + PostgreSQL 16 specimen database for the Nitta lab. See README.md for 
     DB-based lookup; a WFO name gets a `Taxon` only when used (`taxon_from_wfo`)
   - `management/commands/` `import_ppg` then `import_wfo` (run first), `import_openrefine`,
     `import_photos`, `import_inat`
+- `compose.prod.yaml` + `deploy/` (Caddyfile, env.example, backup.sh): the server set-up; see README
+  "Running on the server"
 - `scripts/` run on the Mac: `snapshot_openrefine.py`, `export_specimen_photos.py`
 - `locale/` translations (English source, Japanese `.po`/`.mo`; see README "Languages")
 - `data/`, `media/` are gitignored: they hold real collection data and images

@@ -106,6 +106,21 @@ USE_TZ = True
 # tile requests without a Referer, which Django's default ("same-origin") omits.
 SECURE_REFERRER_POLICY = "strict-origin-when-cross-origin"
 
+# On the server the site sits behind Caddy (deploy/Caddyfile). With HTTPS on, cookies are
+# sent over HTTPS only and Django trusts Caddy's header saying the request was HTTPS.
+if env_bool("DJANGO_HTTPS", False):
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
+    SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+
+# Errors go to the console (docker compose logs web) also when DEBUG is off.
+LOGGING = {
+    "version": 1,
+    "disable_existing_loggers": False,
+    "handlers": {"console": {"class": "logging.StreamHandler"}},
+    "root": {"handlers": ["console"], "level": "WARNING"},
+}
+
 STATIC_URL = "static/"
 STATIC_ROOT = Path(os.environ.get("DJANGO_STATIC_ROOT", BASE_DIR / "staticfiles"))
 MEDIA_URL = "media/"

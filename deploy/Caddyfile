@@ -1,0 +1,25 @@
+# Web server in front of Django on nittalab (compose.prod.yaml).
+# SITE_ADDRESS ":80" serves plain HTTP; an address such as "10.19.102.39" makes Caddy
+# serve HTTPS with a certificate from its own internal authority (browsers warn until
+# that authority is trusted) and redirect HTTP to HTTPS.
+{
+	admin off
+}
+
+{$SITE_ADDRESS::80} {
+	encode zstd gzip
+
+	# Uploaded photos: served directly, but only after Django confirms the visitor
+	# is logged in (collection.views.media_auth).
+	handle /media/* {
+		forward_auth web:8000 {
+			uri /media-auth/
+		}
+		root * /srv
+		file_server
+	}
+
+	handle {
+		reverse_proxy web:8000
+	}
+}
