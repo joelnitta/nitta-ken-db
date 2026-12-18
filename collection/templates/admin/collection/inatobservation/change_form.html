@@ -1,0 +1,12 @@
+{% extends "admin/change_form.html" %}
+{% load i18n %}
+{% block object-tools-items %}
+  {% if can_create_specimen %}
+  <li><form method="post" action="{% url 'admin:collection_inatobservation_create_specimen' original.pk %}" class="nk-tool-form">{% csrf_token %}
+    <button type="submit" class="nk-tool-button">{% translate "Create specimen from this observation" %}</button></form></li>
+  {% endif %}
+  {% if can_update_specimen %}
+  <li><a href="{% url 'admin:collection_inatobservation_update_specimen' original.pk %}">{% translate "Update specimen from this observation…" %}</a></li>
+  {% endif %}
+  {{ block.super }}
+{% endblock %}

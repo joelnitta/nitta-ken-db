@@ -181,3 +181,23 @@ html[data-bs-theme="dark"] .nk-copied, html[data-bs-theme="dark"] .nk-copied .se
 .nk-footer { text-align: center; font-size: .8rem; color: #888; padding: 2rem 1rem 1rem; font-family: var(--nk-font); }
 .nk-footer a, .nk-footer a:link, .nk-footer a:visited { color: #888; text-decoration: underline; }
 .nk-footer a:hover { color: var(--nk-green); }
+
+/* Buttons in the admin's object tools (top right of a record), styled like its links */
+.object-tools form.nk-tool-form { display: inline; margin: 0; }
+.object-tools button.nk-tool-button {
+  display: block; float: left; padding: 3px 12px; border: 0; border-radius: 15px; cursor: pointer;
+  background: var(--object-tools-bg); color: var(--object-tools-fg);
+  font-family: inherit; font-weight: 400; font-size: 0.6875rem; text-transform: uppercase; letter-spacing: 0.5px;
+}
+.object-tools button.nk-tool-button:hover { background-color: var(--object-tools-hover-bg); }
+
+/* Update a specimen from iNaturalist: rows whose values differ */
+.nk-update-table tr.nk-differs td { background: var(--message-warning-bg); }
+.nk-update-table td { vertical-align: top; }
+
+/* "Cancel" next to a submit button on the admin's own confirmation pages */
+.submit-row a.cancel-link, form a.button.cancel-link {
+  display: inline-block; padding: 10px 15px; margin-left: 8px; border-radius: 4px; text-decoration: none;
+  background: var(--close-button-bg); color: var(--button-fg); font-size: 0.8125rem; line-height: 15px;
+}
+.submit-row a.cancel-link:hover, form a.button.cancel-link:hover { background: var(--close-button-hover-bg); }

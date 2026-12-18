@@ -422,3 +422,112 @@ def test_linked_filter_no(client, student, make_specimen):
     client.force_login(student)
     r = client.get(reverse("admin:collection_inatobservation_changelist"), {"linked": "no"})
     assert [o.inat_id for o in r.context["cl"].result_list] == [1]
+
+
+# ---------------------------------------------------------------------------
+# Single observation: create a specimen, or update the linked one (by a person)
+# ---------------------------------------------------------------------------
+
+@pytest.fixture
+def offline(monkeypatch, settings, tmp_path):
+    """No live calls: place lookups and photo downloads use the fake session."""
+    settings.MEDIA_ROOT = tmp_path
+    monkeypatch.setattr(inat, "_session", lambda session=None, token=None: session or FakeSession([]))
+    monkeypatch.setattr(inat, "_place_cache", {})
+
+
+def obs_page(client, obs):
+    return client.get(reverse("admin:collection_inatobservation_change", args=[obs.pk])).content.decode()
+
+
+def test_create_specimen_button(client, student, offline):
+    inat.sync("tester", user=student, session=FakeSession([obs_json(1, place_ids=(1, 2))]), sleep=lambda _: None)
+    obs = INatObservation.objects.get(inat_id=1)
+    client.force_login(student)
+    assert "Create specimen from this observation" in obs_page(client, obs)
+    url = reverse("admin:collection_inatobservation_create_specimen", args=[obs.pk])
+    assert client.get(url).status_code == 302 and not Specimen.objects.exists()  # GET does nothing
+    r = client.post(url)
+    spec = Specimen.objects.get()
+    assert r["Location"] == reverse("admin:collection_specimen_change", args=[spec.pk])
+    obs.refresh_from_db()
+    assert obs.specimen == spec and spec.country == "Japan" and spec.photos.count() == 1
+    page = obs_page(client, obs)
+    assert "Create specimen from this observation" not in page
+    assert "Update specimen from this observation" in page
+    client.post(url)
+    assert Specimen.objects.count() == 1  # never a second one
+
+
+def linked(student, make_specimen, **kw):
+    spec = make_specimen(student, number="77", locality="Hand-written locality", field_notes="Own notes",
+                         year=2024, month=5, day=19)
+    inat.sync("tester", user=student,
+              session=FakeSession([obs_json(1, **{"description": "Tester 77\nOn a mossy trunk.", **kw})]),
+              sleep=lambda _: None)
+    obs = INatObservation.objects.get(inat_id=1)
+    assert obs.specimen == spec
+    return obs, spec
+
+
+def test_update_page_warns_and_compares(client, student, make_specimen, offline):
+    obs, spec = linked(student, make_specimen)
+    client.force_login(student)
+    html = client.get(reverse("admin:collection_inatobservation_update_specimen", args=[obs.pk])).content.decode()
+    assert "errornote" in html and "This overwrites data in specimen" in html
+    assert "Hand-written locality" in html and "Kokee State Park" in html
+    assert "2024-05-19" in html and "2024-05-20" in html
+    assert "checked" not in html  # nothing ticked to start with
+    assert 'value="region"' not in html  # no country from iNat: nothing to overwrite with
+
+
+def test_update_overwrites_only_ticked_fields_with_history(client, student, make_specimen, offline):
+    obs, spec = linked(student, make_specimen)
+    client.force_login(student)
+    r = client.post(reverse("admin:collection_inatobservation_update_specimen", args=[obs.pk]),
+                    {"fields": ["coordinates", "date"]})
+    assert r["Location"] == reverse("admin:collection_specimen_change", args=[spec.pk])
+    spec.refresh_from_db()
+    assert spec.decimal_latitude == Decimal("22.147603") and spec.day == 20
+    assert spec.locality == "Hand-written locality" and spec.field_notes == "Own notes"
+    last = spec.history.first()
+    assert last.history_user == student and "Updated from iNaturalist observation 1" in last.history_change_reason
+    assert last.prev_record.decimal_latitude is None  # old values can be restored
+
+
+def test_update_never_blanks_a_field(student, make_specimen, offline):
+    obs, spec = linked(student, make_specimen, description="Tester 77")  # nothing besides the number
+    result = inat.update_specimen(obs, student, groups=["field_notes", "region"])
+    spec.refresh_from_db()
+    assert result["fields"] == [] and spec.field_notes == "Own notes"
+
+
+def test_update_adds_determination_and_missing_photos(student, make_specimen, offline):
+    obs, spec = linked(student, make_specimen)
+    result = inat.update_specimen(obs, student, groups=[], add_determination=True, add_photos=True)
+    assert result == {"fields": [], "determination": True, "photos": 1}
+    assert spec.current_determination.verbatim_name == "Hymenophyllum polyanthos"
+    assert inat.update_specimen(obs, student, groups=[], add_photos=True)["photos"] == 0  # not twice
+
+
+def test_update_needs_edit_rights(client, student, other_student, make_specimen, offline):
+    obs, spec = linked(student, make_specimen)
+    client.force_login(other_student)
+    assert "Update specimen from this observation" not in obs_page(client, obs)
+    client.post(reverse("admin:collection_inatobservation_update_specimen", args=[obs.pk]), {"fields": ["date"]})
+    spec.refresh_from_db()
+    assert spec.day == 19
+    with pytest.raises(PermissionError):
+        inat.update_specimen(obs, other_student, groups=["date"])
+
+
+def test_update_page_explains_missing_coordinates_and_same_name(client, student, make_specimen, offline):
+    spec = make_specimen(student, number="78")
+    o = private_obs(5, description="Tester 78")
+    inat.sync("tester", user=student, session=AuthSession([o]), sleep=lambda _: None)  # public: obscured only
+    obs = INatObservation.objects.get(inat_id=5)
+    inat.update_specimen(obs, student, groups=[], add_determination=True)
+    client.force_login(student)
+    html = client.get(reverse("admin:collection_inatobservation_update_specimen", args=[obs.pk])).content.decode()
+    assert "only the obscured location" in html
+    assert 'name="add_determination"' not in html and "the same name" in html

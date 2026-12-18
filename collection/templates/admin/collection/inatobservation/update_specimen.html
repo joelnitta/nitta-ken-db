@@ -1,0 +1,50 @@
+{% extends "admin/base_site.html" %}
+{% load i18n %}
+{% block breadcrumbs %}
+<div class="breadcrumbs">
+  <a href="{% url 'admin:index' %}">{% translate "Home" %}</a>
+  &rsaquo; <a href="{% url 'admin:collection_inatobservation_changelist' %}">{{ opts.verbose_name_plural|capfirst }}</a>
+  &rsaquo; <a href="{{ back }}">{{ obs }}</a>
+  &rsaquo; {% translate "Update specimen" %}
+</div>
+{% endblock %}
+{% block content %}
+<p class="errornote">{% blocktranslate trimmed with specimen=specimen %}This overwrites data in specimen {{ specimen }} with the values
+from iNaturalist, for the rows you tick. Anything entered by hand in those fields is replaced. The old
+values stay in the specimen's History, where they can be restored.{% endblocktranslate %}</p>
+<p>{% blocktranslate trimmed with url=obs.url %}Observation: <a href="{{ url }}" target="_blank" rel="noopener">{{ url }}</a>.
+Rows where the values differ are highlighted. Nothing is ticked to start with.{% endblocktranslate %}</p>
+<form method="post">{% csrf_token %}
+  <table class="nk-update-table">
+    <thead><tr><th>{% translate "Overwrite" %}</th><th>{% translate "Field" %}</th>
+      <th>{% blocktranslate with specimen=specimen %}Now in {{ specimen }}{% endblocktranslate %}</th><th>{% translate "From iNaturalist" %}</th></tr></thead>
+    <tbody>
+    {% for row in rows %}
+    <tr{% if row.differs %} class="nk-differs"{% endif %}>
+      <td>{% if row.available %}<input type="checkbox" name="fields" value="{{ row.key }}" id="f-{{ row.key }}">{% endif %}</td>
+      <td><label for="f-{{ row.key }}">{{ row.label }}</label></td>
+      <td>{{ row.current|default:"—"|linebreaksbr }}</td>
+      <td>{% if row.available %}{{ row.new|linebreaksbr }}{% else %}<em>{{ row.note }}</em>{% endif %}</td>
+    </tr>
+    {% endfor %}
+    <tr{% if name_differs %} class="nk-differs"{% endif %}>
+      <td>{% if name_differs %}<input type="checkbox" name="add_determination" value="1" id="f-det">{% endif %}</td>
+      <td><label for="f-det">{% translate "Determination" %}</label></td>
+      <td>{{ current_name|default:"—" }}</td>
+      <td>{% if name_differs %}{% blocktranslate trimmed with name=obs.taxon_name %}{{ name }}, added as the current
+        determination (earlier ones are kept){% endblocktranslate %}{% elif obs.taxon_name %}<em>{% translate "the same name" %}</em>{% else %}<em>{% translate "nothing on iNaturalist" %}</em>{% endif %}</td>
+    </tr>
+    <tr{% if photos %} class="nk-differs"{% endif %}>
+      <td>{% if photos %}<input type="checkbox" name="add_photos" value="1" id="f-photos">{% endif %}</td>
+      <td><label for="f-photos">{% translate "Photos" %}</label></td>
+      <td></td>
+      <td>{% if photos %}{% blocktranslate trimmed count n=photos|length %}Add {{ n }} photo not yet attached{% plural %}Add {{ n }} photos not yet attached{% endblocktranslate %}{% else %}<em>{% translate "all already attached" %}</em>{% endif %}</td>
+    </tr>
+    </tbody>
+  </table>
+  <div class="submit-row">
+    <input type="submit" class="default" value="{% blocktranslate with specimen=specimen %}Overwrite the ticked fields of {{ specimen }}{% endblocktranslate %}">
+    <a href="{{ back }}" class="button cancel-link">{% translate "Cancel" %}</a>
+  </div>
+</form>
+{% endblock %}

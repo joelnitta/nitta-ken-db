@@ -23,6 +23,7 @@ from django.db import transaction
 from django.utils import timezone
 from django.utils.dateparse import parse_datetime
 from django.utils.translation import gettext as _
+from django.utils.translation import gettext_lazy
 
 from .models import Determination, INatObservation, Person, Photo, Specimen, Taxon
 from .permissions import can_edit
@@ -345,6 +346,61 @@ def place_names(obs, session=None, sleep=time.sleep):
     return _place_cache[ids]
 
 
+def observation_values(obs, session=None, sleep=time.sleep):
+    """Specimen field values from an observation (as used to create or update a specimen).
+
+    Coordinates are None when only the obscured location is known. Country,
+    state/province and county come from iNaturalist's place records and are left
+    out when they cannot be looked up.
+    """
+    hidden = obs.obscured and not obs.true_coordinates
+    d = obs.observed_on
+    values = {
+        "year": d.year if d else None, "month": d.month if d else None, "day": d.day if d else None,
+        "decimal_latitude": None if hidden else obs.latitude,
+        "decimal_longitude": None if hidden else obs.longitude,
+        "locality": obs.place_guess,
+        "field_notes": description_without_number(obs.description),
+    }
+    try:
+        places = place_names(obs, session=session, sleep=sleep)
+    except requests.RequestException:
+        places = {}
+    if places.get("country"):
+        values.update(places)
+    return values
+
+
+def _add_determination(spec, obs, user):
+    taxon = taxon_for(obs)
+    return Determination.objects.create(
+        specimen=spec, taxon=taxon,
+        verbatim_name=obs.taxon_name,
+        informal_name="" if taxon else obs.taxon_name,
+        identified_by="iNaturalist", method=f"iNaturalist ({obs.quality_grade or 'unknown'} grade)",
+        date_identified=obs.observed_on.isoformat() if obs.observed_on else "",
+        entered_by=user,
+    )
+
+
+def new_photos(obs, spec):
+    """The observation's photos not yet attached to the specimen."""
+    have = set(spec.photos.exclude(inat_photo_id=None).values_list("inat_photo_id", flat=True))
+    return [p for p in obs.photos if p.get("url") and p.get("id") not in have]
+
+
+def _download_photos(spec, obs, user, photos, session=None):
+    s = _session(session)
+    for p in photos:
+        resp = s.get(p["url"], timeout=60)
+        resp.raise_for_status()
+        photo = Photo(specimen=spec, source="inaturalist", inat_photo_id=p.get("id"),
+                      original_filename=f"inat-{p.get('id')}", entered_by=user,
+                      comments=" ".join(x for x in [p.get("attribution"), p.get("license")] if x))
+        ext = p["url"].rsplit(".", 1)[-1].split("?")[0][:4] or "jpg"
+        photo.image.save(f"inat-{p.get('id')}.{ext}", ContentFile(resp.content), save=True)
+
+
 def create_specimen(obs, user, download_photos=True, session=None, sleep=time.sleep):
     """Create a specimen pre-filled from an observation, and link the two.
 
@@ -363,6 +419,7 @@ def create_specimen(obs, user, download_photos=True, session=None, sleep=time.sl
         raise ValueError(f"Several specimens match number {' '.join(cn[:2])}{cn[2]}; link by hand")
 
     review = ["Created from iNaturalist: check locality and other fields."]
+    values = observation_values(obs, session=session, sleep=sleep)
     hidden = obs.obscured and not obs.true_coordinates
     if hidden:
         review.append("iNat coordinates are obscured; enter the true location.")
@@ -375,11 +432,7 @@ def create_specimen(obs, user, download_photos=True, session=None, sleep=time.sl
         collector = person_for(user)
         if not cn:
             review.append("No collector number found in the observation.")
-    try:
-        places = place_names(obs, session=session, sleep=sleep)
-    except requests.RequestException:
-        places = {}
-    if not places.get("country"):
+    if not values.get("country"):
         review.append("Country could not be looked up; please fill it in.")
     provenance = f"From iNaturalist observation {obs.url}"
     if obs.positional_accuracy:
@@ -390,16 +443,9 @@ def create_specimen(obs, user, download_photos=True, session=None, sleep=time.sl
             recorded_by=collector,
             record_number=cn[1] if cn else "",
             subcollection=cn[2] if cn else "",
-            year=obs.observed_on.year if obs.observed_on else None,
-            month=obs.observed_on.month if obs.observed_on else None,
-            day=obs.observed_on.day if obs.observed_on else None,
-            country=places.get("country", ""),
-            state_province=places.get("state_province", ""),
-            county=places.get("county", ""),
-            locality=obs.place_guess,
-            decimal_latitude=None if hidden else obs.latitude,
-            decimal_longitude=None if hidden else obs.longitude,
-            field_notes=description_without_number(obs.description),
+            **{k: values.get(k, "") for k in ("country", "state_province", "county")},
+            **{k: values[k] for k in ("year", "month", "day", "locality", "decimal_latitude",
+                                      "decimal_longitude", "field_notes")},
             notes=provenance,
             needs_review=True,
             review_notes="\n".join(review),
@@ -407,30 +453,95 @@ def create_specimen(obs, user, download_photos=True, session=None, sleep=time.sl
         )
         spec._change_reason = f"Created from iNaturalist observation {obs.inat_id}"
         spec.save()
-        taxon = taxon_for(obs)
-        Determination.objects.create(
-            specimen=spec, taxon=taxon,
-            verbatim_name=obs.taxon_name,
-            informal_name="" if taxon else obs.taxon_name,
-            identified_by="iNaturalist", method=f"iNaturalist ({obs.quality_grade or 'unknown'} grade)",
-            date_identified=obs.observed_on.isoformat() if obs.observed_on else "",
-            entered_by=user,
-        )
+        _add_determination(spec, obs, user)
         obs.specimen = spec
         obs.save(update_fields=["specimen"])
     if download_photos:
-        s = _session(session)
-        for p in obs.photos:
-            if not p.get("url"):
-                continue
-            resp = s.get(p["url"], timeout=60)
-            resp.raise_for_status()
-            photo = Photo(specimen=spec, source="inaturalist", inat_photo_id=p.get("id"),
-                          original_filename=f"inat-{p.get('id')}", entered_by=user,
-                          comments=" ".join(x for x in [p.get("attribution"), p.get("license")] if x))
-            ext = p["url"].rsplit(".", 1)[-1].split("?")[0][:4] or "jpg"
-            photo.image.save(f"inat-{p.get('id')}.{ext}", ContentFile(resp.content), save=True)
+        _download_photos(spec, obs, user, new_photos(obs, spec), session=session)
     return spec
+
+
+# ---------------------------------------------------------------------------
+# Update a linked specimen from its observation (only when a person asks)
+# ---------------------------------------------------------------------------
+
+UPDATE_GROUPS = [
+    ("date", gettext_lazy("Date"), ("year", "month", "day")),
+    ("coordinates", gettext_lazy("Coordinates"), ("decimal_latitude", "decimal_longitude")),
+    ("region", gettext_lazy("Country, state/province, county"), ("country", "state_province", "county")),
+    ("locality", gettext_lazy("Locality"), ("locality",)),
+    ("field_notes", gettext_lazy("Field notes"), ("field_notes",)),
+]
+
+
+def _show(key, vals):
+    if key == "date":
+        y, m, d = vals
+        return "-".join(f"{x:02d}" if i else str(x) for i, x in enumerate([y, m, d]) if x) if y else ""
+    return ", ".join(str(v) for v in vals if v not in (None, ""))
+
+
+def _same(a, b):
+    if isinstance(a, Decimal) or isinstance(b, Decimal):
+        return a is not None and b is not None and abs(Decimal(a) - Decimal(b)) < Decimal("0.000001")
+    return (a or "") == (b or "")
+
+
+def update_rows(obs, values):
+    """For each group of fields: the specimen's value, iNaturalist's, and whether they differ."""
+    spec = obs.specimen
+    rows = []
+    for key, label, fields in UPDATE_GROUPS:
+        current = [getattr(spec, f) for f in fields]
+        new = [values.get(f) for f in fields]
+        available = all(f in values for f in fields) and any(v not in (None, "") for v in new)
+        note = ""
+        if not available:
+            note = (_("only the obscured location: sync with an API token to get the exact one")
+                    if key == "coordinates" and obs.obscured and not obs.true_coordinates
+                    else _("nothing on iNaturalist"))
+        rows.append({
+            "key": key, "label": label, "current": _show(key, current), "new": _show(key, new) if available else "",
+            "available": available, "note": note,
+            "differs": available and not all(_same(a, b) for a, b in zip(current, new)),
+        })
+    return rows
+
+
+def update_specimen(obs, user, groups, add_determination=False, add_photos=False, values=None, session=None):
+    """Overwrite the chosen groups of the linked specimen's fields with the observation's values.
+
+    Recorded in the specimen's history (old values can be restored there). Fields
+    for which iNaturalist has nothing are never blanked. Returns what was done.
+    """
+    spec = obs.specimen
+    if spec is None:
+        raise ValueError(f"Observation {obs.inat_id} is not linked to a specimen")
+    if not can_edit(user, spec):
+        raise PermissionError(f"{user} may not edit {spec}")
+    values = values if values is not None else observation_values(obs, session=session)
+    available = {r["key"] for r in update_rows(obs, values) if r["available"]}
+    changed = []
+    with transaction.atomic():
+        for key, _label, fields in UPDATE_GROUPS:
+            if key in groups and key in available:
+                for f in fields:
+                    setattr(spec, f, values[f])
+                changed.append(key)
+        if changed:
+            spec._history_user = user
+            spec._change_reason = f"Updated from iNaturalist observation {obs.inat_id}: {', '.join(changed)}"
+            spec.save()
+        if add_determination:
+            for det in spec.determinations.filter(is_current=True):
+                det.is_current = False
+                det._history_user = user
+                det._change_reason = f"Replaced by the identification of iNaturalist observation {obs.inat_id}"
+                det.save()
+            _add_determination(spec, obs, user)
+    photos = new_photos(obs, spec) if add_photos else []
+    _download_photos(spec, obs, user, photos, session=session)
+    return {"fields": changed, "determination": bool(add_determination), "photos": len(photos)}
 
 
 def differences(obs):

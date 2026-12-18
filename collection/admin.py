@@ -885,7 +885,95 @@ class INatObservationAdmin(admin.ModelAdmin):
 
     def get_urls(self):
         view = sensitive_post_parameters("api_token")(self.sync_view)
-        return [path("sync/", self.admin_site.admin_view(view), name="collection_inat_sync")] + super().get_urls()
+        wrap = self.admin_site.admin_view
+        return [
+            path("sync/", wrap(view), name="collection_inat_sync"),
+            path("<path:object_id>/create-specimen/", wrap(self.create_specimen_view),
+                 name="collection_inatobservation_create_specimen"),
+            path("<path:object_id>/update-specimen/", wrap(self.update_specimen_view),
+                 name="collection_inatobservation_update_specimen"),
+        ] + super().get_urls()
+
+    def change_view(self, request, object_id, form_url="", extra_context=None):
+        obs = self.get_object(request, object_id)
+        extra = {}
+        if obs is not None:
+            extra["can_create_specimen"] = obs.specimen_id is None and request.user.has_perm("collection.add_specimen")
+            extra["can_update_specimen"] = obs.specimen_id is not None and can_edit(request.user, obs.specimen)
+        return super().change_view(request, object_id, form_url, {**extra, **(extra_context or {})})
+
+    def create_specimen_view(self, request, object_id):
+        obs = self.get_object(request, object_id)
+        if obs is None:
+            raise Http404
+        back = reverse("admin:collection_inatobservation_change", args=[obs.pk])
+        if request.method != "POST":
+            return redirect(back)
+        if not request.user.has_perm("collection.add_specimen"):
+            self.message_user(request, gettext("You may not add specimens."), messages.ERROR)
+            return redirect(back)
+        if obs.specimen_id:
+            self.message_user(request, gettext("This observation is already linked to {specimen}.").format(
+                specimen=obs.specimen), messages.WARNING)
+            return redirect(back)
+        before = Specimen.objects.count()
+        try:
+            spec = inat.create_specimen(obs, request.user)
+        except Exception as e:  # network error, or several specimens with this number
+            self.message_user(request, f"iNat {obs.inat_id}: {e}", messages.ERROR)
+            return redirect(back)
+        if Specimen.objects.count() > before:
+            self.message_user(request, gettext(
+                "Created specimen {specimen} from this observation. It is marked 'needs review': check it now."
+            ).format(specimen=spec), messages.SUCCESS)
+        else:
+            self.message_user(request, gettext(
+                "Specimen {specimen} already has this collector number, so the observation was linked to it."
+            ).format(specimen=spec), messages.SUCCESS)
+        return redirect(reverse("admin:collection_specimen_change", args=[spec.pk]))
+
+    def update_specimen_view(self, request, object_id):
+        obs = self.get_object(request, object_id)
+        if obs is None:
+            raise Http404
+        back = reverse("admin:collection_inatobservation_change", args=[obs.pk])
+        if obs.specimen_id is None:
+            self.message_user(request, gettext("This observation is not linked to a specimen."), messages.WARNING)
+            return redirect(back)
+        spec = obs.specimen
+        if not can_edit(request.user, spec):
+            self.message_user(request, gettext("You may not edit {specimen}.").format(specimen=spec), messages.ERROR)
+            return redirect(back)
+        values = inat.observation_values(obs)
+        if request.method == "POST":
+            result = inat.update_specimen(
+                obs, request.user, groups=request.POST.getlist("fields"),
+                add_determination=bool(request.POST.get("add_determination")),
+                add_photos=bool(request.POST.get("add_photos")), values=values)
+            labels = {key: str(label) for key, label, _f in inat.UPDATE_GROUPS}
+            done = [labels[k] for k in result["fields"]]
+            if result["determination"]:
+                done.append(gettext("determination"))
+            if result["photos"]:
+                done.append(ngettext("{n} photo", "{n} photos", result["photos"]).format(n=result["photos"]))
+            if done:
+                self.message_user(request, gettext(
+                    "Updated {specimen} from iNaturalist: {changes}. The old values are in its History."
+                ).format(specimen=spec, changes=", ".join(done)), messages.SUCCESS)
+            else:
+                self.message_user(request, gettext("Nothing was selected, so {specimen} was not changed.").format(
+                    specimen=spec), messages.WARNING)
+            return redirect(reverse("admin:collection_specimen_change", args=[spec.pk]))
+        det = spec.current_determination
+        current_name = (det.display_name if det else "") or ""
+        return render(request, "admin/collection/inatobservation/update_specimen.html", {
+            **self.admin_site.each_context(request), "opts": self.model._meta, "original": obs,
+            "title": gettext("Update {specimen} from iNaturalist").format(specimen=spec),
+            "obs": obs, "specimen": spec, "rows": inat.update_rows(obs, values),
+            "current_name": current_name,
+            "name_differs": bool(obs.taxon_name) and obs.taxon_name not in current_name,
+            "photos": inat.new_photos(obs, spec), "back": back,
+        })
 
     def sync_view(self, request):
         profile = getattr(request.user, "profile", None)

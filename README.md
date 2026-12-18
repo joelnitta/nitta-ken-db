@@ -165,7 +165,7 @@ uv run python manage.py import_photos --manifest data/photo_export/manifest.csv 
 
 ## iNaturalist
 
-In the admin, open *iNaturalist observations → Sync from iNaturalist*, or:
+Open *Data entry → iNaturalist observations → Sync from iNaturalist*, or:
 
 ```sh
 uv run python manage.py import_inat --user <inat_login> --as <username>
@@ -174,8 +174,23 @@ uv run python manage.py import_inat --user <inat_login> --as <username>
 Observations are linked to specimens automatically when their collector-number
 observation field (set `INAT_COLLECTOR_NUMBER_FIELDS`; default
 "Collector's number", "Collection number", "Voucher Number") matches exactly one
-specimen the user may edit. Otherwise select observations and use the action
-*Create specimens from selected observations*.
+specimen the user may edit.
+
+To make specimens from observations by hand, use either of these:
+- **One observation:** on its page, click **Create specimen from this observation**.
+- **Several observations:** select them in the list, then choose the action
+  *Create specimens from selected observations*.
+
+On the page of an observation that is linked to a specimen, **Update specimen from this
+observation…** opens a comparison of the specimen's values with iNaturalist's:
+- **Fields:** date, coordinates, country/region, locality and field notes. Rows that differ
+  are highlighted, and only the rows you tick are overwritten. A field is never blanked when
+  iNaturalist has nothing for it.
+- **Determination:** iNaturalist's name can be added as the current determination; earlier
+  determinations are kept.
+- **Photos:** photos not yet attached can be downloaded.
+
+The page warns before overwriting, and the specimen's History keeps the old values.
 
 Without a login, iNaturalist returns only public data, so observations with obscured
 coordinates come in with the obscured location. To get the true location of your own
@@ -196,8 +211,8 @@ shows iNaturalist's geoprivacy as recorded there: the observer's setting, and th
 geoprivacy that iNaturalist sets for threatened taxa.
 
 Specimens are never changed by a sync. If a linked specimen has no coordinates, the
-observation lists it under "Differences from specimen", so you can copy the true location
-by hand. A specimen created from such an observation gets the true coordinates, with a
+observation lists it under "Differences from specimen". Use **Update specimen from this
+observation…** to copy the true location in. A specimen created from such an observation gets the true coordinates, with a
 review note to take care when sharing them.
 
 ## Users and permissions
