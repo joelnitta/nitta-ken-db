@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: nitta-ken-db\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-18 11:11+0900\n"
+"POT-Creation-Date: 2026-12-18 13:52+0900\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: Nitta lab\n"
 "Language-Team: Japanese\n"
@@ -17,106 +17,106 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=1; plural=0;\n"
 
-#: collection/admin.py:41
+#: collection/admin.py:43
 msgid "Nitta Lab Specimen Database"
 msgstr "ニッタ研究室 標本データベース"
 
-#: collection/admin.py:42 templates/base.html:6
+#: collection/admin.py:44 templates/base.html:6
 msgid "Nitta Lab DB"
 msgstr "ニッタ研 DB"
 
-#: collection/admin.py:43 templates/_topbar.html:11
+#: collection/admin.py:45 templates/_topbar.html:11
 msgid "Data entry"
 msgstr "データ入力"
 
-#: collection/admin.py:93
+#: collection/admin.py:95
 #, python-brace-format
 msgid "Determination: {warning}"
 msgstr "同定：{warning}"
 
-#: collection/admin.py:133
+#: collection/admin.py:135
 msgid "Current accepted name"
 msgstr "現在の受理名"
 
-#: collection/admin.py:146 collection/admin.py:748
+#: collection/admin.py:148 collection/admin.py:750
 msgid "Preview"
 msgstr "プレビュー"
 
-#: collection/admin.py:164
+#: collection/admin.py:166
 #: collection/templates/collection/specimen_detail.html:109
 msgid "Plot survey (legacy PhD data)"
 msgstr "プロット調査（博士研究の旧データ）"
 
-#: collection/admin.py:174 collection/models.py:638
+#: collection/admin.py:176 collection/models.py:643
 msgid "iNaturalist observations"
 msgstr "iNaturalist 観察記録"
 
-#: collection/admin.py:179 collection/admin.py:815
+#: collection/admin.py:181 collection/admin.py:826
 msgid "Observation"
 msgstr "観察記録"
 
-#: collection/admin.py:190
+#: collection/admin.py:192
 msgid "User"
 msgstr "ユーザー"
 
-#: collection/admin.py:197 collection/admin.py:224 collection/admin.py:778
+#: collection/admin.py:199 collection/admin.py:226 collection/admin.py:780
 msgid "Yes"
 msgstr "はい"
 
-#: collection/admin.py:197 collection/admin.py:778
+#: collection/admin.py:199 collection/admin.py:780
 msgid "No"
 msgstr "いいえ"
 
-#: collection/admin.py:208
+#: collection/admin.py:210
 msgid "has photos"
 msgstr "写真あり"
 
-#: collection/admin.py:214
+#: collection/admin.py:216
 msgid "has DNA"
 msgstr "DNAあり"
 
-#: collection/admin.py:220
+#: collection/admin.py:222
 msgid "editable by me"
 msgstr "自分が編集できる"
 
-#: collection/admin.py:304
+#: collection/admin.py:306
 msgid "Number, collector, locality, taxon, JNG ID or photo file name"
 msgstr "番号・採集者・産地・分類群・JNG ID・写真ファイル名"
 
-#: collection/admin.py:317
+#: collection/admin.py:319
 #: collection/templates/collection/specimen_detail.html:41
 msgid "Collection"
 msgstr "採集"
 
-#: collection/admin.py:322 collection/templates/collection/dna_detail.html:39
+#: collection/admin.py:324 collection/templates/collection/dna_detail.html:39
 #: collection/templates/collection/specimen_detail.html:50
 #: collection/templates/collection/specimen_detail.html:53
 msgid "Locality"
 msgstr "産地"
 
-#: collection/admin.py:329
+#: collection/admin.py:331
 msgid "Description"
 msgstr "形質"
 
-#: collection/admin.py:330
+#: collection/admin.py:332
 #: collection/templates/collection/specimen_detail.html:62
 msgid "Voucher"
 msgstr "証拠標本"
 
-#: collection/admin.py:336 collection/templates/collection/dna_detail.html:30
+#: collection/admin.py:338 collection/templates/collection/dna_detail.html:30
 #: collection/templates/collection/specimen_detail.html:100
 msgid "Notes"
 msgstr "備考"
 
-#: collection/admin.py:337
+#: collection/admin.py:339
 msgid "Review"
 msgstr "確認"
 
-#: collection/admin.py:338
+#: collection/admin.py:340
 msgid "Access"
 msgstr "アクセス権"
 
-#: collection/admin.py:381
+#: collection/admin.py:383
 msgid ""
 "This form was filled in from another specimen. Check the copied values and "
 "the collection number, then tick the box to confirm them."
@@ -124,7 +124,7 @@ msgstr ""
 "このフォームは別の標本から入力されています。コピーされた値と採集番号を確認"
 "し、チェックボックスにチェックを入れてください。"
 
-#: collection/admin.py:402 collection/admin.py:410
+#: collection/admin.py:404 collection/admin.py:412
 #, python-brace-format
 msgid ""
 "Saved {specimen}. The next specimen's form has the shared fields copied from "
@@ -133,113 +133,113 @@ msgstr ""
 "{specimen} を保存しました。次の標本のフォームに共通の項目をコピーしました。内"
 "容を確認してください。"
 
-#: collection/admin.py:458 collection/tables.py:48 collection/tables.py:138
+#: collection/admin.py:460 collection/tables.py:48 collection/tables.py:138
 #: collection/templates/collection/dna_detail.html:34
 #: collection/templates/collection/dna_detail.html:36
 msgid "Specimen"
 msgstr "標本"
 
-#: collection/admin.py:462
+#: collection/admin.py:464
 msgid "Current determination"
 msgstr "現在の同定"
 
-#: collection/admin.py:467 collection/tables.py:55
+#: collection/admin.py:469 collection/tables.py:55
 #: collection/templates/collection/dna_detail.html:37
 #: collection/templates/collection/specimen_detail.html:45
 #: collection/templates/collection/specimen_detail.html:84
 msgid "Date"
 msgstr "日付"
 
-#: collection/admin.py:471 collection/admin.py:819 collection/admin.py:823
+#: collection/admin.py:473 collection/admin.py:830 collection/admin.py:834
 #: collection/tables.py:56
 #: collection/templates/collection/specimen_detail.html:124
 msgid "Photos"
 msgstr "写真"
 
-#: collection/admin.py:475 collection/tables.py:57
+#: collection/admin.py:477 collection/tables.py:57
 #: collection/templates/collection/specimen_detail.html:98
 #: templates/_topbar.html:9
 msgid "DNA"
 msgstr "DNA"
 
-#: collection/admin.py:490
+#: collection/admin.py:492
 #, python-brace-format
 msgid "Granted edit access for {user} on {n} specimen."
 msgid_plural "Granted edit access for {user} on {n} specimens."
 msgstr[0] "{user} に標本 {n} 点の編集権限を与えました。"
 
-#: collection/admin.py:493
+#: collection/admin.py:495
 #, python-brace-format
 msgid "Removed edit access for {user} on {n} specimen."
 msgid_plural "Removed edit access for {user} on {n} specimens."
 msgstr[0] "{user} の標本 {n} 点の編集権限を取り消しました。"
 
-#: collection/admin.py:497
+#: collection/admin.py:499
 #, python-brace-format
 msgid "Skipped {n} you cannot edit."
 msgstr "編集権限のない {n} 点は飛ばしました。"
 
-#: collection/admin.py:504
+#: collection/admin.py:506
 msgid "Grant edit access"
 msgstr "編集権限を与える"
 
-#: collection/admin.py:504
+#: collection/admin.py:506
 msgid "Revoke edit access"
 msgstr "編集権限を取り消す"
 
-#: collection/admin.py:514
+#: collection/admin.py:516
 msgid "Grant edit access to a user…"
 msgstr "ユーザーに編集権限を与える…"
 
-#: collection/admin.py:518
+#: collection/admin.py:520
 msgid "Revoke a user's edit access…"
 msgstr "ユーザーの編集権限を取り消す…"
 
-#: collection/admin.py:522
+#: collection/admin.py:524
 msgid "Print herbarium labels (PDF)"
 msgstr "標本ラベルを印刷（PDF）"
 
-#: collection/admin.py:526
+#: collection/admin.py:528
 #, python-brace-format
 msgid ""
 "Labels can be made for at most {max} specimens at a time; you selected {n}."
 msgstr ""
 "ラベルは一度に {max} 件までしか作成できません（{n} 件選択されています）。"
 
-#: collection/admin.py:532
+#: collection/admin.py:534
 msgid "Mark as reviewed (clear 'needs review')"
 msgstr "確認済みにする（「要確認」を外す）"
 
-#: collection/admin.py:541
+#: collection/admin.py:543
 #, python-brace-format
 msgid "Marked {n} specimen as reviewed."
 msgid_plural "Marked {n} specimens as reviewed."
 msgstr[0] "標本 {n} 点を確認済みにしました。"
 
-#: collection/admin.py:556
+#: collection/admin.py:558
 #: collection/templates/admin/collection/merge_people.html:10
 msgid "Other names"
 msgstr "別名"
 
-#: collection/admin.py:564
+#: collection/admin.py:566
 msgid "Merge selected people into one…"
 msgstr "選択した人物を 1 人に統合…"
 
-#: collection/admin.py:568
+#: collection/admin.py:570
 msgid "Select at least two people to merge."
 msgstr "統合する人物を 2 人以上選んでください。"
 
-#: collection/admin.py:577
+#: collection/admin.py:579
 #, python-brace-format
 msgid "Merged {n} person into {keep}; moved {moved} specimens."
 msgid_plural "Merged {n} people into {keep}; moved {moved} specimens."
 msgstr[0] "{n} 人を {keep} に統合し、標本 {moved} 件を移しました。"
 
-#: collection/admin.py:583
+#: collection/admin.py:585
 msgid "Merge people"
 msgstr "人物の統合"
 
-#: collection/admin.py:594
+#: collection/admin.py:596
 #: collection/templates/admin/collection/merge_people.html:10
 #: collection/templates/collection/specimen_list.html:5
 #: collection/templates/collection/taxon_list.html:16 templates/_topbar.html:7
@@ -247,141 +247,163 @@ msgstr "人物の統合"
 msgid "Specimens"
 msgstr "標本"
 
-#: collection/admin.py:600 collection/models.py:229 collection/models.py:560
+#: collection/admin.py:602 collection/models.py:229 collection/models.py:560
 msgid "source"
 msgstr "出典"
 
-#: collection/admin.py:604 collection/models.py:227
+#: collection/admin.py:606 collection/models.py:227
 msgid "PPG"
 msgstr "PPG"
 
-#: collection/admin.py:604
+#: collection/admin.py:606
 msgid "WFO"
 msgstr "WFO"
 
-#: collection/admin.py:604
+#: collection/admin.py:606
 msgid "Local (neither)"
 msgstr "ローカル（どちらにもない）"
 
-#: collection/admin.py:632
+#: collection/admin.py:634
 msgid "Start of the name, e.g. 'Asplenium nid'"
 msgstr "学名の先頭部分（例：'Asplenium nid'）"
 
-#: collection/admin.py:639
+#: collection/admin.py:641
 msgid "Classification and source"
 msgstr "分類と出典"
 
-#: collection/admin.py:642
+#: collection/admin.py:644
 msgid "Record"
 msgstr "記録"
 
-#: collection/admin.py:691
+#: collection/admin.py:693
 #: collection/templates/collection/specimen_detail.html:84
 msgid "Accepted name"
 msgstr "受理名"
 
-#: collection/admin.py:695
+#: collection/admin.py:697
 msgid "PPG / WFO record"
 msgstr "PPG／WFO の記録"
 
-#: collection/admin.py:701
+#: collection/admin.py:703
 msgid "Source"
 msgstr "出典"
 
-#: collection/admin.py:705
+#: collection/admin.py:707
 #: collection/templates/collection/specimen_detail.html:82
 msgid "Determinations"
 msgstr "同定履歴"
 
-#: collection/admin.py:752
+#: collection/admin.py:754
 msgid "File"
 msgstr "ファイル"
 
-#: collection/admin.py:774
+#: collection/admin.py:776
 msgid "linked to a specimen"
 msgstr "標本と紐づけ済み"
 
-#: collection/admin.py:781
+#: collection/admin.py:783
 msgid "no"
 msgstr "いいえ"
 
-#: collection/admin.py:787 collection/models.py:647
+#: collection/admin.py:789 collection/models.py:652
 #: collection/preferences.py:24
 msgid "iNaturalist username"
 msgstr "iNaturalist ユーザー名"
 
-#: collection/admin.py:788
+#: collection/admin.py:790
 msgid "or project (slug)"
 msgstr "またはプロジェクト（スラッグ）"
 
-#: collection/admin.py:789
+#: collection/admin.py:791
 msgid "Fetch everything (not only changes since last sync)"
 msgstr "すべて取得する（前回の同期以降の変更だけでなく）"
 
-#: collection/admin.py:830
+#: collection/admin.py:793
+msgid "iNaturalist API token (optional)"
+msgstr "iNaturalist API トークン（任意）"
+
+#: collection/admin.py:796
+#, python-brace-format
+msgid ""
+"To get the true location of your observations whose coordinates are "
+"obscured: log in to iNaturalist, open {url} and paste what it shows here. "
+"The token is valid for 24 hours, is used for this sync only and is not "
+"stored. With a token, everything is fetched."
+msgstr "座標がぼかされている自分の観察記録の本当の位置を取得するには、iNaturalist にログインして {url} を開き、表示された内容をここに貼り付けてください。トークンは24時間有効で、今回の同期にだけ使われ、保存されません。トークンを入力すると、すべての観察記録を取得します。"
+
+#: collection/admin.py:841
 msgid "Differences from specimen"
 msgstr "標本との違い"
 
-#: collection/admin.py:834
+#: collection/admin.py:845
 msgid "not linked"
 msgstr "未紐づけ"
 
-#: collection/admin.py:835
+#: collection/admin.py:846
 msgid "none"
 msgstr "なし"
 
-#: collection/admin.py:848
-msgid "Give a username or a project."
-msgstr "ユーザー名かプロジェクトを入力してください。"
+#: collection/admin.py:860
+msgid "Give a username, a project or an API token."
+msgstr "ユーザー名、プロジェクト、または API トークンを入力してください。"
 
-#: collection/admin.py:857
+#: collection/admin.py:872
 #, python-brace-format
 msgid "iNaturalist sync failed: {error}"
 msgstr "iNaturalist との同期に失敗しました：{error}"
 
-#: collection/admin.py:859
+#: collection/admin.py:874
 #, python-brace-format
 msgid "{new} new and {updated} updated observations."
 msgstr "新規 {new} 件、更新 {updated} 件の観察記録。"
 
-#: collection/admin.py:867
+#: collection/admin.py:878
+#, python-brace-format
+msgid ""
+"True coordinates found for {n} observation whose public location is obscured."
+msgid_plural ""
+"True coordinates found for {n} observations whose public location is "
+"obscured."
+msgstr[0] "公開位置がぼかされている観察記録 {n} 件の本当の座標を取得しました。"
+
+#: collection/admin.py:887
 #: collection/templates/admin/collection/inatobservation/change_list.html:4
 msgid "Sync from iNaturalist"
 msgstr "iNaturalist から同期"
 
-#: collection/admin.py:871
+#: collection/admin.py:891
 msgid "Create specimens from selected observations (downloads photos)"
 msgstr "選択した観察記録から標本を作成（写真をダウンロード）"
 
-#: collection/admin.py:874
+#: collection/admin.py:894
 msgid "You may not add specimens."
 msgstr "標本を追加する権限がありません。"
 
-#: collection/admin.py:889
+#: collection/admin.py:909
 #, python-brace-format
 msgid "Created {n} specimen."
 msgid_plural "Created {n} specimens."
 msgstr[0] "標本を {n} 点作成しました。"
 
-#: collection/admin.py:890
+#: collection/admin.py:910
 #, python-brace-format
 msgid "Linked {n} observations to existing specimens."
 msgstr "{n} 件の観察記録を既存の標本に紐づけました。"
 
-#: collection/admin.py:892
+#: collection/admin.py:912
 #, python-brace-format
 msgid "{n} already linked were skipped."
 msgstr "紐づけ済みの {n} 件は飛ばしました。"
 
-#: collection/admin.py:893
+#: collection/admin.py:913
 msgid "New specimens are marked 'needs review'."
 msgstr "新しい標本には「要確認」が付いています。"
 
-#: collection/admin.py:895
+#: collection/admin.py:915
 msgid "Link to specimens by collector number"
 msgstr "採集番号で標本に紐づける"
 
-#: collection/admin.py:900
+#: collection/admin.py:920
 #, python-brace-format
 msgid "Linked {n} observations."
 msgstr "{n} 件の観察記録を紐づけました。"
@@ -548,32 +570,54 @@ msgstr ""
 "'{name}' は PPG にも WFO にもありません。ローカル名として保存し、「要確認」を"
 "付けました。"
 
-#: collection/inat.py:173
+#: collection/inat.py:64
+msgid ""
+"iNaturalist refused the API token. Tokens expire after 24 hours: get a new "
+"one."
+msgstr "iNaturalist が API トークンを受け付けませんでした。トークンの有効期限は24時間です。新しいトークンを取得してください。"
+
+#: collection/inat.py:68
+msgid "iNaturalist did not say whose API token this is."
+msgstr "iNaturalist からこの API トークンの持ち主を確認できませんでした。"
+
+#: collection/inat.py:211
 #, python-brace-format
 msgid "iNat {id}: no specimen with number {label}"
 msgstr "iNat {id}：番号 {label} の標本がありません"
 
-#: collection/inat.py:175
+#: collection/inat.py:213
 #, python-brace-format
 msgid "iNat {id}: several specimens with number {label}; link by hand"
 msgstr "iNat {id}：番号 {label} の標本が複数あります。手作業で紐づけてください"
 
-#: collection/inat.py:178
+#: collection/inat.py:216
 #, python-brace-format
 msgid "iNat {id}: matches {specimen}, which you cannot edit"
 msgstr "iNat {id}：{specimen} と一致しますが、編集権限がありません"
 
-#: collection/inat.py:378
+#: collection/inat.py:272
+#, python-brace-format
+msgid ""
+"iNat {id}: true coordinates now known, but {specimen} has none; copy them by "
+"hand if they are right"
+msgstr "iNat {id}：本当の座標が分かりましたが、{specimen} には座標がありません。正しければ手作業でコピーしてください"
+
+#: collection/inat.py:443
 #, python-brace-format
 msgid "date: specimen {specimen}, iNat {inat}"
 msgstr "日付：標本 {specimen}、iNat {inat}"
 
-#: collection/inat.py:382
+#: collection/inat.py:446
+#, python-brace-format
+msgid "coordinates: specimen none; iNat {inat}"
+msgstr "座標：標本 なし、iNat {inat}"
+
+#: collection/inat.py:450
 #, python-brace-format
 msgid "coordinates: specimen {specimen}; iNat {inat}"
 msgstr "座標：標本 {specimen}、iNat {inat}"
 
-#: collection/inat.py:386
+#: collection/inat.py:454
 #, python-brace-format
 msgid "name: specimen {specimen}, iNat {inat}"
 msgstr "学名：標本 {specimen}、iNat {inat}"
@@ -1064,7 +1108,7 @@ msgid "specimenID in OpenRefine."
 msgstr "OpenRefine の specimenID。"
 
 #: collection/models.py:392 collection/models.py:447 collection/models.py:530
-#: collection/models.py:553 collection/models.py:579 collection/models.py:629
+#: collection/models.py:553 collection/models.py:579 collection/models.py:634
 msgid "specimen"
 msgstr "標本"
 
@@ -1254,7 +1298,7 @@ msgstr "iNaturalist 写真 ID"
 msgid "photo"
 msgstr "写真"
 
-#: collection/models.py:571 collection/models.py:624
+#: collection/models.py:571 collection/models.py:629
 msgid "photos"
 msgstr "写真"
 
@@ -1357,66 +1401,76 @@ msgid "Coordinates are obscured: true location not available publicly."
 msgstr "座標はぼかされています。正確な位置は公開されていません。"
 
 #: collection/models.py:618
+msgid "true coordinates"
+msgstr "本当の座標"
+
+#: collection/models.py:620
+msgid ""
+"The coordinates are the observer's true location, fetched while logged in to "
+"iNaturalist, although the public ones are obscured."
+msgstr "公開座標はぼかされていますが、この座標は iNaturalist にログインして取得した観察者の本当の位置です。"
+
+#: collection/models.py:623
 msgid "taxon name"
 msgstr "分類群名"
 
-#: collection/models.py:619
+#: collection/models.py:624
 msgid "taxon rank"
 msgstr "分類群のランク"
 
-#: collection/models.py:620
+#: collection/models.py:625
 msgid "iNaturalist taxon ID"
 msgstr "iNaturalist 分類群 ID"
 
-#: collection/models.py:621
+#: collection/models.py:626
 msgid "quality grade"
 msgstr "品質グレード"
 
-#: collection/models.py:622
+#: collection/models.py:627
 msgid "description"
 msgstr "説明"
 
-#: collection/models.py:623
+#: collection/models.py:628
 msgid "observation fields"
 msgstr "観察フィールド"
 
-#: collection/models.py:624
+#: collection/models.py:629
 msgid "List of {id, url, license}."
 msgstr "{id, url, license} のリスト。"
 
-#: collection/models.py:625
+#: collection/models.py:630
 msgid "raw data"
 msgstr "元データ"
 
-#: collection/models.py:626
+#: collection/models.py:631
 msgid "iNaturalist updated at"
 msgstr "iNaturalist 更新日時"
 
-#: collection/models.py:627
+#: collection/models.py:632
 msgid "synced at"
 msgstr "同期日時"
 
-#: collection/models.py:632
+#: collection/models.py:637
 msgid "imported by"
 msgstr "取り込んだユーザー"
 
-#: collection/models.py:637
+#: collection/models.py:642
 msgid "iNaturalist observation"
 msgstr "iNaturalist 観察記録"
 
-#: collection/models.py:645
+#: collection/models.py:650
 msgid "user"
 msgstr "ユーザー"
 
-#: collection/models.py:649
+#: collection/models.py:654
 msgid "iNaturalist last synced"
 msgstr "iNaturalist の最終同期"
 
-#: collection/models.py:650
+#: collection/models.py:655
 msgid "language"
 msgstr "言語"
 
-#: collection/models.py:652
+#: collection/models.py:657
 msgid "Interface language. Empty: follow the browser's language."
 msgstr "画面の言語。空欄：ブラウザの言語に従う。"
 
@@ -1956,11 +2010,10 @@ msgstr "キャンセル"
 
 #: collection/templates/admin/collection/inatobservation/sync.html:4
 msgid ""
-"Fetch observations from iNaturalist's public API. Only observations changed "
-"since your last sync are fetched unless you tick \"fetch everything\"."
-msgstr ""
-"iNaturalist の公開 API から観察記録を取得します。「すべて取得する」にチェック"
-"しない限り、前回の同期以降に変更された観察記録だけを取得します。"
+"Fetch observations from iNaturalist. Only observations changed since your "
+"last sync are fetched unless you tick \"fetch everything\" or give an API "
+"token."
+msgstr "iNaturalist から観察記録を取得します。「すべて取得する」にチェックするか API トークンを入力しない限り、前回の同期以降に変更された観察記録だけを取得します。"
 
 #: collection/templates/admin/collection/inatobservation/sync.html:5
 #, python-format
@@ -2536,7 +2589,7 @@ msgstr "%(n)s／%(total)s ページ"
 msgid "next"
 msgstr "次へ"
 
-#: collection/views.py:197
+#: collection/views.py:198
 #, python-brace-format
 msgid ""
 "That is {n} specimens; labels can be made for at most {max} at a time. "

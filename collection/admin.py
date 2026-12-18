@@ -13,9 +13,11 @@ from django.http import Http404, HttpResponse, QueryDict
 from django.shortcuts import redirect, render
 from django.urls import path, reverse
 from django.utils.html import format_html
+from django.utils.text import format_lazy
 from django.utils.translation import gettext
 from django.utils.translation import gettext_lazy as _
 from django.utils.translation import ngettext
+from django.views.decorators.debug import sensitive_post_parameters
 from easy_thumbnails.files import get_thumbnailer
 from import_export.admin import ExportMixin, ImportExportMixin
 from simple_history.admin import SimpleHistoryAdmin
@@ -787,25 +789,35 @@ class InatSyncForm(forms.Form):
     inat_login = forms.CharField(label=_("iNaturalist username"), required=False)
     project = forms.CharField(label=_("or project (slug)"), required=False)
     full = forms.BooleanField(label=_("Fetch everything (not only changes since last sync)"), required=False)
+    api_token = forms.CharField(
+        label=_("iNaturalist API token (optional)"), required=False,
+        widget=forms.PasswordInput(attrs={"autocomplete": "off", "size": 60}),
+        help_text=format_lazy(
+            _("To get the true location of your observations whose coordinates are obscured: log in to "
+              "iNaturalist, open {url} and paste what it shows here. The token is valid for 24 hours, is "
+              "used for this sync only and is not stored. With a token, everything is fetched."),
+            # help text is rendered unescaped, so the address can be a link
+            url=f'<a href="{inat.TOKEN_PAGE}" target="_blank" rel="noopener">{inat.TOKEN_PAGE}</a>'),
+    )
 
 
 @admin.register(INatObservation)
 class INatObservationAdmin(admin.ModelAdmin):
     change_list_template = "admin/collection/inatobservation/change_list.html"
     list_display = ["inat_id", "observed_on", "taxon_name", "user_login", "place_guess", "quality_grade",
-                    "specimen", "n_photos", "obscured"]
-    list_filter = [LinkedFilter, "user_login", "quality_grade", "obscured"]
+                    "specimen", "n_photos", "obscured", "true_coordinates"]
+    list_filter = [LinkedFilter, "user_login", "quality_grade", "obscured", "true_coordinates"]
     search_fields = ["inat_id", "taxon_name", "place_guess", "user_login", "description"]
     autocomplete_fields = ["specimen"]
     list_select_related = ["specimen__recorded_by"]
     actions = ["create_specimens", "link_by_number"]
     readonly_fields = ["link", "user_login", "observed_on", "place_guess", "latitude", "longitude",
-                       "positional_accuracy", "geoprivacy", "obscured", "taxon_name", "taxon_rank",
+                       "positional_accuracy", "geoprivacy", "obscured", "true_coordinates", "taxon_name", "taxon_rank",
                        "quality_grade", "description", "observation_fields", "photo_previews",
                        "differences_display", "inat_updated_at", "synced_at", "imported_by"]
     fields = ["link", "specimen", "differences_display", ("observed_on", "user_login"),
               ("taxon_name", "taxon_rank", "quality_grade"), "place_guess",
-              ("latitude", "longitude", "positional_accuracy"), ("geoprivacy", "obscured"),
+              ("latitude", "longitude", "positional_accuracy"), ("geoprivacy", "obscured", "true_coordinates"),
               "description", "observation_fields", "photo_previews",
               ("inat_updated_at", "synced_at", "imported_by")]
 
@@ -835,7 +847,8 @@ class INatObservationAdmin(admin.ModelAdmin):
         return format_html("<br>".join(["{}"] * len(diffs)), *diffs) if diffs else gettext("none")
 
     def get_urls(self):
-        return [path("sync/", self.admin_site.admin_view(self.sync_view), name="collection_inat_sync")] + super().get_urls()
+        view = sensitive_post_parameters("api_token")(self.sync_view)
+        return [path("sync/", self.admin_site.admin_view(view), name="collection_inat_sync")] + super().get_urls()
 
     def sync_view(self, request):
         profile = getattr(request.user, "profile", None)
@@ -844,20 +857,28 @@ class INatObservationAdmin(admin.ModelAdmin):
             if form.is_valid():
                 login = form.cleaned_data["inat_login"].strip()
                 project = form.cleaned_data["project"].strip()
-                if not login and not project:
-                    form.add_error(None, gettext("Give a username or a project."))
+                if not login and not project and not form.cleaned_data["api_token"].strip():
+                    form.add_error(None, gettext("Give a username, a project or an API token."))
                 else:
                     if login and profile and not profile.inat_login:
                         profile.inat_login = login
                         profile.save(update_fields=["inat_login"])
                     try:
                         result = inat.sync(login or None, project or None, user=request.user,
-                                           full=form.cleaned_data["full"])
+                                           full=form.cleaned_data["full"],
+                                           token=form.cleaned_data["api_token"].strip() or None)
+                    except inat.INatAuthError as e:
+                        form.add_error("api_token", str(e))
                     except Exception as e:  # network or API error
                         self.message_user(request, gettext("iNaturalist sync failed: {error}").format(error=e), messages.ERROR)
                     else:
                         self.message_user(request, gettext("{new} new and {updated} updated observations.").format(
                             new=result["created"], updated=result["updated"]), messages.SUCCESS)
+                        if result["located"]:
+                            self.message_user(request, ngettext(
+                                "True coordinates found for {n} observation whose public location is obscured.",
+                                "True coordinates found for {n} observations whose public location is obscured.",
+                                result["located"]).format(n=result["located"]), messages.SUCCESS)
                         for m in result["messages"][:20]:
                             self.message_user(request, m, messages.WARNING)
                         return redirect(reverse("admin:collection_inatobservation_changelist"))

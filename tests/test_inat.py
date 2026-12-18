@@ -5,6 +5,7 @@ from decimal import Decimal
 
 import pytest
 from django.urls import reverse
+from django.utils import timezone
 from PIL import Image
 
 from collection import inat
@@ -29,6 +30,8 @@ def obs_json(id, ofvs=(), taxon=("Hymenophyllum polyanthos", "species"), obscure
 
 
 class FakeResponse:
+    status_code = 200
+
     def __init__(self, json=None, content=b""):
         self._json, self.content = json, content
 
@@ -226,3 +229,148 @@ def test_second_observation_of_same_number_links_not_duplicates(settings, tmp_pa
 ])
 def test_description_without_number(description, expected):
     assert inat.description_without_number(description) == expected
+
+
+# ---------------------------------------------------------------------------
+# Logged-in sync (API token): true locations of obscured observations
+# ---------------------------------------------------------------------------
+
+TOKEN = "eyJhbGciOiJIUzUxMiJ9.eyJ1c2VyX2lkIjoxfQ.c2lnbmF0dXJl"  # synthetic, not a real token
+TRUE_LOCATION = "26.718412,128.217659"
+OBSCURED_LOCATION = "26.7,128.2"
+
+
+def private_obs(id, **kw):
+    """Obscured observation as the API returns it: with private_location only when logged in."""
+    o = obs_json(id, obscured=True, location=OBSCURED_LOCATION, **kw)
+    o["geoprivacy"] = "obscured"
+    o["private_location"] = TRUE_LOCATION
+    o["private_place_guess"] = "Yona, Kunigami, Okinawa, Japan"
+    return o
+
+
+class AuthSession(FakeSession):
+    """Like iNaturalist: private_location only with a valid token; /users/me names its owner."""
+
+    def __init__(self, observations, valid=TOKEN, **kw):
+        super().__init__(observations, **kw)
+        self.valid = valid
+
+    def _authorised(self):
+        return self.headers.get("Authorization") == f"Bearer {self.valid}"
+
+    def get(self, url, params=None, timeout=None):
+        if url == inat.ME_API:
+            self.calls.append((url, params))
+            if not self._authorised():
+                r = FakeResponse({"error": "Unauthorized"})
+                r.status_code = 401
+                return r
+            r = FakeResponse({"results": [{"login": "tester"}]})
+            r.status_code = 200
+            return r
+        resp = super().get(url, params, timeout)
+        if url == inat.API and not self._authorised():
+            resp._json = {"results": [{k: v for k, v in o.items() if not k.startswith("private_")}
+                                      for o in resp._json["results"]]}
+        return resp
+
+
+@pytest.mark.parametrize("pasted", [TOKEN, f"Bearer {TOKEN}", f'{{"api_token":"{TOKEN}"}}', f"  {TOKEN}\n"])
+def test_clean_token_accepts_what_people_paste(pasted):
+    assert inat.clean_token(pasted) == TOKEN
+
+
+def test_parse_uses_private_location_when_given():
+    v = inat.parse_observation(private_obs(1))
+    assert (v["latitude"], v["longitude"]) == (Decimal("26.718412"), Decimal("128.217659"))
+    assert v["true_coordinates"] and v["obscured"]
+    assert v["place_guess"] == "Yona, Kunigami, Okinawa, Japan"
+
+
+def test_public_sync_keeps_obscured_coordinates(student):
+    inat.sync("tester", user=student, session=AuthSession([private_obs(1)]), sleep=lambda _: None)
+    obs = INatObservation.objects.get(inat_id=1)
+    assert obs.latitude == Decimal("26.7") and not obs.true_coordinates
+
+
+def test_token_sync_gets_true_location_for_token_owner(student):
+    s = AuthSession([private_obs(1), obs_json(2)])
+    result = inat.sync(user=student, token=f'{{"api_token":"{TOKEN}"}}', session=s, sleep=lambda _: None)
+    assert result["located"] == 1
+    obs = INatObservation.objects.get(inat_id=1)
+    assert obs.true_coordinates and obs.latitude == Decimal("26.718412")
+    assert s.headers["Authorization"] == f"Bearer {TOKEN}"
+    api_calls = [p for url, p in s.calls if url == inat.API]
+    assert api_calls[0]["user_login"] == "tester"  # defaults to the token's owner
+
+
+def test_token_sync_fetches_everything(student):
+    student.profile.inat_login = "tester"
+    student.profile.inat_last_synced = timezone.now()
+    student.profile.save()
+    s = AuthSession([private_obs(1)])
+    inat.sync("tester", user=student, token=TOKEN, session=s, sleep=lambda _: None)
+    assert all("updated_since" not in p for url, p in s.calls if url == inat.API)
+
+
+def test_rejected_token_raises_and_fetches_nothing(student):
+    s = AuthSession([private_obs(1)])
+    with pytest.raises(inat.INatAuthError):
+        inat.sync(user=student, token="eyJ.expired.token", session=s, sleep=lambda _: None)
+    assert not INatObservation.objects.exists()
+    assert all(url != inat.API for url, _p in s.calls)
+
+
+def test_later_public_sync_keeps_true_location(student):
+    inat.sync(user=student, token=TOKEN, session=AuthSession([private_obs(1)]), sleep=lambda _: None)
+    inat.sync("tester", user=student, full=True, session=AuthSession([private_obs(1)]), sleep=lambda _: None)
+    obs = INatObservation.objects.get(inat_id=1)
+    assert obs.true_coordinates and obs.latitude == Decimal("26.718412")
+    assert obs.place_guess == "Yona, Kunigami, Okinawa, Japan"
+
+
+def test_specimen_from_true_location_gets_coordinates(settings, tmp_path, student):
+    settings.MEDIA_ROOT = tmp_path
+    inat.sync(user=student, token=TOKEN, session=AuthSession([private_obs(1)]), sleep=lambda _: None)
+    spec = inat.create_specimen(INatObservation.objects.get(inat_id=1), student, download_photos=False)
+    assert spec.decimal_latitude == Decimal("26.718412")
+    assert "take care when sharing" in spec.review_notes
+
+
+def test_linked_specimen_without_coordinates_is_reported_not_changed(student, make_specimen):
+    spec = make_specimen(student, number="77")
+    inat.sync("tester", user=student, session=AuthSession([private_obs(1, description="Tester 77")]),
+              sleep=lambda _: None)
+    assert INatObservation.objects.get(inat_id=1).specimen == spec
+    result = inat.sync(user=student, token=TOKEN, session=AuthSession([private_obs(1, description="Tester 77")]),
+                       sleep=lambda _: None)
+    spec.refresh_from_db()
+    assert spec.decimal_latitude is None  # never overwritten
+    assert any("true coordinates now known" in m for m in result["messages"])
+    assert any("specimen none" in d for d in inat.differences(INatObservation.objects.get(inat_id=1)))
+
+
+def test_admin_sync_with_token(client, student, monkeypatch):
+    seen = {}
+
+    def fake_sync(login, project, user, full, token):
+        seen.update(login=login, token=token)
+        return {"created": 0, "updated": 3, "located": 2, "messages": []}
+
+    monkeypatch.setattr(inat, "sync", fake_sync)
+    client.force_login(student)
+    r = client.post(reverse("admin:collection_inat_sync"), {"api_token": TOKEN}, follow=True)
+    assert seen == {"login": None, "token": TOKEN}
+    assert "True coordinates found for 2 observations" in r.content.decode()
+
+
+def test_admin_sync_shows_rejected_token(client, student, monkeypatch):
+    def fake_sync(*a, **kw):
+        raise inat.INatAuthError("iNaturalist refused the API token.")
+
+    monkeypatch.setattr(inat, "sync", fake_sync)
+    client.force_login(student)
+    r = client.post(reverse("admin:collection_inat_sync"), {"api_token": "eyJ.bad.token"})
+    assert r.status_code == 200 and "refused the API token" in r.content.decode()
+    assert "eyJ.bad.token" not in r.content.decode()  # never echoed back

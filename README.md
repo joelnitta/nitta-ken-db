@@ -177,6 +177,22 @@ observation field (set `INAT_COLLECTOR_NUMBER_FIELDS`; default
 specimen the user may edit. Otherwise select observations and use the action
 *Create specimens from selected observations*.
 
+Without a login, iNaturalist returns only public data, so observations with obscured
+coordinates come in with the obscured location. To get the true location of your own
+observations:
+1. Log in to iNaturalist and open <https://www.inaturalist.org/users/api_token>.
+2. Paste what that page shows into *API token* on the sync page, or run
+   `INAT_API_TOKEN=<token> uv run python manage.py import_inat --as <username>`.
+
+The token is valid for 24 hours and is not stored. A sync with a token fetches all of your
+observations. Observations whose true location was found are marked *true coordinates*,
+and later syncs without a token keep that location.
+
+Specimens are never changed by a sync. If a linked specimen has no coordinates, the
+observation lists it under "Differences from specimen", so you can copy the true location
+by hand. A specimen created from such an observation gets the true coordinates, with a
+review note to take care when sharing them.
+
 ## Users and permissions
 
 - **Admin** group: may edit everything and manage user accounts.

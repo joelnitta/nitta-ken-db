@@ -615,6 +615,11 @@ class INatObservation(models.Model):
     obscured = models.BooleanField(_("obscured"),
         default=False, help_text=_("Coordinates are obscured: true location not available publicly.")
     )
+    true_coordinates = models.BooleanField(_("true coordinates"),
+        default=False,
+        help_text=_("The coordinates are the observer's true location, fetched while logged in to iNaturalist, "
+                    "although the public ones are obscured."),
+    )
     taxon_name = models.CharField(_("taxon name"), max_length=200, blank=True)
     taxon_rank = models.CharField(_("taxon rank"), max_length=30, blank=True)
     inat_taxon_id = models.BigIntegerField(_("iNaturalist taxon ID"), null=True, blank=True)

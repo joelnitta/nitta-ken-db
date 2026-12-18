@@ -1,7 +1,10 @@
 """iNaturalist import: fetch observations, link them to specimens, create specimens.
 
-Uses the public iNaturalist API v1 (no login). Observations with obscured or
-private geoprivacy only show obscured coordinates publicly; these are flagged.
+Uses the iNaturalist API v1. Without a login only public data is returned:
+observations with obscured or private geoprivacy show obscured coordinates (flagged).
+With an API token (a JWT from https://www.inaturalist.org/users/api_token, valid
+24 hours) the observer's own observations also carry their true location, which is
+stored and marked `true_coordinates`. Tokens are used for one sync and never stored.
 
 Re-syncing never changes specimen fields: it only updates the INatObservation
 row. Differences between an observation and its linked specimen are shown in the
@@ -25,22 +28,53 @@ from .models import Determination, INatObservation, Person, Photo, Specimen, Tax
 from .permissions import can_edit
 
 API = "https://api.inaturalist.org/v1/observations"
+ME_API = "https://api.inaturalist.org/v1/users/me"
+TOKEN_PAGE = "https://www.inaturalist.org/users/api_token"
 PLACES_API = "https://api.inaturalist.org/v1/places/"
 PER_PAGE = 200
 REQUEST_INTERVAL = 1.0  # seconds; iNat asks for at most ~1 request per second
 
 
-def _session(session=None):
+class INatAuthError(Exception):
+    """The API token was refused (wrong, or older than 24 hours)."""
+
+
+JWT_RE = re.compile(r"eyJ[\w-]+\.[\w-]+\.[\w-]+")
+
+
+def clean_token(text):
+    """The JWT from what was pasted: the bare token, 'Bearer <token>' or the page's JSON."""
+    m = JWT_RE.search(text or "")
+    return m.group(0) if m else (text or "").strip()
+
+
+def _session(session=None, token=None):
     s = session or requests.Session()
     s.headers.setdefault("User-Agent", settings.INAT_USER_AGENT)
+    if token:
+        s.headers["Authorization"] = f"Bearer {token}"
     return s
 
 
-def fetch_observations(user_login=None, project=None, updated_since=None, session=None, sleep=time.sleep):
+def token_login(token, session=None):
+    """The iNaturalist login the token belongs to; INatAuthError if it is refused."""
+    s = _session(session, token)
+    resp = s.get(ME_API, timeout=60)
+    if resp.status_code in (401, 403):
+        raise INatAuthError(_("iNaturalist refused the API token. Tokens expire after 24 hours: get a new one."))
+    resp.raise_for_status()
+    results = resp.json().get("results") or []
+    if not results or not results[0].get("login"):
+        raise INatAuthError(_("iNaturalist did not say whose API token this is."))
+    return results[0]["login"]
+
+
+def fetch_observations(user_login=None, project=None, updated_since=None, session=None, sleep=time.sleep,
+                       token=None):
     """Yield raw observation dicts, oldest id first, paging with id_above."""
     if not user_login and not project:
         raise ValueError("Give an iNaturalist user login or project")
-    s = _session(session)
+    s = _session(session, token)
     params = {"per_page": PER_PAGE, "order_by": "id", "order": "asc"}
     if user_login:
         params["user_login"] = user_login
@@ -69,8 +103,11 @@ def _dec(x):
 def parse_observation(raw):
     """Map an API observation to INatObservation field values."""
     lat = lon = None
-    if raw.get("location"):
-        lat_s, lon_s = raw["location"].split(",")
+    # private_location is only present for a logged-in viewer allowed to see it (the observer).
+    true_location = raw.get("private_location") or ""
+    location = true_location or raw.get("location")
+    if location:
+        lat_s, lon_s = location.split(",")
         lat, lon = _dec(lat_s), _dec(lon_s)
     taxon = raw.get("taxon") or {}
     photos = []
@@ -88,12 +125,13 @@ def parse_observation(raw):
         "url": raw.get("uri") or f"https://www.inaturalist.org/observations/{raw['id']}",
         "user_login": (raw.get("user") or {}).get("login", ""),
         "observed_on": dt.date.fromisoformat(observed_on) if observed_on else None,
-        "place_guess": raw.get("place_guess") or "",
+        "place_guess": (raw.get("private_place_guess") if true_location else "") or raw.get("place_guess") or "",
         "latitude": lat,
         "longitude": lon,
         "positional_accuracy": raw.get("positional_accuracy"),
         "geoprivacy": raw.get("geoprivacy") or "",
         "obscured": bool(raw.get("obscured")) or raw.get("taxon_geoprivacy") in ("obscured", "private"),
+        "true_coordinates": bool(true_location),
         "taxon_name": taxon.get("name", ""),
         "taxon_rank": taxon.get("rank", ""),
         "inat_taxon_id": taxon.get("id"),
@@ -186,37 +224,60 @@ def auto_link(obs, user):
 # ---------------------------------------------------------------------------
 
 
-def sync(user_login=None, project=None, user=None, full=False, session=None, sleep=time.sleep):
+TRUE_LOCATION_FIELDS = ("latitude", "longitude", "positional_accuracy", "place_guess", "true_coordinates")
+
+
+def sync(user_login=None, project=None, user=None, full=False, session=None, sleep=time.sleep, token=None):
     """Fetch and store observations; returns a summary dict.
 
     Incremental by default: for a user login with a profile, only observations
-    updated since the last sync are fetched.
+    updated since the last sync are fetched. With a token everything is fetched,
+    since true locations do not change an observation's update time; with no user
+    login given, the token owner's observations are fetched.
+
+    A true location, once stored, is kept when a later sync without a token
+    returns only the obscured one.
     """
+    if token:
+        token = clean_token(token)
+        login = token_login(token, session=session)
+        if not user_login and not project:
+            user_login = login
+        full = True
     since = None
     profile = getattr(user, "profile", None) if user is not None else None
     if not full and profile and profile.inat_last_synced and user_login == profile.inat_login and not project:
         since = profile.inat_last_synced
     started = timezone.now()
-    created = updated = 0
+    created = updated = located = 0
     messages = []
-    for raw in fetch_observations(user_login, project, since, session=session, sleep=sleep):
+    for raw in fetch_observations(user_login, project, since, session=session, sleep=sleep, token=token):
         values = parse_observation(raw)
         obs, was_created = INatObservation.objects.get_or_create(
             inat_id=values["inat_id"], defaults={**values, "imported_by": user})
         if was_created:
             created += 1
+            located += values["true_coordinates"]
         else:
+            if obs.true_coordinates and not values["true_coordinates"]:
+                for k in TRUE_LOCATION_FIELDS:
+                    values.pop(k)
+            elif values["true_coordinates"] and not obs.true_coordinates:
+                located += 1
             for k, v in values.items():
                 setattr(obs, k, v)
             obs.save()
             updated += 1
+        if values.get("true_coordinates") and obs.specimen_id and obs.specimen.decimal_latitude is None:
+            messages.append(_("iNat {id}: true coordinates now known, but {specimen} has none; copy them by hand "
+                              "if they are right").format(id=obs.inat_id, specimen=obs.specimen))
         msg = auto_link(obs, user)
         if msg:
             messages.append(msg)
     if profile and user_login == profile.inat_login and not project:
         profile.inat_last_synced = started
         profile.save(update_fields=["inat_last_synced"])
-    return {"created": created, "updated": updated, "messages": messages}
+    return {"created": created, "updated": updated, "located": located, "messages": messages}
 
 
 # ---------------------------------------------------------------------------
@@ -302,8 +363,12 @@ def create_specimen(obs, user, download_photos=True, session=None, sleep=time.sl
         raise ValueError(f"Several specimens match number {' '.join(cn[:2])}{cn[2]}; link by hand")
 
     review = ["Created from iNaturalist: check locality and other fields."]
-    if obs.obscured:
+    hidden = obs.obscured and not obs.true_coordinates
+    if hidden:
         review.append("iNat coordinates are obscured; enter the true location.")
+    elif obs.obscured:
+        review.append("Coordinates are the observer's true location from iNaturalist, where they are obscured "
+                      "publicly: take care when sharing them.")
     if cn and cn[0]:
         collector = collector_for(cn[0], user, review)
     else:
@@ -332,8 +397,8 @@ def create_specimen(obs, user, download_photos=True, session=None, sleep=time.sl
             state_province=places.get("state_province", ""),
             county=places.get("county", ""),
             locality=obs.place_guess,
-            decimal_latitude=None if obs.obscured else obs.latitude,
-            decimal_longitude=None if obs.obscured else obs.longitude,
+            decimal_latitude=None if hidden else obs.latitude,
+            decimal_longitude=None if hidden else obs.longitude,
             field_notes=description_without_number(obs.description),
             notes=provenance,
             needs_review=True,
@@ -376,7 +441,10 @@ def differences(obs):
     out = []
     if obs.observed_on and spec.event_date and spec.event_date != obs.observed_on.isoformat()[: len(spec.event_date)]:
         out.append(_("date: specimen {specimen}, iNat {inat}").format(specimen=spec.event_date, inat=obs.observed_on))
-    if obs.latitude is not None and spec.decimal_latitude is not None and not obs.obscured:
+    usable = obs.latitude is not None and (obs.true_coordinates or not obs.obscured)
+    if usable and spec.decimal_latitude is None:
+        out.append(_("coordinates: specimen none; iNat {inat}").format(inat=f"{obs.latitude}, {obs.longitude}"))
+    elif usable and spec.decimal_latitude is not None:
         if abs(obs.latitude - spec.decimal_latitude) > Decimal("0.01") or \
                 abs(obs.longitude - spec.decimal_longitude) > Decimal("0.01"):
             out.append(_("coordinates: specimen {specimen}; iNat {inat}").format(
