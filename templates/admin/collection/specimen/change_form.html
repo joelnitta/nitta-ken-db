@@ -1,0 +1,14 @@
+{% extends "admin/change_form.html" %}
+{% load i18n %}
+{% block form_top %}
+{% if carried_from %}
+<div class="nk-carried" id="nk-carried" data-fields="{{ carried_fields|join:',' }}">
+  <p><strong>{% blocktranslate trimmed with specimen=carried_from %}Shared fields copied from {{ specimen }}.{% endblocktranslate %}</strong>
+    {% blocktranslate trimmed %}The highlighted fields were filled in for you: collector, date, locality,
+    coordinates, elevation, life stage and herbaria. The collection number is the next one after it.
+    Check each of them; a highlight goes away once you change the field.{% endblocktranslate %}</p>
+  <label><input type="checkbox" name="_confirm_copied" value="1"{% if carried_confirmed %} checked{% endif %}>
+    {% translate "I have checked the copied values and the collection number." %}</label>
+</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,8 @@
+{% extends "admin/submit_line.html" %}
+{% load i18n %}
+{# Django's buttons, plus "Save and add next": the next blank form gets this specimen's shared fields. #}
+{% block submit-row %}
+{{ block.super }}
+{% if show_save_and_add_another %}<input type="submit" value="{% translate 'Save and add next (copy shared fields)' %}" name="_addnext"
+  title="{% translate 'Save, then open a new specimen with the collector, date, locality and coordinates copied from this one, and the next collection number. You check and confirm them before saving.' %}">{% endif %}
+{% endblock %}

@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: nitta-ken-db\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-18 10:23+0900\n"
+"POT-Creation-Date: 2026-12-18 10:26+0900\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: Nitta lab\n"
 "Language-Team: Japanese\n"
@@ -17,329 +17,342 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=1; plural=0;\n"
 
-#: collection/admin.py:40
+#: collection/admin.py:41
 msgid "Nitta Lab Specimen Database"
 msgstr "ニッタ研究室 標本データベース"
 
-#: collection/admin.py:41 templates/base.html:6
+#: collection/admin.py:42 templates/base.html:6
 msgid "Nitta Lab DB"
 msgstr "ニッタ研 DB"
 
-#: collection/admin.py:42 templates/_topbar.html:11
+#: collection/admin.py:43 templates/_topbar.html:11
 msgid "Data entry"
 msgstr "データ入力"
 
-#: collection/admin.py:92
+#: collection/admin.py:93
 #, python-brace-format
 msgid "Determination: {warning}"
 msgstr "同定：{warning}"
 
-#: collection/admin.py:132
+#: collection/admin.py:133
 msgid "Current accepted name"
 msgstr "現在の受理名"
 
-#: collection/admin.py:145 collection/admin.py:627
+#: collection/admin.py:146 collection/admin.py:712
 msgid "Preview"
 msgstr "プレビュー"
 
-#: collection/admin.py:163
+#: collection/admin.py:164
 #: collection/templates/collection/specimen_detail.html:97
 msgid "Plot survey (legacy PhD data)"
 msgstr "プロット調査（博士研究の旧データ）"
 
-#: collection/admin.py:173 collection/models.py:631
+#: collection/admin.py:174 collection/models.py:631
 msgid "iNaturalist observations"
 msgstr "iNaturalist 観察記録"
 
-#: collection/admin.py:178 collection/admin.py:694
+#: collection/admin.py:179 collection/admin.py:779
 msgid "Observation"
 msgstr "観察記録"
 
-#: collection/admin.py:189
+#: collection/admin.py:190
 msgid "User"
 msgstr "ユーザー"
 
-#: collection/admin.py:196 collection/admin.py:223 collection/admin.py:657
+#: collection/admin.py:197 collection/admin.py:224 collection/admin.py:742
 msgid "Yes"
 msgstr "はい"
 
-#: collection/admin.py:196 collection/admin.py:657
+#: collection/admin.py:197 collection/admin.py:742
 msgid "No"
 msgstr "いいえ"
 
-#: collection/admin.py:207
+#: collection/admin.py:208
 msgid "has photos"
 msgstr "写真あり"
 
-#: collection/admin.py:213
+#: collection/admin.py:214
 msgid "has DNA"
 msgstr "DNAあり"
 
-#: collection/admin.py:219
+#: collection/admin.py:220
 msgid "editable by me"
 msgstr "自分が編集できる"
 
-#: collection/admin.py:283
+#: collection/admin.py:304
 msgid "Number, collector, locality, taxon, JNG ID or photo file name"
 msgstr "番号・採集者・産地・分類群・JNG ID・写真ファイル名"
 
-#: collection/admin.py:296
+#: collection/admin.py:317
 #: collection/templates/collection/specimen_detail.html:29
 msgid "Collection"
 msgstr "採集"
 
-#: collection/admin.py:301 collection/templates/collection/dna_detail.html:39
+#: collection/admin.py:322 collection/templates/collection/dna_detail.html:39
 #: collection/templates/collection/specimen_detail.html:38
 #: collection/templates/collection/specimen_detail.html:41
 msgid "Locality"
 msgstr "産地"
 
-#: collection/admin.py:308
+#: collection/admin.py:329
 msgid "Description"
 msgstr "形質"
 
-#: collection/admin.py:309
+#: collection/admin.py:330
 #: collection/templates/collection/specimen_detail.html:50
 msgid "Voucher"
 msgstr "証拠標本"
 
-#: collection/admin.py:315 collection/templates/collection/dna_detail.html:30
+#: collection/admin.py:336 collection/templates/collection/dna_detail.html:30
 #: collection/templates/collection/specimen_detail.html:88
 msgid "Notes"
 msgstr "備考"
 
-#: collection/admin.py:316
+#: collection/admin.py:337
 msgid "Review"
 msgstr "確認"
 
-#: collection/admin.py:317
+#: collection/admin.py:338
 msgid "Access"
 msgstr "アクセス権"
 
-#: collection/admin.py:373 collection/tables.py:45 collection/tables.py:126
+#: collection/admin.py:381
+msgid ""
+"This form was filled in from another specimen. Check the copied values and "
+"the collection number, then tick the box to confirm them."
+msgstr "このフォームは別の標本から入力されています。コピーされた値と採集番号を確認し、チェックボックスにチェックを入れてください。"
+
+#: collection/admin.py:402 collection/admin.py:410
+#, python-brace-format
+msgid ""
+"Saved {specimen}. The next specimen's form has the shared fields copied from "
+"it: check them."
+msgstr "{specimen} を保存しました。次の標本のフォームに共通の項目をコピーしました。内容を確認してください。"
+
+#: collection/admin.py:458 collection/tables.py:45 collection/tables.py:126
 #: collection/templates/collection/dna_detail.html:34
 #: collection/templates/collection/dna_detail.html:36
 msgid "Specimen"
 msgstr "標本"
 
-#: collection/admin.py:377
+#: collection/admin.py:462
 msgid "Current determination"
 msgstr "現在の同定"
 
-#: collection/admin.py:382 collection/tables.py:51
+#: collection/admin.py:467 collection/tables.py:51
 #: collection/templates/collection/dna_detail.html:37
 #: collection/templates/collection/specimen_detail.html:33
 #: collection/templates/collection/specimen_detail.html:72
 msgid "Date"
 msgstr "日付"
 
-#: collection/admin.py:386 collection/admin.py:698 collection/admin.py:702
+#: collection/admin.py:471 collection/admin.py:783 collection/admin.py:787
 #: collection/tables.py:52
 #: collection/templates/collection/specimen_detail.html:112
 msgid "Photos"
 msgstr "写真"
 
-#: collection/admin.py:390 collection/tables.py:53
+#: collection/admin.py:475 collection/tables.py:53
 #: collection/templates/collection/specimen_detail.html:86
 #: templates/_topbar.html:9
 msgid "DNA"
 msgstr "DNA"
 
-#: collection/admin.py:405
+#: collection/admin.py:490
 #, python-brace-format
 msgid "Granted edit access for {user} on {n} specimen."
 msgid_plural "Granted edit access for {user} on {n} specimens."
 msgstr[0] "{user} に標本 {n} 点の編集権限を与えました。"
 
-#: collection/admin.py:408
+#: collection/admin.py:493
 #, python-brace-format
 msgid "Removed edit access for {user} on {n} specimen."
 msgid_plural "Removed edit access for {user} on {n} specimens."
 msgstr[0] "{user} の標本 {n} 点の編集権限を取り消しました。"
 
-#: collection/admin.py:412
+#: collection/admin.py:497
 #, python-brace-format
 msgid "Skipped {n} you cannot edit."
 msgstr "編集権限のない {n} 点は飛ばしました。"
 
-#: collection/admin.py:419
+#: collection/admin.py:504
 msgid "Grant edit access"
 msgstr "編集権限を与える"
 
-#: collection/admin.py:419
+#: collection/admin.py:504
 msgid "Revoke edit access"
 msgstr "編集権限を取り消す"
 
-#: collection/admin.py:429
+#: collection/admin.py:514
 msgid "Grant edit access to a user…"
 msgstr "ユーザーに編集権限を与える…"
 
-#: collection/admin.py:433
+#: collection/admin.py:518
 msgid "Revoke a user's edit access…"
 msgstr "ユーザーの編集権限を取り消す…"
 
-#: collection/admin.py:437
+#: collection/admin.py:522
 msgid "Print herbarium labels (PDF)"
 msgstr "標本ラベルを印刷（PDF）"
 
-#: collection/admin.py:441
+#: collection/admin.py:526
 #, python-brace-format
 msgid ""
 "Labels can be made for at most {max} specimens at a time; you selected {n}."
 msgstr ""
 "ラベルは一度に {max} 件までしか作成できません（{n} 件選択されています）。"
 
-#: collection/admin.py:447
+#: collection/admin.py:532
 msgid "Mark as reviewed (clear 'needs review')"
 msgstr "確認済みにする（「要確認」を外す）"
 
-#: collection/admin.py:456
+#: collection/admin.py:541
 #, python-brace-format
 msgid "Marked {n} specimen as reviewed."
 msgid_plural "Marked {n} specimens as reviewed."
 msgstr[0] "標本 {n} 点を確認済みにしました。"
 
-#: collection/admin.py:473 collection/templates/collection/specimen_list.html:5
+#: collection/admin.py:558 collection/templates/collection/specimen_list.html:5
 #: collection/templates/collection/taxon_list.html:16 templates/_topbar.html:7
 #: templates/base.html:6
 msgid "Specimens"
 msgstr "標本"
 
-#: collection/admin.py:479 collection/models.py:222 collection/models.py:553
+#: collection/admin.py:564 collection/models.py:222 collection/models.py:553
 msgid "source"
 msgstr "出典"
 
-#: collection/admin.py:483 collection/models.py:220
+#: collection/admin.py:568 collection/models.py:220
 msgid "PPG"
 msgstr "PPG"
 
-#: collection/admin.py:483
+#: collection/admin.py:568
 msgid "WFO"
 msgstr "WFO"
 
-#: collection/admin.py:483
+#: collection/admin.py:568
 msgid "Local (neither)"
 msgstr "ローカル（どちらにもない）"
 
-#: collection/admin.py:511
+#: collection/admin.py:596
 msgid "Start of the name, e.g. 'Asplenium nid'"
 msgstr "学名の先頭部分（例：'Asplenium nid'）"
 
-#: collection/admin.py:518
+#: collection/admin.py:603
 msgid "Classification and source"
 msgstr "分類と出典"
 
-#: collection/admin.py:521
+#: collection/admin.py:606
 msgid "Record"
 msgstr "記録"
 
-#: collection/admin.py:570
+#: collection/admin.py:655
 #: collection/templates/collection/specimen_detail.html:72
 msgid "Accepted name"
 msgstr "受理名"
 
-#: collection/admin.py:574
+#: collection/admin.py:659
 msgid "PPG / WFO record"
 msgstr "PPG／WFO の記録"
 
-#: collection/admin.py:580
+#: collection/admin.py:665
 msgid "Source"
 msgstr "出典"
 
-#: collection/admin.py:584
+#: collection/admin.py:669
 #: collection/templates/collection/specimen_detail.html:70
 msgid "Determinations"
 msgstr "同定履歴"
 
-#: collection/admin.py:631
+#: collection/admin.py:716
 msgid "File"
 msgstr "ファイル"
 
-#: collection/admin.py:653
+#: collection/admin.py:738
 msgid "linked to a specimen"
 msgstr "標本と紐づけ済み"
 
-#: collection/admin.py:660
+#: collection/admin.py:745
 msgid "no"
 msgstr "いいえ"
 
-#: collection/admin.py:666 collection/models.py:640
+#: collection/admin.py:751 collection/models.py:640
 #: collection/preferences.py:24
 msgid "iNaturalist username"
 msgstr "iNaturalist ユーザー名"
 
-#: collection/admin.py:667
+#: collection/admin.py:752
 msgid "or project (slug)"
 msgstr "またはプロジェクト（スラッグ）"
 
-#: collection/admin.py:668
+#: collection/admin.py:753
 msgid "Fetch everything (not only changes since last sync)"
 msgstr "すべて取得する（前回の同期以降の変更だけでなく）"
 
-#: collection/admin.py:709
+#: collection/admin.py:794
 msgid "Differences from specimen"
 msgstr "標本との違い"
 
-#: collection/admin.py:713
+#: collection/admin.py:798
 msgid "not linked"
 msgstr "未紐づけ"
 
-#: collection/admin.py:714
+#: collection/admin.py:799
 msgid "none"
 msgstr "なし"
 
-#: collection/admin.py:727
+#: collection/admin.py:812
 msgid "Give a username or a project."
 msgstr "ユーザー名かプロジェクトを入力してください。"
 
-#: collection/admin.py:736
+#: collection/admin.py:821
 #, python-brace-format
 msgid "iNaturalist sync failed: {error}"
 msgstr "iNaturalist との同期に失敗しました：{error}"
 
-#: collection/admin.py:738
+#: collection/admin.py:823
 #, python-brace-format
 msgid "{new} new and {updated} updated observations."
 msgstr "新規 {new} 件、更新 {updated} 件の観察記録。"
 
-#: collection/admin.py:746
+#: collection/admin.py:831
 #: collection/templates/admin/collection/inatobservation/change_list.html:4
 msgid "Sync from iNaturalist"
 msgstr "iNaturalist から同期"
 
-#: collection/admin.py:750
+#: collection/admin.py:835
 msgid "Create specimens from selected observations (downloads photos)"
 msgstr "選択した観察記録から標本を作成（写真をダウンロード）"
 
-#: collection/admin.py:753
+#: collection/admin.py:838
 msgid "You may not add specimens."
 msgstr "標本を追加する権限がありません。"
 
-#: collection/admin.py:768
+#: collection/admin.py:853
 #, python-brace-format
 msgid "Created {n} specimen."
 msgid_plural "Created {n} specimens."
 msgstr[0] "標本を {n} 点作成しました。"
 
-#: collection/admin.py:769
+#: collection/admin.py:854
 #, python-brace-format
 msgid "Linked {n} observations to existing specimens."
 msgstr "{n} 件の観察記録を既存の標本に紐づけました。"
 
-#: collection/admin.py:771
+#: collection/admin.py:856
 #, python-brace-format
 msgid "{n} already linked were skipped."
 msgstr "紐づけ済みの {n} 件は飛ばしました。"
 
-#: collection/admin.py:772
+#: collection/admin.py:857
 msgid "New specimens are marked 'needs review'."
 msgstr "新しい標本には「要確認」が付いています。"
 
-#: collection/admin.py:774
+#: collection/admin.py:859
 msgid "Link to specimens by collector number"
 msgstr "採集番号で標本に紐づける"
 
-#: collection/admin.py:779
+#: collection/admin.py:864
 #, python-brace-format
 msgid "Linked {n} observations."
 msgstr "{n} 件の観察記録を紐づけました。"
@@ -2609,6 +2622,34 @@ msgstr "次の行は取り込めますが、<strong>要確認</strong>が付き�
 #: templates/admin/collection/bulk_import.html:44
 msgid "The file could not be read"
 msgstr "ファイルを読み込めませんでした"
+
+#: templates/admin/collection/specimen/change_form.html:6
+#, python-format
+msgid "Shared fields copied from %(specimen)s."
+msgstr "%(specimen)s から共通の項目をコピーしました。"
+
+#: templates/admin/collection/specimen/change_form.html:7
+msgid ""
+"The highlighted fields were filled in for you: collector, date, locality, "
+"coordinates, elevation, life stage and herbaria. The collection number is "
+"the next one after it. Check each of them; a highlight goes away once you "
+"change the field."
+msgstr "強調表示された項目（採集者、日付、産地、座標、標高、世代、標本庫）は自動で入力されています。採集番号はコピー元の次の番号です。それぞれ確認してください。項目を変更すると強調表示は消えます。"
+
+#: templates/admin/collection/specimen/change_form.html:11
+msgid "I have checked the copied values and the collection number."
+msgstr "コピーされた値と採集番号を確認しました。"
+
+#: templates/admin/collection/specimen/submit_line.html:6
+msgid "Save and add next (copy shared fields)"
+msgstr "保存して次を追加（共通項目をコピー）"
+
+#: templates/admin/collection/specimen/submit_line.html:7
+msgid ""
+"Save, then open a new specimen with the collector, date, locality and "
+"coordinates copied from this one, and the next collection number. You check "
+"and confirm them before saving."
+msgstr "保存してから、採集者・日付・産地・座標をこの標本からコピーし、次の採集番号を入れた新しい標本を開きます。保存する前に内容を確認してください。"
 
 #: templates/registration/login.html:3 templates/registration/login.html:6
 #: templates/registration/login.html:14

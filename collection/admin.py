@@ -1,6 +1,7 @@
 """Data-entry interface (Django admin), with record-level permissions."""
 
 import copy
+import re
 
 from django import forms
 from django.contrib import admin, messages
@@ -262,6 +263,26 @@ class BulkImportMixin(ImportExportMixin):
         return ctx
 
 
+# "Save and add next": fields shared by a run of specimens from one outing, copied into the
+# next blank form. Never notes, habit, determinations or anything else specific to one plant.
+CARRY_OVER_FIELDS = [
+    "recorded_by", "other_collectors", "year", "month", "day", "verbatim_event_date",
+    "country", "state_province", "county", "locality", "site",
+    "decimal_latitude", "decimal_longitude", "verbatim_coordinates", "elevation_m", "elevation_uncertainty_m",
+    "verbatim_locality", "life_stage", "herbaria",
+]
+
+
+def next_record_number(number):
+    """The number after this one, keeping any prefix and zero padding ('94/059' -> '94/060');
+    blank if the number has no digits at its end."""
+    match = re.search(r"(\d+)(\D*)$", number or "")
+    if not match or match.group(2):
+        return ""
+    digits = match.group(1)
+    return number[:match.start(1)] + str(int(digits) + 1).zfill(len(digits))
+
+
 @admin.register(Specimen)
 class SpecimenAdmin(RecordPermissionMixin, BulkImportMixin, SimpleHistoryAdmin):
     resource_classes = [resources.SpecimenResource]
@@ -290,7 +311,7 @@ class SpecimenAdmin(RecordPermissionMixin, BulkImportMixin, SimpleHistoryAdmin):
     save_on_top = True
 
     class Media:
-        js = ["collection/record_nav.js"]
+        js = ["collection/record_nav.js", "collection/carry_over.js"]
 
     fieldsets = [
         (_("Collection"), {"fields": [
@@ -327,6 +348,70 @@ class SpecimenAdmin(RecordPermissionMixin, BulkImportMixin, SimpleHistoryAdmin):
             .prefetch_related("determinations__taxon__accepted")
             .annotate(photo_count=Count("photos", distinct=True), dna_count=Count("dna_extractions", distinct=True))
         )
+
+    def carry_source(self, request):
+        """The specimen a new form copies from (?_carry_from=<id>), if any."""
+        pk = request.GET.get("_carry_from", "")
+        return Specimen.objects.select_related("recorded_by").filter(pk=pk).first() if pk.isdigit() else None
+
+    def get_changeform_initial_data(self, request):
+        initial = super().get_changeform_initial_data(request)
+        source = self.carry_source(request)
+        if source is not None:
+            initial.pop("_carry_from", None)
+            for name in CARRY_OVER_FIELDS:
+                value = getattr(source, name + "_id" if name == "recorded_by" else name)
+                if value not in (None, ""):
+                    initial[name] = value
+            initial["record_number"] = next_record_number(source.record_number)
+        return initial
+
+    def get_form(self, request, obj=None, change=False, **kwargs):
+        form = super().get_form(request, obj, change, **kwargs)
+        if obj is not None or self.carry_source(request) is None:
+            return form
+
+        class CarriedOverForm(form):
+            """A form filled from another specimen saves only once the copied values are confirmed."""
+
+            def clean(self):
+                cleaned = super().clean()
+                if not self.data.get("_confirm_copied"):
+                    raise forms.ValidationError(gettext(
+                        "This form was filled in from another specimen. Check the copied values and the "
+                        "collection number, then tick the box to confirm them."), code="confirm_copied")
+                return cleaned
+
+        return CarriedOverForm
+
+    def add_view(self, request, form_url="", extra_context=None):
+        source = self.carry_source(request)
+        if source is not None:
+            extra_context = {**(extra_context or {}), "carried_from": source,
+                             "carried_fields": CARRY_OVER_FIELDS + ["record_number"],
+                             "carried_confirmed": bool(request.POST.get("_confirm_copied"))}
+        return super().add_view(request, form_url, extra_context)
+
+    def _add_next_redirect(self, request, obj):
+        url = reverse("admin:collection_specimen_add") + f"?_carry_from={obj.pk}"
+        filters = self.get_preserved_filters(request)
+        return redirect(url + ("&" + filters if filters else ""))
+
+    def response_add(self, request, obj, post_url_continue=None):
+        if "_addnext" in request.POST:
+            self.message_user(request, gettext("Saved {specimen}. The next specimen's form has the shared "
+                                               "fields copied from it: check them.").format(specimen=obj),
+                              messages.SUCCESS)
+            return self._add_next_redirect(request, obj)
+        return super().response_add(request, obj, post_url_continue)
+
+    def response_change(self, request, obj):
+        if "_addnext" in request.POST:
+            self.message_user(request, gettext("Saved {specimen}. The next specimen's form has the shared "
+                                               "fields copied from it: check them.").format(specimen=obj),
+                              messages.SUCCESS)
+            return self._add_next_redirect(request, obj)
+        return super().response_change(request, obj)
 
     def neighbours(self, request, object_id):
         """Previous and next specimen in the list this page was opened from (its filters,

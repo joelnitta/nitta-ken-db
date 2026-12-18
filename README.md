@@ -80,6 +80,14 @@ for a local name it is guessed from its genus (in PPG, or in WFO).
 you opened it from, with its filters, search and sort ("3 of 272"). If the form has
 unsaved changes, the browser asks before leaving it.
 
+**Save and add next (copy shared fields)** saves the specimen and opens a blank one with
+the collector, other collectors, date, country to locality, coordinates, elevation, life
+stage and herbaria copied, and the next collection number (4145 → 4146, 94/059 → 94/060).
+Notes, habit, field notes and determinations are never copied. The copied fields are
+highlighted, and the new specimen saves only after ticking *I have checked the copied
+values and the collection number*. The list of fields is `CARRY_OVER_FIELDS` in
+`collection/admin.py`.
+
 ## Bulk data entry (CSV or Excel)
 
 Data entry → Specimens (or DNA extractions) → **Import**, also linked from the browse lists as
