@@ -780,8 +780,26 @@ class LinkedFilter(admin.SimpleListFilter):
         return [("yes", _("Yes")), ("no", _("No"))]
 
     def queryset(self, request, queryset):
-        if self.value() in ("yes", _("no")):
+        if self.value() in ("yes", "no"):
             return queryset.filter(specimen__isnull=self.value() == "no")
+        return queryset
+
+
+class CoordinatesFilter(admin.SimpleListFilter):
+    title = _("coordinates")
+    parameter_name = "coordinates"
+
+    def lookups(self, request, model_admin):
+        return [("exact", _("exact, public on iNaturalist")), ("token", _("exact, fetched with an API token")),
+                ("obscured", _("obscured"))]
+
+    def queryset(self, request, queryset):
+        if self.value() == "exact":
+            return queryset.filter(obscured=False)
+        if self.value() == "token":
+            return queryset.filter(obscured=True, true_coordinates=True)
+        if self.value() == "obscured":
+            return queryset.filter(obscured=True, true_coordinates=False)
         return queryset
 
 
@@ -805,19 +823,20 @@ class InatSyncForm(forms.Form):
 class INatObservationAdmin(admin.ModelAdmin):
     change_list_template = "admin/collection/inatobservation/change_list.html"
     list_display = ["inat_id", "observed_on", "taxon_name", "user_login", "place_guess", "quality_grade",
-                    "specimen", "n_photos", "obscured", "true_coordinates"]
-    list_filter = [LinkedFilter, "user_login", "quality_grade", "obscured", "true_coordinates"]
+                    "specimen", "n_photos", "coordinates_status"]
+    list_filter = [LinkedFilter, "user_login", "quality_grade", CoordinatesFilter, "geoprivacy"]
     search_fields = ["inat_id", "taxon_name", "place_guess", "user_login", "description"]
     autocomplete_fields = ["specimen"]
     list_select_related = ["specimen__recorded_by"]
     actions = ["create_specimens", "link_by_number"]
     readonly_fields = ["link", "user_login", "observed_on", "place_guess", "latitude", "longitude",
-                       "positional_accuracy", "geoprivacy", "obscured", "true_coordinates", "taxon_name", "taxon_rank",
+                       "positional_accuracy", "geoprivacy_display", "taxon_geoprivacy", "coordinates_status", "taxon_name", "taxon_rank",
                        "quality_grade", "description", "observation_fields", "photo_previews",
                        "differences_display", "inat_updated_at", "synced_at", "imported_by"]
     fields = ["link", "specimen", "differences_display", ("observed_on", "user_login"),
               ("taxon_name", "taxon_rank", "quality_grade"), "place_guess",
-              ("latitude", "longitude", "positional_accuracy"), ("geoprivacy", "obscured", "true_coordinates"),
+              ("latitude", "longitude", "positional_accuracy"), "coordinates_status",
+              ("geoprivacy_display", "taxon_geoprivacy"),
               "description", "observation_fields", "photo_previews",
               ("inat_updated_at", "synced_at", "imported_by")]
 
@@ -827,6 +846,25 @@ class INatObservationAdmin(admin.ModelAdmin):
     @admin.display(description=_("Observation"))
     def link(self, obj):
         return format_html('<a href="{}" target="_blank">{}</a>', obj.url, obj.url)
+
+    @admin.display(description=_("Coordinates"))
+    def coordinates_status(self, obj):
+        if obj.latitude is None:
+            return gettext("none")
+        if not obj.obscured:
+            return gettext("exact, public on iNaturalist")
+        if obj.true_coordinates:
+            return gettext("exact, fetched with an API token (obscured publicly on iNaturalist)")
+        return gettext("obscured: iNaturalist's public location, not the exact one. Sync with an API token to get "
+                       "the exact location of your own observations.")
+
+    @admin.display(description=_("Geoprivacy (observer's setting on iNaturalist)"))
+    def geoprivacy_display(self, obj):
+        return obj.geoprivacy or "open"
+
+    @admin.display(description=_("Taxon geoprivacy (set by iNaturalist for threatened taxa)"))
+    def taxon_geoprivacy(self, obj):
+        return (obj.raw or {}).get("taxon_geoprivacy") or "open"
 
     @admin.display(description=_("Photos"))
     def n_photos(self, obj):

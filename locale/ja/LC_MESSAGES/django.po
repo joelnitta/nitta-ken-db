@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: nitta-ken-db\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-18 14:08+0900\n"
+"POT-Creation-Date: 2026-12-18 14:14+0900\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: Nitta lab\n"
 "Language-Team: Japanese\n"
@@ -51,7 +51,7 @@ msgstr "プロット調査（博士研究の旧データ）"
 msgid "iNaturalist observations"
 msgstr "iNaturalist 観察記録"
 
-#: collection/admin.py:181 collection/admin.py:827
+#: collection/admin.py:181 collection/admin.py:846
 msgid "Observation"
 msgstr "観察記録"
 
@@ -150,7 +150,7 @@ msgstr "現在の同定"
 msgid "Date"
 msgstr "日付"
 
-#: collection/admin.py:473 collection/admin.py:831 collection/admin.py:835
+#: collection/admin.py:473 collection/admin.py:869 collection/admin.py:873
 #: collection/tables.py:56
 #: collection/templates/collection/specimen_detail.html:124
 msgid "Photos"
@@ -301,28 +301,40 @@ msgstr "ファイル"
 msgid "linked to a specimen"
 msgstr "標本と紐づけ済み"
 
-#: collection/admin.py:783
-msgid "no"
-msgstr "いいえ"
+#: collection/admin.py:789
+msgid "coordinates"
+msgstr "座標"
 
-#: collection/admin.py:789 collection/models.py:652
+#: collection/admin.py:793 collection/admin.py:855
+msgid "exact, public on iNaturalist"
+msgstr "正確（iNaturalist で公開）"
+
+#: collection/admin.py:793
+msgid "exact, fetched with an API token"
+msgstr "正確（API トークンで取得）"
+
+#: collection/admin.py:794 collection/models.py:615
+msgid "obscured"
+msgstr "位置をぼかしている"
+
+#: collection/admin.py:807 collection/models.py:652
 #: collection/preferences.py:24
 msgid "iNaturalist username"
 msgstr "iNaturalist ユーザー名"
 
-#: collection/admin.py:790
+#: collection/admin.py:808
 msgid "or project (slug)"
 msgstr "またはプロジェクト（スラッグ）"
 
-#: collection/admin.py:791
+#: collection/admin.py:809
 msgid "Fetch everything (not only changes since last sync)"
 msgstr "すべて取得する（前回の同期以降の変更だけでなく）"
 
-#: collection/admin.py:793
+#: collection/admin.py:811
 msgid "iNaturalist API token (optional)"
 msgstr "iNaturalist API トークン（任意）"
 
-#: collection/admin.py:796
+#: collection/admin.py:814
 #, python-brace-format
 msgid ""
 "To get the true location of your observations whose coordinates are "
@@ -335,33 +347,56 @@ msgstr ""
 "は24時間有効で、今回の同期にだけ使われ、保存されません。トークンを入力する"
 "と、すべての観察記録を取得します。"
 
-#: collection/admin.py:841
-msgid "Differences from specimen"
-msgstr "標本との違い"
+#: collection/admin.py:850
+#: collection/templates/collection/specimen_detail.html:55
+msgid "Coordinates"
+msgstr "座標"
 
-#: collection/admin.py:845
-msgid "not linked"
-msgstr "未紐づけ"
-
-#: collection/admin.py:846
+#: collection/admin.py:853 collection/admin.py:884
 msgid "none"
 msgstr "なし"
 
-#: collection/admin.py:860
+#: collection/admin.py:857
+msgid "exact, fetched with an API token (obscured publicly on iNaturalist)"
+msgstr "正確（API トークンで取得。iNaturalist の公開位置はぼかされています）"
+
+#: collection/admin.py:858
+msgid ""
+"obscured: iNaturalist's public location, not the exact one. Sync with an API "
+"token to get the exact location of your own observations."
+msgstr "ぼかした位置：iNaturalist の公開位置で、正確な位置ではありません。自分の観察記録の正確な位置は、API トークンを使って同期すると取得できます。"
+
+#: collection/admin.py:861
+msgid "Geoprivacy (observer's setting on iNaturalist)"
+msgstr "位置情報の公開設定（iNaturalist での観察者の設定）"
+
+#: collection/admin.py:865
+msgid "Taxon geoprivacy (set by iNaturalist for threatened taxa)"
+msgstr "分類群の位置情報公開設定（絶滅危惧種などに iNaturalist が設定）"
+
+#: collection/admin.py:879
+msgid "Differences from specimen"
+msgstr "標本との違い"
+
+#: collection/admin.py:883
+msgid "not linked"
+msgstr "未紐づけ"
+
+#: collection/admin.py:898
 msgid "Give a username, a project or an API token."
 msgstr "ユーザー名、プロジェクト、または API トークンを入力してください。"
 
-#: collection/admin.py:872
+#: collection/admin.py:910
 #, python-brace-format
 msgid "iNaturalist sync failed: {error}"
 msgstr "iNaturalist との同期に失敗しました：{error}"
 
-#: collection/admin.py:874
+#: collection/admin.py:912
 #, python-brace-format
 msgid "{new} new and {updated} updated observations."
 msgstr "新規 {new} 件、更新 {updated} 件の観察記録。"
 
-#: collection/admin.py:878
+#: collection/admin.py:916
 #, python-brace-format
 msgid ""
 "True coordinates found for {n} observation whose public location is obscured."
@@ -370,44 +405,44 @@ msgid_plural ""
 "obscured."
 msgstr[0] "公開位置がぼかされている観察記録 {n} 件の本当の座標を取得しました。"
 
-#: collection/admin.py:887
+#: collection/admin.py:925
 #: collection/templates/admin/collection/inatobservation/change_list.html:4
 msgid "Sync from iNaturalist"
 msgstr "iNaturalist から同期"
 
-#: collection/admin.py:891
+#: collection/admin.py:929
 msgid "Create specimens from selected observations (downloads photos)"
 msgstr "選択した観察記録から標本を作成（写真をダウンロード）"
 
-#: collection/admin.py:894
+#: collection/admin.py:932
 msgid "You may not add specimens."
 msgstr "標本を追加する権限がありません。"
 
-#: collection/admin.py:909
+#: collection/admin.py:947
 #, python-brace-format
 msgid "Created {n} specimen."
 msgid_plural "Created {n} specimens."
 msgstr[0] "標本を {n} 点作成しました。"
 
-#: collection/admin.py:910
+#: collection/admin.py:948
 #, python-brace-format
 msgid "Linked {n} observations to existing specimens."
 msgstr "{n} 件の観察記録を既存の標本に紐づけました。"
 
-#: collection/admin.py:912
+#: collection/admin.py:950
 #, python-brace-format
 msgid "{n} already linked were skipped."
 msgstr "紐づけ済みの {n} 件は飛ばしました。"
 
-#: collection/admin.py:913
+#: collection/admin.py:951
 msgid "New specimens are marked 'needs review'."
 msgstr "新しい標本には「要確認」が付いています。"
 
-#: collection/admin.py:915
+#: collection/admin.py:953
 msgid "Link to specimens by collector number"
 msgstr "採集番号で標本に紐づける"
 
-#: collection/admin.py:920
+#: collection/admin.py:958
 #, python-brace-format
 msgid "Linked {n} observations."
 msgstr "{n} 件の観察記録を紐づけました。"
@@ -1400,13 +1435,10 @@ msgstr "メートル"
 msgid "geoprivacy"
 msgstr "位置の公開設定"
 
-#: collection/models.py:615
-msgid "obscured"
-msgstr "位置をぼかしている"
-
 #: collection/models.py:616
 msgid "Ticked if iNaturalist shows only an obscured location publicly."
-msgstr "iNaturalist が公開しているのがぼかした位置だけの場合にチェックが入ります。"
+msgstr ""
+"iNaturalist が公開しているのがぼかした位置だけの場合にチェックが入ります。"
 
 #: collection/models.py:618
 msgid "true coordinates"
@@ -1417,7 +1449,9 @@ msgid ""
 "Ticked if the coordinates here are the observer's true location, fetched "
 "while logged in to iNaturalist, although iNaturalist shows only an obscured "
 "location publicly."
-msgstr "iNaturalist の公開位置はぼかされているものの、ここにある座標が iNaturalist にログインして取得した観察者の本当の位置である場合にチェックが入ります。"
+msgstr ""
+"iNaturalist の公開位置はぼかされているものの、ここにある座標が iNaturalist に"
+"ログインして取得した観察者の本当の位置である場合にチェックが入ります。"
 
 #: collection/models.py:623
 msgid "taxon name"
@@ -2380,10 +2414,6 @@ msgstr "番号"
 #: collection/templates/collection/specimen_detail.html:54
 msgid "Verbatim"
 msgstr "原記載"
-
-#: collection/templates/collection/specimen_detail.html:55
-msgid "Coordinates"
-msgstr "座標"
 
 #: collection/templates/collection/specimen_detail.html:56
 msgid "original:"

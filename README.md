@@ -185,8 +185,15 @@ observations:
    `INAT_API_TOKEN=<token> uv run python manage.py import_inat --as <username>`.
 
 The token is valid for 24 hours and is not stored. A sync with a token fetches all of your
-observations. Observations whose true location was found are marked *true coordinates*,
-and later syncs without a token keep that location.
+observations. Each observation page has a *Coordinates* line, and the list has a filter
+for it:
+- *exact, public on iNaturalist*;
+- *exact, fetched with an API token*;
+- *obscured*.
+
+Later syncs without a token keep an exact location once it has been fetched. The page also
+shows iNaturalist's geoprivacy as recorded there: the observer's setting, and the taxon
+geoprivacy that iNaturalist sets for threatened taxa.
 
 Specimens are never changed by a sync. If a linked specimen has no coordinates, the
 observation lists it under "Differences from specimen", so you can copy the true location

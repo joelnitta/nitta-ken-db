@@ -383,3 +383,42 @@ def test_observation_page_shows_photo_thumbnails(client, student):
     html = client.get(reverse("admin:collection_inatobservation_change", args=[obs.pk])).content.decode()
     assert '<img src="https://example.org/photos/23783/small.jpg"' in html
     assert "&lt;img" not in html
+
+
+@pytest.mark.parametrize("token, expected", [
+    (None, "obscured: iNaturalist&#x27;s public location"),
+    (TOKEN, "exact, fetched with an API token"),
+])
+def test_observation_page_says_which_coordinates(client, student, token, expected):
+    inat.sync("tester", user=student, token=token, session=AuthSession([private_obs(1)]), sleep=lambda _: None)
+    client.force_login(student)
+    obs = INatObservation.objects.get(inat_id=1)
+    html = client.get(reverse("admin:collection_inatobservation_change", args=[obs.pk])).content.decode()
+    assert expected in html
+    assert '<div class="readonly">exact, public on iNaturalist</div>' not in html
+    assert '<div class="readonly">obscured</div>' in html  # observer's geoprivacy, verbatim
+
+
+def test_open_observation_shows_open_geoprivacy_and_exact(client, student):
+    inat.sync("tester", user=student, session=FakeSession([obs_json(1)]), sleep=lambda _: None)
+    client.force_login(student)
+    obs = INatObservation.objects.get(inat_id=1)
+    html = client.get(reverse("admin:collection_inatobservation_change", args=[obs.pk])).content.decode()
+    assert '<div class="readonly">exact, public on iNaturalist</div>' in html
+    assert html.count('<div class="readonly">open</div>') == 2  # geoprivacy and taxon geoprivacy
+
+
+@pytest.mark.parametrize("choice, ids", [("exact", [2]), ("token", [1]), ("obscured", [3])])
+def test_coordinates_filter(client, student, choice, ids):
+    inat.sync(user=student, token=TOKEN, session=AuthSession([private_obs(1), obs_json(2)]), sleep=lambda _: None)
+    inat.sync("tester", user=student, session=AuthSession([private_obs(3)]), sleep=lambda _: None)
+    client.force_login(student)
+    r = client.get(reverse("admin:collection_inatobservation_changelist"), {"coordinates": choice})
+    assert sorted(o.inat_id for o in r.context["cl"].result_list) == ids
+
+
+def test_linked_filter_no(client, student, make_specimen):
+    inat.sync("tester", user=student, session=FakeSession([obs_json(1)]), sleep=lambda _: None)
+    client.force_login(student)
+    r = client.get(reverse("admin:collection_inatobservation_changelist"), {"linked": "no"})
+    assert [o.inat_id for o in r.context["cl"].result_list] == [1]
