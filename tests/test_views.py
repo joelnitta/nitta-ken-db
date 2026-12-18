@@ -1,5 +1,7 @@
 """Browse pages: login required, filters, detail page, CSV and map JSON."""
 
+import re
+
 import pytest
 from django.urls import reverse
 
@@ -232,8 +234,8 @@ console.log(seq.join(' '));
 
 @pytest.mark.skipif(not js_check.node_available(), reason="needs node")
 @pytest.mark.parametrize("system, expected", [
-    ("light", "auto/light dark/dark light/light auto/light"),
-    ("dark", "auto/dark light/light dark/dark auto/dark"),
+    ("light", "light/light dark/dark light/light dark/dark"),
+    ("dark", "dark/dark light/light dark/dark light/light"),
 ])
 def test_theme_switch_cycles(system, expected):
     import subprocess
@@ -241,3 +243,10 @@ def test_theme_switch_cycles(system, expected):
     script = Path(__file__).resolve().parent.parent / "collection/static/collection/theme.js"
     out = subprocess.run(["node", "-e", THEME_CYCLE, system, str(script)], capture_output=True, text=True)
     assert out.stdout.strip() == expected, out.stderr
+
+
+def test_static_urls_carry_a_version_in_development(client, student, settings):
+    # A changed site.css or theme.js gets a new URL, so browsers never keep an old copy.
+    client.force_login(student)
+    html = client.get("/").content.decode()
+    assert re.search(r"collection/site\.css\?v=\d+", html) and re.search(r"collection/theme\.js\?v=\d+", html)

@@ -188,9 +188,9 @@ Every change is recorded (History button on any record) and can be reverted.
 
 ## Light and dark mode
 
-The ◐ / ☀ / ☾ button in the top bar cycles automatic (follows the computer's setting), light
-and dark. The choice is kept in the browser and covers both the browse pages and data entry
-(`collection/static/collection/theme.js`).
+The sun / moon button in the top bar switches between light and dark. Until it is first
+clicked, the site follows the computer's setting. The choice is kept in the browser and
+covers both the browse pages and data entry (`collection/static/collection/theme.js`).
 
 ## Languages
 

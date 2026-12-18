@@ -98,11 +98,11 @@ body:has(.breadcrumbs) #nk-topbar { margin-bottom: 0; }
 /* ---- Theme switch in the top bar: show the icon of the current mode ---- */
 #nk-topbar .nk-user button.nk-theme-toggle { border-color: transparent; padding: .2rem .4rem; line-height: 1; font-size: 1.1rem; }
 #nk-topbar .nk-user button.nk-theme-toggle:hover { border-color: rgba(255, 255, 255, .8); background: transparent; color: #fff; }
+/* The icon of the theme in effect: sun in light mode, moon in dark mode. */
 .nk-theme-toggle span { display: none; }
-html:not([data-theme="light"]):not([data-theme="dark"]) .nk-theme-auto,
-html[data-theme="light"] .nk-theme-light, html[data-theme="dark"] .nk-theme-dark { display: inline; }
+html:not([data-bs-theme="dark"]) .nk-theme-light, html[data-bs-theme="dark"] .nk-theme-dark { display: inline; }
 
-/* ---- Dark mode (theme.js sets data-bs-theme to the theme in effect, also for "auto") ---- */
+/* ---- Dark mode (theme.js sets data-bs-theme to the theme in effect) ---- */
 html[data-bs-theme="dark"] {
   --nk-green-light: #1d3328;
   --nk-page-bg: #151816;

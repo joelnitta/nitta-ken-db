@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: nitta-ken-db\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-18 10:29+0900\n"
+"POT-Creation-Date: 2026-12-18 10:35+0900\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: Nitta lab\n"
 "Language-Team: Japanese\n"
@@ -623,7 +623,10 @@ msgid ""
 "Other ways this name is written, one per line (e.g. 'A. Ebihara', '海老原 "
 "淳'). Bulk imports match these too. Merging people adds the merged names "
 "here."
-msgstr "この名前の別の書き方（1 行に 1 つ。例：'A. Ebihara'、'海老原 淳'）。一括インポートでもこれらの名前で照合します。人物を統合すると、統合された名前がここに追加されます。"
+msgstr ""
+"この名前の別の書き方（1 行に 1 つ。例：'A. Ebihara'、'海老原 淳'）。一括イン"
+"ポートでもこれらの名前で照合します。人物を統合すると、統合された名前がここに"
+"追加されます。"
 
 #: collection/models.py:54 collection/models.py:153 collection/models.py:357
 #: collection/models.py:516 collection/models.py:588
@@ -1987,7 +1990,10 @@ msgid ""
 "their names are kept under its <em>Other names</em> (so imports still "
 "recognise them), and the others are deleted. Each specimen's history records "
 "the change."
-msgstr "残す人物を選んでください。ほかの人物の標本はその人物に移り、名前はその人物の<em>別名</em>として残ります（インポートでも引き続き認識されます）。ほかの人物は削除されます。変更は各標本の履歴に記録されます。"
+msgstr ""
+"残す人物を選んでください。ほかの人物の標本はその人物に移り、名前はその人物の"
+"<em>別名</em>として残ります（インポートでも引き続き認識されます）。ほかの人物"
+"は削除されます。変更は各標本の履歴に記録されます。"
 
 #: collection/templates/admin/collection/merge_people.html:10
 msgid "Keep"
@@ -2000,14 +2006,18 @@ msgstr "学名"
 
 #: collection/templates/admin/collection/merge_people.html:16
 msgid "To change how the kept name is written, edit that person after merging."
-msgstr "残す人物の名前の書き方を変えるには、統合後にその人物を編集してください。"
+msgstr ""
+"残す人物の名前の書き方を変えるには、統合後にその人物を編集してください。"
 
 #: collection/templates/admin/collection/merge_people.html:18
 msgid ""
 "These collection numbers belong to more than one of the selected people, so "
 "the merge would give one collector the same number twice. Fix the numbers "
 "first (they may be duplicates of one specimen)."
-msgstr "以下の採集番号は選択した複数の人物にあるため、統合すると同じ採集者に同じ番号が 2 つできてしまいます。先に番号を直してください（同じ標本の重複かもしれません）。"
+msgstr ""
+"以下の採集番号は選択した複数の人物にあるため、統合すると同じ採集者に同じ番号"
+"が 2 つできてしまいます。先に番号を直してください（同じ標本の重複かもしれませ"
+"ん）。"
 
 #: collection/templates/admin/collection/merge_people.html:23
 msgid "Check again"
@@ -2233,7 +2243,7 @@ msgid "contributors"
 msgstr "の貢献者"
 
 #: collection/templates/collection/preferences.html:3
-#: collection/templates/collection/preferences.html:6 templates/_topbar.html:28
+#: collection/templates/collection/preferences.html:6 templates/_topbar.html:26
 msgid "Preferences"
 msgstr "設定"
 
@@ -2513,23 +2523,15 @@ msgstr "（不明）"
 msgid "Nitta Lab Specimens"
 msgstr "ニッタ研 標本"
 
-#: templates/_topbar.html:16
-msgid "Theme: automatic (follows your system). Click to change."
-msgstr "表示: 自動（システムの設定に合わせる）。クリックで切り替え。"
+#: templates/_topbar.html:15
+msgid "Switch between light and dark"
+msgstr "ライト／ダーク表示を切り替え"
 
-#: templates/_topbar.html:17
-msgid "Theme: light. Click to change."
-msgstr "表示: ライト。クリックで切り替え。"
-
-#: templates/_topbar.html:18
-msgid "Theme: dark. Click to change."
-msgstr "表示: ダーク。クリックで切り替え。"
-
-#: templates/_topbar.html:24
+#: templates/_topbar.html:22
 msgid "Change language"
 msgstr "言語を切り替える"
 
-#: templates/_topbar.html:29
+#: templates/_topbar.html:27
 msgid "Log out"
 msgstr "ログアウト"
 
