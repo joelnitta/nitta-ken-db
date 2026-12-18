@@ -1,6 +1,6 @@
 """Import the OpenRefine snapshot (data/raw/*.csv) into the database.
 
-    uv run python manage.py import_openrefine --owner joel --wipe
+    uv run python manage.py import_openrefine --owner joelnitta --wipe
 
 --wipe deletes all existing collection data first (specimens, taxa, people,
 photos, DNA, plots), so the import can be re-run during development. Without

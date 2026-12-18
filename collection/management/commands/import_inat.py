@@ -1,7 +1,7 @@
 """Fetch iNaturalist observations and store them (public API, read-only).
 
-    uv run python manage.py import_inat --user <inat_login> --as joel
-    uv run python manage.py import_inat --project <project-slug> --as joel
+    uv run python manage.py import_inat --user <inat_login> --as joelnitta
+    uv run python manage.py import_inat --project <project-slug> --as joelnitta
 
 Observations whose collector-number field matches exactly one specimen that
 the --as user may edit are linked automatically. Use the admin to link others
